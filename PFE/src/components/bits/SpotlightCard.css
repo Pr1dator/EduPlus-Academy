@@ -1,0 +1,14 @@
+.spotlight-card {
+    position: relative;
+    border-radius: 1rem;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background-color: #111;
+    overflow: hidden;
+}
+
+.spotlight-card-overlay {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    transition: opacity 0.3s;
+}
