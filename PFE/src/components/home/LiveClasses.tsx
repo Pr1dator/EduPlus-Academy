@@ -2,10 +2,10 @@ import { motion } from 'framer-motion';
 import { MessagesSquare, FileOutput, Globe, Zap } from 'lucide-react';
 
 const features = [
-    { title: 'JITSI INTEGRATION', icon: <Globe className="w-5 h-5 text-logo-blue" /> },
-    { title: 'REAL-TIME CHAT', icon: <MessagesSquare className="w-5 h-5 text-logo-yellow" /> },
-    { title: 'AUTO RECORDING', icon: <Zap className="w-5 h-5 text-white" /> },
-    { title: 'FILE SHARING', icon: <FileOutput className="w-5 h-5 text-logo-blue" /> }
+    { title: 'INTÉGRATION JITSI', icon: <Globe className="w-5 h-5 text-logo-blue" /> },
+    { title: 'CHAT EN TEMPS RÉEL', icon: <MessagesSquare className="w-5 h-5 text-logo-yellow" /> },
+    { title: 'ENREGISTREMENT AUTO', icon: <Zap className="w-5 h-5 text-white" /> },
+    { title: 'PARTAGE DE FICHIERS', icon: <FileOutput className="w-5 h-5 text-logo-blue" /> }
 ];
 
 const LiveClasses = () => {
@@ -20,11 +20,11 @@ const LiveClasses = () => {
                         viewport={{ once: true }}
                         className="flex-1"
                     >
-                        <h2 className="text-sm font-black tracking-[0.3em] uppercase text-logo-yellow mb-6">Scalable Education</h2>
-                        <h3 className="text-5xl md:text-7xl font-black mb-8 leading-[1.1] text-white tracking-tight">Interactive <span className="text-logo-blue italic">Live Sessions</span></h3>
+                        <h2 className="text-sm font-black tracking-[0.3em] uppercase text-logo-yellow mb-6">Éducation Évolutive</h2>
+                        <h3 className="text-5xl md:text-7xl font-black mb-8 leading-[1.1] text-white tracking-tight">Sessions <span className="text-logo-blue italic">Interactives en Direct</span></h3>
                         <p className="text-slate-400 text-xl font-medium leading-relaxed mb-12 max-w-xl">
-                            Seamlessly integrate live sessions into your curriculum.
-                            Our platform supports high-speed video hosting, real-time participant interaction, and automated session recording.
+                            Intégrez parfaitement les sessions en direct dans votre programme.
+                            Notre plateforme prend en charge l'hébergement vidéo haute vitesse, l'interaction des participants en temps réel et l'enregistrement automatique des sessions.
                         </p>
 
                         <div className="grid grid-cols-2 gap-4">
@@ -59,12 +59,12 @@ const LiveClasses = () => {
                                             <img src="https://i.pravatar.cc/150?u=arena" alt="Instructor" />
                                         </div>
                                         <div>
-                                            <div className="text-[13px] font-black tracking-widest text-white uppercase mb-1">Live Session: Strategic Analytics</div>
-                                            <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">128 Participants Online</div>
+                                            <div className="text-[13px] font-black tracking-widest text-white uppercase mb-1">Session En Direct : Analyse Stratégique</div>
+                                            <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">128 Participants en Ligne</div>
                                         </div>
                                     </div>
                                     <div className="px-4 py-1.5 bg-logo-yellow/20 border border-logo-yellow/40 text-logo-yellow text-[10px] font-black tracking-[0.2em] uppercase rounded-lg shadow-2xl animate-pulse">
-                                        LIVE
+                                        EN DIRECT
                                     </div>
                                 </div>
                             </div>

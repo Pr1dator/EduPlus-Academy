@@ -4,23 +4,23 @@ import { User, GraduationCap, BarChart3, Video } from 'lucide-react';
 
 const features = [
     {
-        title: 'Student space',
-        description: 'Track progress, access courses (Video, PDF, Audio), and participate in quizzes.',
+        title: 'Espace Étudiant',
+        description: 'Suivez vos progrès, accédez aux cours (Vidéo, PDF, Audio) et participez aux quiz.',
         icon: <User className="w-8 h-8 text-logo-blue" />,
     },
     {
-        title: 'Trainer Space',
-        description: 'Create and manage courses, monitor student performance, and conduct live sessions.',
+        title: 'Espace Formateur',
+        description: 'Créez et gérez des cours, surveillez les performances des élèves et menez des sessions en direct.',
         icon: <GraduationCap className="w-8 h-8 text-logo-yellow" />,
     },
     {
-        title: 'Live Courses',
-        description: 'Integrated live sessions with replay support and real-time chat functionality.',
+        title: 'Cours en Direct',
+        description: 'Sessions en direct intégrées avec support de relecture et chat en temps réel.',
         icon: <Video className="w-8 h-8 text-white" />,
     },
     {
-        title: 'BI Decision Module',
-        description: 'Advanced analytics to evaluate pedagogical performance and financial health.',
+        title: 'Module de Décision BI',
+        description: 'Analyses avancées pour évaluer la performance pédagogique et la santé financière.',
         icon: <BarChart3 className="w-8 h-8 text-logo-blue" />,
     },
 ];
@@ -35,10 +35,10 @@ const Features = () => {
                     viewport={{ once: true }}
                     className="text-center mb-20"
                 >
-                    <h2 className="text-sm font-black tracking-[0.3em] uppercase text-logo-blue mb-6">Capabilities</h2>
-                    <h3 className="text-5xl md:text-7xl font-black mb-8 text-white tracking-tight">Everything in <span className="text-logo-yellow italic">One Place</span></h3>
-                    <p className="text-slate-400 text-xl max-w-2xl mx-auto font-medium font-medium leading-relaxed">
-                        A simplified yet powerful toolkit designed to scale your training center to new heights.
+                    <h2 className="text-sm font-black tracking-[0.3em] uppercase text-logo-blue mb-6">Capacités</h2>
+                    <h3 className="text-5xl md:text-7xl font-black mb-8 text-white tracking-tight">Tout en <span className="text-logo-yellow italic">Un Seul Endroit</span></h3>
+                    <p className="text-slate-400 text-xl max-w-2xl mx-auto font-medium leading-relaxed">
+                        Une boîte à outils simplifiée mais puissante conçue pour propulser votre centre de formation vers de nouveaux sommets.
                     </p>
                 </motion.div>
 

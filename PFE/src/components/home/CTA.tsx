@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 
-const CTA = () => {
+const CTA = ({ onStartClicked }: { onStartClicked: () => void }) => {
     return (
         <section className="py-24 bg-riot-obsidian relative overflow-hidden">
             {/* Ambient Background Glows */}
@@ -28,18 +28,21 @@ const CTA = () => {
 
                     <div className="relative z-10">
                         <h2 className="text-5xl md:text-7xl font-black mb-8 leading-[1.1] tracking-tight">
-                            Ready to <span className="text-logo-yellow italic">transform</span> <br /> your future?
+                            Prêt à <span className="text-logo-yellow italic">transformer</span> <br /> votre avenir ?
                         </h2>
                         <p className="text-slate-300 text-lg md:text-xl mb-12 max-w-2xl mx-auto font-medium leading-relaxed">
-                            Join over <span className="text-white font-bold">10,000+ students</span> who are already learning from industry experts and building their dream careers.
+                            Rejoignez plus de <span className="text-white font-bold">10 000+ étudiants</span> qui apprennent déjà auprès d'experts du secteur et construisent la carrière de leurs rêves.
                         </p>
                         <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
-                            <button className="group relative px-10 py-5 bg-logo-yellow hover:bg-white text-black rounded-2xl font-black text-xl transition-all duration-300 transform hover:scale-105 hover:-translate-y-1 shadow-[0_20px_50px_rgba(255,180,0,0.3)]">
-                                Start Learning Now
+                            <button
+                                onClick={onStartClicked}
+                                className="group relative px-10 py-5 bg-logo-yellow hover:bg-white text-black rounded-2xl font-black text-xl transition-all duration-300 transform hover:scale-105 hover:-translate-y-1 shadow-[0_20px_50px_rgba(255,180,0,0.3)]"
+                            >
+                                Commencer Maintenant
                                 <div className="absolute inset-0 rounded-2xl bg-white opacity-0 group-hover:opacity-20 transition-opacity" />
                             </button>
                             <button className="px-10 py-5 bg-white/5 backdrop-blur-md text-white border border-white/20 rounded-2xl font-bold text-xl hover:bg-white/10 hover:border-logo-blue/50 transition-all duration-300">
-                                View Courses
+                                Voir les Cours
                             </button>
                         </div>
                     </div>

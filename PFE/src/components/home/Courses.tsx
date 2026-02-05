@@ -4,25 +4,25 @@ import { Clock, Star, ArrowRight } from 'lucide-react';
 
 const courses = [
     {
-        title: 'Advanced Data Analytics',
+        title: 'Analyse de Données Avancée',
         category: 'Data Science',
-        duration: '12 Weeks',
+        duration: '12 Semaines',
         rating: 4.9,
         image: 'https://images.unsplash.com/photo-1504868584819-f8e8b4b6d7e3?fm=jpg&q=60&w=3000&auto=format',
         color: 'from-logo-blue to-cyan-500'
     },
     {
-        title: 'Full-Stack Web Mastery',
-        category: 'Development',
-        duration: '16 Weeks',
+        title: 'Maîtrise du Web Full-Stack',
+        category: 'Développement',
+        duration: '16 Semaines',
         rating: 5.0,
         image: 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&q=80&w=800',
         color: 'from-logo-yellow to-orange-500'
     },
     {
-        title: 'Business Intelligence Strategy',
+        title: 'Stratégie Business Intelligence',
         category: 'Business',
-        duration: '8 Weeks',
+        duration: '8 Semaines',
         rating: 4.8,
         image: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&q=80&w=800',
         color: 'from-white/20 to-white/10'
@@ -40,10 +40,10 @@ const Courses = () => {
                         viewport={{ once: true }}
                         className="max-w-2xl"
                     >
-                        <h2 className="text-sm font-black tracking-[0.3em] uppercase text-logo-yellow mb-6">Expert Curriculum</h2>
-                        <h3 className="text-5xl md:text-7xl font-black text-white tracking-tight mb-8">Popular <span className="text-logo-blue italic">Programs</span></h3>
+                        <h2 className="text-sm font-black tracking-[0.3em] uppercase text-logo-yellow mb-6">Curriculum d'Experts</h2>
+                        <h3 className="text-5xl md:text-7xl font-black text-white tracking-tight mb-8">Programmes <span className="text-logo-blue italic">Populaires</span></h3>
                         <p className="text-slate-400 text-xl font-medium leading-relaxed">
-                            Master high-demand skills with our expert-led curriculum designed for massive career transformation.
+                            Maîtrisez les compétences à forte demande grâce à notre curriculum dirigé par des experts, conçu pour une transformation de carrière massive.
                         </p>
                     </motion.div>
                     <motion.button
@@ -52,7 +52,7 @@ const Courses = () => {
                         viewport={{ once: true }}
                         className="group flex items-center gap-3 text-logo-yellow font-black text-lg hover:text-white transition-all transform hover:scale-105"
                     >
-                        Explore All Courses <ArrowRight className="w-6 h-6 group-hover:translate-x-2 transition-transform" />
+                        Explorer Tous les Cours <ArrowRight className="w-6 h-6 group-hover:translate-x-2 transition-transform" />
                     </motion.button>
                 </div>
 
@@ -83,7 +83,7 @@ const Courses = () => {
                                     </div>
                                     <h4 className="text-2xl font-black mb-6 text-white group-hover:text-logo-yellow transition-colors leading-tight">{course.title}</h4>
                                     <div className="mt-auto pt-8 border-t border-white/5 flex items-center justify-between">
-                                        <span className="text-white font-black text-lg group-hover:text-logo-blue transition-colors">Enroll Program</span>
+                                        <span className="text-white font-black text-lg group-hover:text-logo-blue transition-colors">S'inscrire au Programme</span>
                                         <div className="w-12 h-12 bg-white/5 rounded-full flex items-center justify-center group-hover:bg-logo-blue group-hover:rotate-45 transition-all duration-500">
                                             <ArrowRight className="w-6 h-6 text-white" />
                                         </div>

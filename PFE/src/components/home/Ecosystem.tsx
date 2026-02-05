@@ -1,30 +1,22 @@
 import { motion } from 'framer-motion';
-import { User, Shield, GraduationCap } from 'lucide-react';
+import { User, GraduationCap } from 'lucide-react';
 
 const stakeholderSolutions = [
     {
         id: 'student',
-        title: 'Student Portal',
-        description: 'Comprehensive course management with multi-modal learning paths, integrated assessment modules, and progress visualization.',
+        title: 'Portail Étudiant',
+        description: 'Gestion complète des cours avec des parcours d\'apprentissage multi-modaux, des modules d\'évaluation intégrés et une visualisation de la progression.',
         icon: <User className="w-10 h-10" />,
         color: 'text-logo-blue',
         borderColor: 'border-logo-blue/20'
     },
     {
         id: 'trainer',
-        title: 'Trainer Console',
-        description: 'Optimized pedagogical tools for course creation, student performance monitoring, and real-time live class hosting.',
+        title: 'Console Formateur',
+        description: 'Outils pédagogiques optimisés pour la création de cours, le suivi des performances des étudiants et l\'hébergement de cours en direct en temps réel.',
         icon: <GraduationCap className="w-10 h-10" />,
         color: 'text-logo-yellow',
         borderColor: 'border-logo-yellow/20'
-    },
-    {
-        id: 'admin',
-        title: 'Administrative Hub',
-        description: 'Centralized governance for enrollment management, secure payment processing, and institutional health monitoring.',
-        icon: <Shield className="w-10 h-10" />,
-        color: 'text-white',
-        borderColor: 'border-white/10'
     }
 ];
 
@@ -41,12 +33,12 @@ const Ecosystem = () => {
                     viewport={{ once: true }}
                     className="text-center mb-24"
                 >
-                    <h2 className="text-sm font-black tracking-[0.3em] uppercase text-logo-yellow mb-6">Core Infrastructure</h2>
-                    <h3 className="text-5xl md:text-7xl font-black mb-8 text-white tracking-tight">Academic <span className="text-logo-blue">Excellence</span></h3>
+                    <h2 className="text-sm font-black tracking-[0.3em] uppercase text-logo-yellow mb-6">Infrastructure Centrale</h2>
+                    <h3 className="text-5xl md:text-7xl font-black mb-8 text-white tracking-tight">Excellence <span className="text-logo-blue">Académique</span></h3>
                     <div className="w-24 h-1.5 bg-logo-yellow/30 mx-auto rounded-full" />
                 </motion.div>
 
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 max-w-4xl mx-auto">
                     {stakeholderSolutions.map((space, index) => (
                         <motion.div
                             key={space.id}
@@ -67,7 +59,7 @@ const Ecosystem = () => {
                             </p>
 
                             <button className={`w-full py-5 border border-white/10 rounded-2xl font-black text-sm text-white hover:bg-white hover:text-black transition-all duration-300 mt-auto`}>
-                                Explore Solution
+                                Explorer la Solution
                             </button>
                         </motion.div>
                     ))}

@@ -7,21 +7,27 @@ import LiveClasses from './components/home/LiveClasses';
 import Courses from './components/home/Courses';
 import Testimonials from './components/home/Testimonials';
 import CTA from './components/home/CTA';
+import AuthModal from './components/auth/AuthModal';
+import { useState } from 'react';
 
 
 function App() {
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+
+  const toggleAuthModal = () => setIsAuthModalOpen(!isAuthModalOpen);
+
   return (
     <div className="min-h-screen bg-riot-obsidian text-white selection:bg-riot-teal/30">
-      <Navbar />
+      <Navbar onJoinPortal={toggleAuthModal} />
       <main>
-        <Hero />
+        <Hero onStartLearning={toggleAuthModal} />
         <Ecosystem />
         <Features />
         <StrategicInsights />
         <LiveClasses />
         <Courses />
         <Testimonials />
-        <CTA />
+        <CTA onStartClicked={toggleAuthModal} />
 
         {/* Footer */}
         <footer className="py-24 bg-riot-obsidian relative overflow-hidden">
@@ -45,15 +51,20 @@ function App() {
             </div>
 
             <p className="mb-8 font-medium text-slate-400 tracking-tight text-center max-w-md">
-              Empowering the next generation of tech leaders through world-class education and mentorship.
+              Propulser la prochaine génération de leaders technologiques grâce à une éducation et un mentorat de classe mondiale.
             </p>
 
             <div className="text-[10px] uppercase font-bold tracking-[0.2em] text-slate-600 border-t border-white/5 pt-8 w-full text-center">
-              &copy; 2026 EDUPLUS ACADEMY. ALL RIGHTS RESERVED.
+              &copy; 2026 EDUPLUS ACADEMY. TOUS DROITS RÉSERVÉS.
             </div>
           </div>
         </footer>
       </main>
+
+      <AuthModal
+        isOpen={isAuthModalOpen}
+        onClose={() => setIsAuthModalOpen(false)}
+      />
     </div>
   );
 }

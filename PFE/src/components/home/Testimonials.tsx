@@ -4,20 +4,20 @@ import { Quote } from 'lucide-react';
 const testimonials = [
     {
         name: 'Emna Sakka',
-        role: 'Data Analyst at TechCorp',
-        content: 'EduPlus Academy transformed my career. The BI module is unlike anything I’ve seen on other platforms.',
+        role: 'Data Analyst chez TechCorp',
+        content: 'EduPlus Academy a transformé ma carrière. Le module BI ne ressemble à rien de ce que j\'ai vu sur d\'autres plateformes.',
         avatar: 'https://i.pravatar.cc/150?u=sarah'
     },
     {
         name: 'Rahma Zouari',
-        role: 'Software Engineer',
-        content: 'The live sessions and direct mentor access made all the difference in mastering complex concepts.',
+        role: 'Ingénieure Logiciel',
+        content: 'Les sessions en direct et l\'accès direct aux mentors ont fait toute la différence pour maîtriser des concepts complexes.',
         avatar: 'https://i.pravatar.cc/150?u=michael'
     },
     {
         name: 'Khalil Loukil',
         role: 'Product Designer',
-        content: 'Clean interface, high-quality content, and a community that actually supports you. Highly recommended!',
+        content: 'Interface propre, contenu de haute qualité et une communauté qui vous soutient réellement. Hautement recommandé !',
         avatar: 'https://i.pravatar.cc/150?u=elena'
     }
 ];
@@ -32,8 +32,8 @@ const Testimonials = () => {
                     viewport={{ once: true }}
                     className="text-center mb-24"
                 >
-                    <h2 className="text-sm font-black tracking-[0.3em] uppercase text-logo-yellow mb-6">Success Stories</h2>
-                    <h3 className="text-5xl md:text-7xl font-black text-white tracking-tight mb-8">What our <span className="text-logo-blue italic">Students</span> say</h3>
+                    <h2 className="text-sm font-black tracking-[0.3em] uppercase text-logo-yellow mb-6">Histoires de Réussite</h2>
+                    <h3 className="text-5xl md:text-7xl font-black text-white tracking-tight mb-8">Ce que disent nos <span className="text-logo-blue italic">Étudiants</span></h3>
                     <div className="w-24 h-1.5 bg-logo-blue/30 mx-auto rounded-full" />
                 </motion.div>
 

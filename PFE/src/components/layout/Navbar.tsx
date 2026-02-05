@@ -31,7 +31,7 @@ const Logo = () => (
     </div>
 );
 
-const Navbar = () => {
+const Navbar = ({ onJoinPortal }: { onJoinPortal: () => void }) => {
     return (
         <div className="fixed top-6 left-0 right-0 z-50 px-4">
             <nav className="max-w-7xl mx-auto bg-riot-obsidian/40 backdrop-blur-2xl border border-white/10 h-20 rounded-3xl px-6 flex items-center justify-between shadow-[0_20px_50px_rgba(0,0,0,0.5)]">
@@ -40,22 +40,28 @@ const Navbar = () => {
                 </a>
 
                 <div className="hidden md:flex items-center space-x-8">
-                    {['Courses', 'Solutions', 'Analytics', 'Mentors'].map((item) => (
+                    {[
+                        { label: 'Cours', href: '#courses' },
+                        { label: 'Solutions', href: '#solutions' },
+                        { label: 'Analytique', href: '#analytics' },
+                        { label: 'Mentors', href: '#mentors' }
+                    ].map((item) => (
                         <a
-                            key={item}
-                            href={`#${item.toLowerCase()}`}
+                            key={item.label}
+                            href={item.href}
                             className="text-sm font-semibold text-slate-400 hover:text-white transition-all hover:scale-105"
                         >
-                            {item}
+                            {item.label}
                         </a>
                     ))}
                     <div className="h-6 w-[1px] bg-white/10 mx-2" />
                     <motion.button
                         whileHover={{ scale: 1.05 }}
                         whileTap={{ scale: 0.95 }}
+                        onClick={onJoinPortal}
                         className="px-6 py-2.5 bg-logo-yellow text-black font-black text-sm rounded-xl hover:bg-white transition-all shadow-lg"
                     >
-                        Join Portal
+                        Rejoindre
                     </motion.button>
                 </div>
 

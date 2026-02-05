@@ -2,7 +2,7 @@ import { motion } from 'framer-motion';
 import ShinyText from '../bits/ShinyText';
 import Aurora from '../bits/Aurora';
 
-const Hero = () => {
+const Hero = ({ onStartLearning }: { onStartLearning: () => void }) => {
     return (
         <section className="relative min-h-screen flex items-center justify-center overflow-hidden bg-riot-obsidian pt-24 pb-20">
             {/* Background decoration */}
@@ -37,36 +37,36 @@ const Hero = () => {
                     <div className="inline-flex items-center gap-3 px-6 py-2 rounded-full bg-white/[0.03] backdrop-blur-3xl border border-white/10 mb-10 shadow-2xl">
                         <span className="w-2 h-2 rounded-full bg-logo-yellow animate-pulse" />
                         <ShinyText
-                            text="Intelligence-Driven E-Learning Platform"
+                            text="Plateforme d'Apprentissage Pilotée par l'Intelligence"
                             className="text-[12px] font-black tracking-[0.3em] uppercase text-white/80"
                         />
                     </div>
 
                     <h1 className="text-6xl md:text-9xl font-black tracking-tighter mb-8 leading-[0.95] text-white">
-                        Elevate Your <br />
-                        <span className="italic text-logo-yellow drop-shadow-[0_0_30px_rgba(255,180,0,0.3)]">Skillset</span>
+                        Élevez Vos <br />
+                        <span className="italic text-logo-yellow drop-shadow-[0_0_30px_rgba(255,180,0,0.3)]">Compétences</span>
                     </h1>
 
                     <p className="text-xl md:text-2xl text-slate-400 max-w-3xl mx-auto mb-16 font-medium leading-relaxed">
-                        Educational excellence meets modern technology.
-                        Join <span className="text-white font-bold">EduPlus Academy</span> and transform your career with expert-led training.
+                        L'excellence éducative rencontre la technologie moderne.
+                        Rejoignez <span className="text-white font-bold">EduPlus Academy</span> et transformez votre carrière avec une formation d'experts.
                     </p>
 
                     <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
                         <motion.button
                             whileHover={{ scale: 1.05 }}
                             whileTap={{ scale: 0.98 }}
-                            
+                            onClick={onStartLearning}
                             className="w-full sm:w-auto px-12 py-5 bg-logo-yellow text-black rounded-2xl font-black text-xl shadow-[0_20px_50px_rgba(255,180,0,0.3)] hover:bg-white transition-all duration-200"
                         >
-                            Start Learning
+                            Commencer l'Apprentissage
                         </motion.button>
                         <motion.button
                             whileHover={{ scale: 1.05 }}
                             whileTap={{ scale: 0.98 }}
                             className="w-full sm:w-auto px-12 py-5 bg-white/5 backdrop-blur-md text-white border border-white/20 rounded-2xl font-bold text-xl hover:bg-white/10 hover:border-logo-blue/50 transition-all duration-200"
                         >
-                            Explore Courses
+                            Explorer les Cours
                         </motion.button>
                     </div>
 

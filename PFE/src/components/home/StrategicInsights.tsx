@@ -2,10 +2,10 @@ import { motion } from 'framer-motion';
 import { TrendingUp, Users, Target, PieChart } from 'lucide-react';
 
 const stats = [
-    { label: 'SUCCESS RATE', value: '4.9', sub: 'STUDENT RATING', icon: <Target className="w-6 h-6" /> },
-    { label: 'PEDAGOGY', value: '98%', sub: 'PERFORMANCE', icon: <TrendingUp className="w-6 h-6" /> },
-    { label: 'CAPACITY', value: '200+', sub: 'ACTIVE COURSES', icon: <Users className="w-6 h-6" /> },
-    { label: 'PRECISION', value: 'BI', sub: 'DECISION MODULE', icon: <PieChart className="w-6 h-6" /> }
+    { label: 'TAUX DE RÉUSSITE', value: '4.9', sub: 'ÉVALUATION ÉTUDIANT', icon: <Target className="w-6 h-6" /> },
+    { label: 'PÉDAGOGIE', value: '98%', sub: 'PERFORMANCE', icon: <TrendingUp className="w-6 h-6" /> },
+    { label: 'CAPACITÉ', value: '200+', sub: 'COURS ACTIFS', icon: <Users className="w-6 h-6" /> },
+    { label: 'PRÉCISION', value: 'BI', sub: 'MODULE DE DÉCISION', icon: <PieChart className="w-6 h-6" /> }
 ];
 
 const StrategicInsights = () => {
@@ -24,22 +24,22 @@ const StrategicInsights = () => {
                             {/* Accent Glow */}
                             <div className="absolute -top-20 -right-20 w-64 h-64 bg-logo-yellow/10 blur-[80px] rounded-full pointer-events-none group-hover:bg-logo-yellow/20 transition-all duration-700" />
 
-                            <h2 className="text-sm font-black tracking-[0.3em] uppercase text-logo-blue mb-8">Decision Support</h2>
-                            <h3 className="text-5xl md:text-6xl font-black mb-8 text-white tracking-tight leading-tight">Strategic <span className="text-logo-yellow">Insights</span></h3>
+                            <h2 className="text-sm font-black tracking-[0.3em] uppercase text-logo-blue mb-8">Aide à la Décision</h2>
+                            <h3 className="text-5xl md:text-6xl font-black mb-8 text-white tracking-tight leading-tight">Perspectives <span className="text-logo-yellow">Stratégiques</span></h3>
                             <p className="text-slate-400 text-xl font-medium leading-relaxed mb-12">
-                                Leverage high-precision data to evaluate pedagogical performance and financial health.
-                                Our integrated BI module transforms student behavior into actionable EduPlus intelligence.
+                                Tirez parti de données de haute précision pour évaluer la performance pédagogique et la santé financière.
+                                Notre module BI intégré transforme le comportement des étudiants en intelligence exploitable pour EduPlus.
                             </p>
 
                             <div className="space-y-8">
                                 <div className="p-6 bg-white/[0.02] border border-white/5 rounded-2xl flex items-center justify-between group-hover:border-logo-blue/30 transition-all">
-                                    <span className="font-black text-[11px] tracking-[0.2em] text-slate-500 uppercase">Analysis Engine Status</span>
+                                    <span className="font-black text-[11px] tracking-[0.2em] text-slate-500 uppercase">État du Moteur d'Analyse</span>
                                     <span className="flex items-center gap-3 text-white text-[11px] font-black uppercase tracking-widest">
-                                        <span className="w-2.5 h-2.5 rounded-full bg-logo-yellow animate-pulse shadow-[0_0_10px_rgba(255,180,0,1)]" /> Fully Operational
+                                        <span className="w-2.5 h-2.5 rounded-full bg-logo-yellow animate-pulse shadow-[0_0_10px_rgba(255,180,0,1)]" /> Entièrement Opérationnel
                                     </span>
                                 </div>
                                 <button className="w-full md:w-auto px-10 py-5 bg-white/5 border border-white/20 text-white font-black rounded-2xl hover:bg-white hover:text-black transition-all duration-300 shadow-xl active:scale-95">
-                                    Request Analytical Report
+                                    Demander un Rapport Analytique
                                 </button>
                             </div>
                         </div>
