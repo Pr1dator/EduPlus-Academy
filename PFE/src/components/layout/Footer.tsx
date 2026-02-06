@@ -1,4 +1,4 @@
-import { MapPin, Facebook, Linkedin, Github } from 'lucide-react';
+import { MapPin, Facebook, Linkedin, Instagram } from 'lucide-react';
 
 const Footer = () => {
     return (
@@ -49,12 +49,18 @@ const Footer = () => {
                                 >
                                     <Facebook className="w-4 h-4" />
                                 </a>
+                                <a
+                                    href="https://www.instagram.com/mahdiasmartech/"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    title="https://www.instagram.com/mahdiasmartech/"
+                                    className="p-2 bg-white/5 hover:bg-logo-blue/20 rounded-lg text-slate-400 hover:text-logo-blue transition-all"
+                                >
+                                    <Instagram className="w-4 h-4" />
+                                </a>
 
                                 <a href="#" className="p-2 bg-white/5 hover:bg-logo-blue/20 rounded-lg text-slate-400 hover:text-logo-blue transition-all">
                                     <Linkedin className="w-4 h-4" />
-                                </a>
-                                <a href="#" className="p-2 bg-white/5 hover:bg-white/10 rounded-lg text-slate-400 hover:text-white transition-all">
-                                    <Github className="w-4 h-4" />
                                 </a>
                             </div>
                         </div>
