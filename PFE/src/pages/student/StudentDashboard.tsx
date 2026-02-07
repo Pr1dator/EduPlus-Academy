@@ -1,0 +1,123 @@
+import React, { useState } from 'react';
+import DashboardLayout from '../../components/dashboard/DashboardLayout';
+import { motion, AnimatePresence } from 'framer-motion';
+import CourseConsultation from './CourseConsultation';
+import MessagesPage from '../shared/MessagesPage';
+import ProgressionPage from './ProgressionPage';
+import QuizPage from './QuizPage';
+
+const StudentDashboard: React.FC = () => {
+    const [activeItem, setActiveItem] = useState('dashboard');
+
+    const renderContent = () => {
+        switch (activeItem) {
+            case 'dashboard':
+                return (
+                    <div className="space-y-8">
+                        {/* Welcome Section */}
+                        <motion.div
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            className="relative p-8 rounded-[2.5rem] bg-gradient-to-br from-logo-blue/20 to-transparent border border-white/10 overflow-hidden"
+                        >
+                            <div className="relative z-10">
+                                <h2 className="text-4xl font-black mb-2">Bonjour, Jean ! 👋</h2>
+                                <p className="text-slate-400 font-medium">Content de vous revoir. Vous avez complété <span className="text-logo-blue font-bold">65%</span> de votre parcours cette semaine.</p>
+                            </div>
+                            {/* Ambient decoration */}
+                            <div className="absolute top-0 right-0 w-64 h-64 bg-logo-blue/10 blur-[60px] rounded-full -mr-20 -mt-20" />
+                        </motion.div>
+
+                        {/* Grid Stats / Highlights */}
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <div className="p-6 rounded-3xl bg-white/5 border border-white/10">
+                                <p className="text-slate-500 text-xs font-black uppercase tracking-widest mb-4">Cours en cours</p>
+                                <div className="flex items-end justify-between">
+                                    <h3 className="text-3xl font-black text-white">4</h3>
+                                    <span className="text-logo-blue text-sm font-bold">+1 cette semaine</span>
+                                </div>
+                            </div>
+                            <div className="p-6 rounded-3xl bg-white/5 border border-white/10">
+                                <p className="text-slate-500 text-xs font-black uppercase tracking-widest mb-4">Quiz Terminés</p>
+                                <div className="flex items-end justify-between">
+                                    <h3 className="text-3xl font-black text-white">12</h3>
+                                    <span className="text-logo-yellow text-sm font-bold">Moyenne: 85%</span>
+                                </div>
+                            </div>
+                            <div className="p-6 rounded-3xl bg-white/5 border border-white/10">
+                                <p className="text-slate-500 text-xs font-black uppercase tracking-widest mb-4">Temps d'étude</p>
+                                <div className="flex items-end justify-between">
+                                    <h3 className="text-3xl font-black text-white">24h</h3>
+                                    <span className="text-slate-400 text-sm font-bold">Mars 2024</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Courses Section Placeholder */}
+                        <div className="space-y-6">
+                            <div className="flex items-center justify-between">
+                                <h3 className="text-2xl font-black">Continuer l'apprentissage</h3>
+                                <button onClick={() => setActiveItem('courses')} className="text-logo-blue text-sm font-bold hover:underline">Voir tout</button>
+                            </div>
+                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                                {[1, 2].map((i) => (
+                                    <div key={i} className="group p-4 rounded-3xl bg-white/5 border border-white/10 hover:border-white/20 transition-all flex gap-6">
+                                        <div className="w-40 h-28 rounded-2xl bg-white/10 flex items-center justify-center overflow-hidden">
+                                            <div className="w-full h-full bg-gradient-to-br from-logo-blue/30 to-logo-yellow/30 animate-pulse" />
+                                        </div>
+                                        <div className="flex-1 flex flex-col justify-center">
+                                            <h4 className="font-bold text-lg mb-1 group-hover:text-logo-blue transition-colors">Mastering React & Framer Motion</h4>
+                                            <p className="text-slate-500 text-sm mb-4">Par Sarah Connor</p>
+                                            <div className="w-full bg-white/10 h-1.5 rounded-full overflow-hidden">
+                                                <div className="bg-logo-blue h-full w-[70%]" />
+                                            </div>
+                                            <p className="text-[10px] text-slate-500 mt-2 font-bold uppercase">70% complété</p>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                );
+            case 'courses':
+                return <CourseConsultation />;
+            case 'messages':
+                return <MessagesPage />;
+            case 'progress':
+                return <ProgressionPage />;
+            case 'exams':
+                return <QuizPage />;
+            default:
+                return (
+                    <div className="flex flex-col items-center justify-center h-[60vh] text-slate-500">
+                        <span className="text-4xl mb-4">🚧</span>
+                        <h3 className="text-xl font-bold italic uppercase tracking-widest">En cours de développement</h3>
+                        <p className="text-sm">La section "{activeItem}" sera bientôt disponible.</p>
+                    </div>
+                );
+        }
+    };
+
+    return (
+        <DashboardLayout
+            role="student"
+            activeItem={activeItem}
+            onItemClick={setActiveItem}
+            onLogout={() => window.location.href = '/'}
+        >
+            <AnimatePresence mode="wait">
+                <motion.div
+                    key={activeItem}
+                    initial={{ opacity: 0, x: 20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -20 }}
+                    transition={{ duration: 0.3 }}
+                >
+                    {renderContent()}
+                </motion.div>
+            </AnimatePresence>
+        </DashboardLayout>
+    );
+};
+
+export default StudentDashboard;

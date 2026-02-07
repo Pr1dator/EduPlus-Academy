@@ -10,7 +10,7 @@ const Logo = () => (
             </svg>
 
             {/* Main Icon Shape (Abstract T/S) */}
-            <div className="absolute inset-0 bg-white rounded-lg flex items-center justify-center font-black text-xl text-riot-obsidian shadow-lg group-hover:shadow-logo-blue/20 transition-all">
+            <div className="absolute inset-0 bg-white rounded-xl flex items-center justify-center font-black text-xl text-riot-obsidian shadow-lg group-hover:shadow-logo-blue/20 transition-all">
                 E
             </div>
 

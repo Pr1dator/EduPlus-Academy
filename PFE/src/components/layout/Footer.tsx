@@ -6,7 +6,7 @@ const Footer = () => {
             {/* Divider*/}
             <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-white/10 to-transparent" />
 
-            {/* Ambient Glows */}
+            {/* Glows */}
             <div className="absolute -top-24 left-1/4 w-[500px] h-[500px] bg-logo-blue/5 blur-[120px] rounded-full pointer-events-none" />
 
             <div className="max-w-full px-8 md:px-16 relative z-10">
@@ -35,7 +35,7 @@ const Footer = () => {
                         <div className="flex flex-wrap items-center gap-8">
                             <div className="flex items-center gap-2 text-slate-400 text-sm hover:text-white transition-colors">
                                 <MapPin className="w-4 h-4 text-logo-yellow" />
-                                <span className="font-semibold uppercase tracking-wider text-[11px]">Mahdia, Tunisie</span>
+                                <span className="font-semibold uppercase tracking-wider text-[13px]">Mahdia, Tunisie</span>
                             </div>
 
                             {/* Future Social Links */}
@@ -47,7 +47,7 @@ const Footer = () => {
                                     title="https://www.facebook.com/SmartechCentreMahdia"
                                     className="p-2 bg-white/5 hover:bg-logo-blue/20 rounded-lg text-slate-400 hover:text-logo-blue transition-all"
                                 >
-                                    <Facebook className="w-4 h-4" />
+                                    <Facebook className="w-7 h-7" />
                                 </a>
                                 <a
                                     href="https://www.instagram.com/mahdiasmartech/"
@@ -56,11 +56,11 @@ const Footer = () => {
                                     title="https://www.instagram.com/mahdiasmartech/"
                                     className="p-2 bg-white/5 hover:bg-logo-blue/20 rounded-lg text-slate-400 hover:text-logo-blue transition-all"
                                 >
-                                    <Instagram className="w-4 h-4" />
+                                    <Instagram className="w-7 h-7" />
                                 </a>
 
                                 <a href="#" className="p-2 bg-white/5 hover:bg-logo-blue/20 rounded-lg text-slate-400 hover:text-logo-blue transition-all">
-                                    <Linkedin className="w-4 h-4" />
+                                    <Linkedin className="w-7 h-7" />
                                 </a>
                             </div>
                         </div>

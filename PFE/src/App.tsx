@@ -1,3 +1,4 @@
+import { BrowserRouter as Router, Routes, Route, useNavigate } from 'react-router-dom';
 import Navbar from './components/layout/Navbar';
 import Footer from './components/layout/Footer';
 import Hero from './components/home/Hero';
@@ -10,34 +11,64 @@ import Testimonials from './components/home/Testimonials';
 import CTA from './components/home/CTA';
 import AuthModal from './components/auth/AuthModal';
 import { useState } from 'react';
+import StudentDashboard from './pages/student/StudentDashboard';
+import TrainerDashboard from './pages/trainer/TrainerDashboard';
 
+const LandingPage = ({ onJoinPortal }: { onJoinPortal: () => void }) => (
+  <main>
+    <Hero onStartLearning={onJoinPortal} />
+    <Ecosystem />
+    <Features />
+    <StrategicInsights />
+    <LiveClasses />
+    <Courses />
+    <Testimonials />
+    <CTA onStartClicked={onJoinPortal} />
+    <Footer />
+  </main>
+);
 
-function App() {
+function AppContent() {
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const navigate = useNavigate();
 
   const toggleAuthModal = () => setIsAuthModalOpen(!isAuthModalOpen);
 
+  const handleLogin = (role: 'student' | 'trainer') => {
+    setIsAuthModalOpen(false);
+    if (role === 'student') {
+      navigate('/student-dashboard');
+    } else {
+      navigate('/trainer-dashboard');
+    }
+  };
+
   return (
     <div className="min-h-screen bg-riot-obsidian text-white selection:bg-riot-teal/30">
-      <Navbar onJoinPortal={toggleAuthModal} />
-      <main>
-        <Hero onStartLearning={toggleAuthModal} />
-        <Ecosystem />
-        <Features />
-        <StrategicInsights />
-        <LiveClasses />
-        <Courses />
-        <Testimonials />
-        <CTA onStartClicked={toggleAuthModal} />
-
-        <Footer />
-      </main>
-
-      <AuthModal
-        isOpen={isAuthModalOpen}
-        onClose={() => setIsAuthModalOpen(false)}
-      />
+      <Routes>
+        <Route path="/" element={
+          <>
+            <Navbar onJoinPortal={toggleAuthModal} />
+            <LandingPage onJoinPortal={toggleAuthModal} />
+            <AuthModal
+              isOpen={isAuthModalOpen}
+              onClose={() => setIsAuthModalOpen(false)}
+              onLogin={handleLogin}
+            />
+          </>
+        } />
+        <Route path="/student-dashboard" element={<StudentDashboard />} />
+        <Route path="/trainer-dashboard" element={<TrainerDashboard />} />
+      </Routes>
     </div>
+  );
+}
+
+function App() {
+  return (
+    <Router>
+      <AppContent />
+    </Router>
   );
 }
 

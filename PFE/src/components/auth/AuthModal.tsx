@@ -5,10 +5,10 @@ import { X, User, GraduationCap, ArrowRight, ShieldQuestion } from 'lucide-react
 interface AuthModalProps {
     isOpen: boolean;
     onClose: () => void;
+    onLogin: (role: 'student' | 'trainer') => void;
 }
 
-const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
-    const [isLogin, setIsLogin] = useState(true);
+const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLogin }) => {
     const [role, setRole] = useState<'student' | 'trainer'>('student');
 
     return (
@@ -40,10 +40,10 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                             <div className="flex justify-between items-center mb-8">
                                 <div>
                                     <h2 className="text-3xl font-black text-white tracking-tight">
-                                        {isLogin ? 'Bon retour !' : 'Rejoignez-nous'}
+                                        Bon retour !
                                     </h2>
                                     <p className="text-slate-400 font-medium mt-1">
-                                        {isLogin ? 'Connectez-vous à votre espace' : 'Créez votre compte EduPlus'}
+                                        Connectez-vous à votre espace
                                     </p>
                                 </div>
                                 <button
@@ -59,8 +59,8 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                                 <button
                                     onClick={() => setRole('student')}
                                     className={`relative p-4 rounded-2xl border transition-all duration-300 flex flex-col items-center gap-2 ${role === 'student'
-                                            ? 'bg-logo-blue/10 border-logo-blue text-white shadow-[0_0_20px_rgba(0,174,239,0.2)]'
-                                            : 'bg-white/5 border-white/10 text-slate-400 hover:border-white/20'
+                                        ? 'bg-logo-blue/10 border-logo-blue text-white shadow-[0_0_20px_rgba(0,174,239,0.2)]'
+                                        : 'bg-white/5 border-white/10 text-slate-400 hover:border-white/20'
                                         }`}
                                 >
                                     <User className={`w-6 h-6 ${role === 'student' ? 'text-logo-blue' : ''}`} />
@@ -69,8 +69,8 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                                 <button
                                     onClick={() => setRole('trainer')}
                                     className={`relative p-4 rounded-2xl border transition-all duration-300 flex flex-col items-center gap-2 ${role === 'trainer'
-                                            ? 'bg-logo-yellow/10 border-logo-yellow text-white shadow-[0_0_20px_rgba(255,180,0,0.2)]'
-                                            : 'bg-white/5 border-white/10 text-slate-400 hover:border-white/20'
+                                        ? 'bg-logo-yellow/10 border-logo-yellow text-white shadow-[0_0_20px_rgba(255,180,0,0.2)]'
+                                        : 'bg-white/5 border-white/10 text-slate-400 hover:border-white/20'
                                         }`}
                                 >
                                     <GraduationCap className={`w-6 h-6 ${role === 'trainer' ? 'text-logo-yellow' : ''}`} />
@@ -79,17 +79,10 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                             </div>
 
                             {/* Form */}
-                            <form className="space-y-4" onSubmit={(e) => e.preventDefault()}>
-                                {!isLogin && (
-                                    <div className="space-y-1">
-                                        <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 pl-4">Nom Complet</label>
-                                        <input
-                                            type="text"
-                                            placeholder="Jean Dupont"
-                                            className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white placeholder:text-slate-600 focus:outline-none focus:border-logo-blue/50 transition-colors"
-                                        />
-                                    </div>
-                                )}
+                            <form className="space-y-4" onSubmit={(e) => {
+                                e.preventDefault();
+                                onLogin(role);
+                            }}>
                                 <div className="space-y-1">
                                     <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 pl-4">Email</label>
                                     <input
@@ -110,23 +103,18 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                                 <motion.button
                                     whileHover={{ scale: 1.02 }}
                                     whileTap={{ scale: 0.98 }}
+                                    type="submit"
                                     className={`w-full py-5 rounded-2xl font-black text-xl flex items-center justify-center gap-3 mt-8 shadow-xl transition-all duration-300 ${role === 'student' ? 'bg-logo-blue text-white shadow-logo-blue/20' : 'bg-logo-yellow text-black shadow-logo-yellow/20'
                                         }`}
                                 >
-                                    {isLogin ? 'Se connecter' : "S'inscrire"}
+                                    Se connecter
                                     <ArrowRight className="w-6 h-6" />
                                 </motion.button>
                             </form>
 
-                            {/* Toggle Signin/Signup */}
-                            <p className="mt-8 text-center text-slate-400 font-medium">
-                                {isLogin ? "Vous n'avez pas de compte ?" : "Vous avez déjà un compte ?"}
-                                <button
-                                    onClick={() => setIsLogin(!isLogin)}
-                                    className={`ml-2 font-bold hover:underline transition-colors ${role === 'student' ? 'text-logo-blue' : 'text-logo-yellow'}`}
-                                >
-                                    {isLogin ? "S'inscrire" : "Se connecter"}
-                                </button>
+                            {/* Info Message */}
+                            <p className="mt-8 text-center text-slate-500 text-xs font-medium px-4">
+                                Les accès sont gérés par l'administration. Veuillez utiliser les identifiants qui vous ont été fournis.
                             </p>
 
                             {/* Admin Bottom Question */}

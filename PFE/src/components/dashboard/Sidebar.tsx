@@ -1,0 +1,118 @@
+import React from 'react';
+import { motion } from 'framer-motion';
+import {
+    BookOpen,
+    BarChart2,
+    FileText,
+    Video,
+    MessageSquare,
+    Calendar,
+    LayoutDashboard,
+    LogOut,
+    PlusCircle,
+    Users,
+    Settings,
+    ChevronRight
+} from 'lucide-react';
+
+interface SidebarItem {
+    label: string;
+    icon: any;
+    id: string;
+}
+
+interface SidebarProps {
+    role: 'student' | 'trainer';
+    activeItem: string;
+    onItemClick: (id: string) => void;
+    onLogout: () => void;
+}
+
+const Sidebar: React.FC<SidebarProps> = ({ role, activeItem, onItemClick, onLogout }) => {
+    const studentItems: SidebarItem[] = [
+        { label: 'Tableau de bord', icon: LayoutDashboard, id: 'dashboard' },
+        { label: 'Mes Cours', icon: BookOpen, id: 'courses' },
+        { label: 'Progression', icon: BarChart2, id: 'progress' },
+        { label: 'Quiz & Examens', icon: FileText, id: 'exams' },
+        { label: 'Replays', icon: Video, id: 'replays' },
+        { label: 'Messagerie', icon: MessageSquare, id: 'messages' },
+        { label: 'Calendrier', icon: Calendar, id: 'calendar' },
+    ];
+
+    const trainerItems: SidebarItem[] = [
+        { label: 'Vue d\'ensemble', icon: LayoutDashboard, id: 'overview' },
+        { label: 'Gérer les cours', icon: BookOpen, id: 'manage_courses' },
+        { label: 'Créer un cours', icon: PlusCircle, id: 'create_course' },
+        { label: 'Quiz & Devoirs', icon: FileText, id: 'manage_quizzes' },
+        { label: 'Suivi Étudiants', icon: Users, id: 'student_tracking' },
+        { label: 'Sessions Direct', icon: Video, id: 'live_sessions' },
+        { label: 'Statistiques', icon: BarChart2, id: 'stats' },
+    ];
+
+    const items = role === 'student' ? studentItems : trainerItems;
+
+    return (
+        <aside className="w-72 bg-riot-obsidian border-r border-white/5 h-screen flex flex-col p-6 sticky top-0 overflow-hidden">
+            {/* Logo area */}
+            <div className="flex items-center gap-3 mb-12 px-2">
+                <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center font-black text-riot-obsidian shadow-lg">
+                    E
+                </div>
+                <div className="flex flex-col leading-none">
+                    <span className="text-lg font-black tracking-tighter text-white uppercase">
+                        EDU <span className="text-logo-yellow">PLUS</span>
+                    </span>
+                    <span className="text-[10px] font-serif italic text-logo-blue tracking-widest pl-1">
+                        {role === 'student' ? 'Espace Étudiant' : 'Espace Formateur'}
+                    </span>
+                </div>
+            </div>
+
+            {/* Navigation */}
+            <nav className="flex-1 space-y-2">
+                {items.map((item) => (
+                    <button
+                        key={item.id}
+                        onClick={() => onItemClick(item.id)}
+                        className={`w-full flex items-center justify-between p-4 rounded-2xl transition-all duration-300 group ${activeItem === item.id
+                                ? (role === 'student' ? 'bg-logo-blue/10 text-logo-blue' : 'bg-logo-yellow/10 text-logo-yellow')
+                                : 'text-slate-400 hover:bg-white/5 hover:text-white'
+                            }`}
+                    >
+                        <div className="flex items-center gap-4 text-sm font-bold">
+                            <item.icon className="w-5 h-5" />
+                            {item.label}
+                        </div>
+                        {activeItem === item.id && (
+                            <motion.div layoutId="active" className="w-1.5 h-1.5 rounded-full bg-current" />
+                        )}
+                        {activeItem !== item.id && (
+                            <ChevronRight className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity" />
+                        )}
+                    </button>
+                ))}
+            </nav>
+
+            {/* Bottom actions */}
+            <div className="mt-auto space-y-2 pt-6 border-t border-white/5">
+                <button className="w-full flex items-center gap-4 p-4 rounded-2xl text-slate-400 hover:bg-white/5 hover:text-white transition-all text-sm font-bold">
+                    <Settings className="w-5 h-5" />
+                    Paramètres
+                </button>
+                <button
+                    onClick={onLogout}
+                    className="w-full flex items-center gap-4 p-4 rounded-2xl text-red-400 hover:bg-red-400/10 transition-all text-sm font-bold"
+                >
+                    <LogOut className="w-5 h-5" />
+                    Déconnexion
+                </button>
+            </div>
+
+            {/* Ambient background decoration */}
+            <div className={`absolute -bottom-20 -left-20 w-40 h-40 blur-[80px] rounded-full pointer-events-none opacity-20 ${role === 'student' ? 'bg-logo-blue' : 'bg-logo-yellow'
+                }`} />
+        </aside>
+    );
+};
+
+export default Sidebar;
