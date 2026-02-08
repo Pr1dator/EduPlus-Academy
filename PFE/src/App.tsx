@@ -13,6 +13,7 @@ import AuthModal from './components/auth/AuthModal';
 import { useState } from 'react';
 import StudentDashboard from './pages/student/StudentDashboard';
 import TrainerDashboard from './pages/trainer/TrainerDashboard';
+import { AuthProvider } from './context/AuthContext';
 
 const LandingPage = ({ onJoinPortal }: { onJoinPortal: () => void }) => (
   <main>
@@ -34,13 +35,14 @@ function AppContent() {
 
   const toggleAuthModal = () => setIsAuthModalOpen(!isAuthModalOpen);
 
-  const handleLogin = (role: 'student' | 'trainer') => {
+  const handleAuthSuccess = (role: 'STUDENT' | 'TRAINER' | 'ADMIN') => {
     setIsAuthModalOpen(false);
-    if (role === 'student') {
+    if (role === 'STUDENT') {
       navigate('/student-dashboard');
-    } else {
+    } else if (role === 'TRAINER') {
       navigate('/trainer-dashboard');
     }
+    // Admin dashboard logic can be added here
   };
 
   return (
@@ -53,7 +55,7 @@ function AppContent() {
             <AuthModal
               isOpen={isAuthModalOpen}
               onClose={() => setIsAuthModalOpen(false)}
-              onLogin={handleLogin}
+              onSuccess={handleAuthSuccess}
             />
           </>
         } />
@@ -66,9 +68,11 @@ function AppContent() {
 
 function App() {
   return (
-    <Router>
-      <AppContent />
-    </Router>
+    <AuthProvider>
+      <Router>
+        <AppContent />
+      </Router>
+    </AuthProvider>
   );
 }
 

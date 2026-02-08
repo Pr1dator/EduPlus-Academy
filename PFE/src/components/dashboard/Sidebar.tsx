@@ -31,7 +31,7 @@ interface SidebarProps {
     onClose?: () => void;
 }
 
-const Sidebar: React.FC<SidebarProps> = ({ role, activeItem, onItemClick, onLogout, isOpen, onClose }) => {
+const Sidebar: React.FC<SidebarProps> = ({ role, activeItem, onItemClick, onLogout, onClose }) => {
     const studentItems: SidebarItem[] = [
         { label: 'Tableau de bord', icon: LayoutDashboard, id: 'dashboard' },
         { label: 'Mes Cours', icon: BookOpen, id: 'courses' },
