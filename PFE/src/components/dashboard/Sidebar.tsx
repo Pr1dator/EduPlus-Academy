@@ -12,7 +12,8 @@ import {
     PlusCircle,
     Users,
     Settings,
-    ChevronRight
+    ChevronRight,
+    X
 } from 'lucide-react';
 
 interface SidebarItem {
@@ -26,9 +27,11 @@ interface SidebarProps {
     activeItem: string;
     onItemClick: (id: string) => void;
     onLogout: () => void;
+    isOpen?: boolean;
+    onClose?: () => void;
 }
 
-const Sidebar: React.FC<SidebarProps> = ({ role, activeItem, onItemClick, onLogout }) => {
+const Sidebar: React.FC<SidebarProps> = ({ role, activeItem, onItemClick, onLogout, isOpen, onClose }) => {
     const studentItems: SidebarItem[] = [
         { label: 'Tableau de bord', icon: LayoutDashboard, id: 'dashboard' },
         { label: 'Mes Cours', icon: BookOpen, id: 'courses' },
@@ -52,20 +55,30 @@ const Sidebar: React.FC<SidebarProps> = ({ role, activeItem, onItemClick, onLogo
     const items = role === 'student' ? studentItems : trainerItems;
 
     return (
-        <aside className="w-72 bg-riot-obsidian border-r border-white/5 h-screen flex flex-col p-6 sticky top-0 overflow-hidden">
+        <aside className="w-72 bg-riot-obsidian border-r border-white/5 h-screen flex flex-col p-6 sticky top-0 overflow-hidden relative">
             {/* Logo area */}
-            <div className="flex items-center gap-3 mb-12 px-2">
-                <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center font-black text-riot-obsidian shadow-lg">
-                    E
+            <div className="flex items-center justify-between mb-12 px-2">
+                <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center font-black text-riot-obsidian shadow-lg">
+                        E
+                    </div>
+                    <div className="flex flex-col leading-none">
+                        <span className="text-lg font-black tracking-tighter text-white uppercase">
+                            EDU <span className="text-logo-yellow">PLUS</span>
+                        </span>
+                        <span className="text-[10px] font-serif italic text-logo-blue tracking-widest pl-1">
+                            {role === 'student' ? 'Espace Étudiant' : 'Espace Formateur'}
+                        </span>
+                    </div>
                 </div>
-                <div className="flex flex-col leading-none">
-                    <span className="text-lg font-black tracking-tighter text-white uppercase">
-                        EDU <span className="text-logo-yellow">PLUS</span>
-                    </span>
-                    <span className="text-[10px] font-serif italic text-logo-blue tracking-widest pl-1">
-                        {role === 'student' ? 'Espace Étudiant' : 'Espace Formateur'}
-                    </span>
-                </div>
+
+                {/* Close button for mobile */}
+                <button
+                    onClick={onClose}
+                    className="lg:hidden p-2 rounded-xl bg-white/10 border border-white/10 hover:bg-white/10 transition-colors text-slate-400"
+                >
+                    <X className="w-5 h-5" />
+                </button>
             </div>
 
             {/* Navigation */}
@@ -75,8 +88,8 @@ const Sidebar: React.FC<SidebarProps> = ({ role, activeItem, onItemClick, onLogo
                         key={item.id}
                         onClick={() => onItemClick(item.id)}
                         className={`w-full flex items-center justify-between p-4 rounded-2xl transition-all duration-300 group ${activeItem === item.id
-                                ? (role === 'student' ? 'bg-logo-blue/10 text-logo-blue' : 'bg-logo-yellow/10 text-logo-yellow')
-                                : 'text-slate-400 hover:bg-white/5 hover:text-white'
+                            ? (role === 'student' ? 'bg-logo-blue/10 text-logo-blue' : 'bg-logo-yellow/10 text-logo-yellow')
+                            : 'text-slate-400 hover:bg-white/5 hover:text-white'
                             }`}
                     >
                         <div className="flex items-center gap-4 text-sm font-bold">

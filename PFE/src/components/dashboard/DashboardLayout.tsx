@@ -1,5 +1,6 @@
-import React, { type ReactNode } from 'react';
+import React, { useState, type ReactNode } from 'react';
 import Sidebar from './Sidebar';
+import { Menu } from 'lucide-react';
 
 interface DashboardLayoutProps {
     role: 'student' | 'trainer';
@@ -10,22 +11,50 @@ interface DashboardLayoutProps {
 }
 
 const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activeItem, onItemClick, onLogout }) => {
+    const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
+    const toggleSidebar = () => setIsSidebarOpen(!isSidebarOpen);
+
     return (
         <div className="flex min-h-screen bg-riot-obsidian text-white font-sans selection:bg-logo-blue/20">
+            {/* Overlay for mobile */}
+            {isSidebarOpen && (
+                <div
+                    className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[25] lg:hidden"
+                    onClick={() => setIsSidebarOpen(false)}
+                />
+            )}
+
             {/* Sidebar */}
-            <Sidebar
-                role={role}
-                activeItem={activeItem}
-                onItemClick={onItemClick}
-                onLogout={onLogout}
-            />
+            <div className={`fixed inset-y-0 left-0 z-[30] transition-transform duration-300 lg:relative lg:translate-x-0 ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'
+                }`}>
+                <Sidebar
+                    role={role}
+                    activeItem={activeItem}
+                    onItemClick={(id) => {
+                        onItemClick(id);
+                        setIsSidebarOpen(false); // Close on click for mobile
+                    }}
+                    onLogout={onLogout}
+                    isOpen={isSidebarOpen}
+                    onClose={() => setIsSidebarOpen(false)}
+                />
+            </div>
 
             {/* Main Content Area */}
             <main className="flex-1 overflow-y-auto">
                 {/* Header / Top Bar */}
-                <header className="h-20 border-b border-white/5 flex items-center justify-between px-10 sticky top-0 bg-riot-obsidian/80 backdrop-blur-xl z-20">
-                    <div>
-                        <h1 className="text-xl font-black uppercase tracking-tight">
+                <header className="h-20 border-b border-white/5 flex items-center justify-between px-6 lg:px-10 sticky top-0 bg-riot-obsidian/80 backdrop-blur-xl z-20">
+                    <div className="flex items-center gap-4">
+                        {/* Mobile Toggle Button */}
+                        <button
+                            onClick={toggleSidebar}
+                            className="lg:hidden p-2 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition-colors"
+                        >
+                            <Menu className="w-6 h-6" />
+                        </button>
+
+                        <h1 className="text-lg lg:text-xl font-black uppercase tracking-tight">
                             {role === 'student' ? 'Espace Étudiant' : 'Portail Formateur'}
                         </h1>
                     </div>

@@ -1,0 +1,32 @@
+Sidebar Toggle & Responsiveness Plan
+The goal is to implement a toggle mechanism for the sidebar to improve the user experience on mobile devices where the sidebar currently occupies too much space or obscures content.
+
+Proposed Changes
+[Dashboard Layout Component]
+[MODIFY] 
+DashboardLayout.tsx
+Introduce isSidebarOpen state (default false).
+Add a "Hamburger" menu icon in the header (visible only on mobile).
+Pass state to the 
+Sidebar
+ component.
+Add a backdrop overlay when the sidebar is open on small screens.
+[Sidebar Component]
+[MODIFY] 
+Sidebar.tsx
+Update 
+SidebarProps
+ to include isOpen: boolean and onClose: () => void.
+Update classes to handle visibility:
+Default: fixed or sticky depending on screen size.
+Mobile: -translate-x-full when closed, translate-x-0 when open.
+Transition animations using duration-300.
+Add a close button (X) inside the sidebar on mobile.
+Verification Plan
+Manual Verification
+Resize the browser to mobile width and verify that:
+The sidebar is hidden by default.
+A menu button appears in the header.
+Clicking the menu button opens the sidebar.
+Clicking a link or the close/backdrop closes the sidebar.
+Verify that on desktop, the sidebar remains visible and functional as before.
