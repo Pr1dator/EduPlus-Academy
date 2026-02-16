@@ -1,163 +1,187 @@
-import 'dotenv/config';
-import { Pool } from 'pg';
-import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient, Role, AcademicLevel, Specialty, LessonType } from '@prisma/client';
+import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcrypt';
 
-const connectionString = process.env.DATABASE_URL;
-const pool = new Pool({ connectionString });
-const adapter = new PrismaPg(pool);
-const prisma = new PrismaClient({ adapter });
+const prisma = new PrismaClient();
 
 async function main() {
-    console.log('Starting seed...');
+    console.log('🌱 Start seeding...');
 
-    // Clear existing data (wrapped in try/catch in case tables don't exist yet)
-    try {
-        await prisma.enrollment.deleteMany({});
-        await prisma.message.deleteMany({});
-        await prisma.lesson.deleteMany({});
-        await prisma.module.deleteMany({});
-        await prisma.course.deleteMany({});
-        await prisma.user.deleteMany({});
-        await prisma.class.deleteMany({});
-        console.log('Existing data cleared.');
-    } catch (e) {
-        console.log('No existing data to clear or tables missing (will be created during seeding if structure is correct).');
-    }
+    // 1. Clear existing data
+    await prisma.message.deleteMany();
+    await prisma.conversationParticipant.deleteMany();
+    await prisma.conversation.deleteMany();
+    await prisma.enrollment.deleteMany();
+    await prisma.lesson.deleteMany();
+    await prisma.module.deleteMany();
+    await prisma.course.deleteMany();
+    await prisma.user.deleteMany();
+    await prisma.class.deleteMany();
 
-    const hashedPassword = await bcrypt.hash('password123', 10);
+    // 2. Passwords
+    const password = await bcrypt.hash('password123', 10);
 
-    // 1. Create Classes
-    const classA = await prisma.class.create({
-        data: {
-            name: 'BAC Science 1',
-            level: AcademicLevel.BAC,
-            specialty: Specialty.SCIENCE,
-        },
+    // 3. Create Classes
+    const classDev = await prisma.class.create({
+        data: { name: 'Génie Logiciel 1A', level: 'PREMIERE_ANNEE', specialty: 'GENERAL' }
+    });
+    const classDesign = await prisma.class.create({
+        data: { name: 'Design Graphique 2A', level: 'DEUXIEME_ANNEE', specialty: 'GENERAL' }
+    });
+    const classManagement = await prisma.class.create({
+        data: { name: 'Marketing Digital BAC', level: 'BAC', specialty: 'TECHNIQUE' }
     });
 
-    const classB = await prisma.class.create({
+    // 4. Create Trainers
+    const trainer1 = await prisma.user.create({
         data: {
-            name: '2ème Année Technique',
-            level: AcademicLevel.DEUXIEME_ANNEE,
-            specialty: Specialty.TECHNIQUE,
-        },
+            fullName: 'Jean Dupont',
+            email: 'jean.dupont@eduplus.com',
+            password,
+            role: 'TRAINER',
+            taughtClasses: { connect: [{ id: classDev.id }, { id: classDesign.id }] }
+        }
     });
 
-    // 2. Create Users
-    const trainer = await prisma.user.create({
+    const trainer2 = await prisma.user.create({
         data: {
-            email: 'trainer@eduplus.com',
-            password: hashedPassword,
-            fullName: 'Sarah Connor',
-            role: Role.TRAINER,
-        },
+            fullName: 'Sarah Bernard',
+            email: 'sarah.b@eduplus.com',
+            password,
+            role: 'TRAINER',
+            taughtClasses: { connect: [{ id: classManagement.id }] }
+        }
     });
 
-    const student = await prisma.user.create({
+    // 5. Create Students with different Language Levels
+    const student1 = await prisma.user.create({
         data: {
-            email: 'student@eduplus.com',
-            password: hashedPassword,
-            fullName: 'John Doe',
-            role: Role.STUDENT,
-            classId: classA.id,
-        },
+            fullName: 'Alex Smith',
+            email: 'alex@student.com',
+            password,
+            role: 'STUDENT',
+            classId: classDev.id,
+            languageLevel: 'BEGINNER'
+        }
     });
 
-    console.log('Users created: trainer@eduplus.com, student@eduplus.com');
-
-    // 3. Create a Course with Modules and Lessons
-    const course = await prisma.course.create({
+    const student2 = await prisma.user.create({
         data: {
-            title: 'Mastering React & Framer Motion',
-            description: 'Apprenez à créer des interfaces incroyables avec React et Framer Motion, exactement comme sur Coursera.',
+            fullName: 'Marie Curie',
+            email: 'marie@student.com',
+            password,
+            role: 'STUDENT',
+            classId: classDesign.id,
+            languageLevel: 'INTERMEDIATE'
+        }
+    });
+
+    const student3 = await prisma.user.create({
+        data: {
+            fullName: 'Robert Oppenheimer',
+            email: 'robert@student.com',
+            password,
+            role: 'STUDENT',
+            classId: classManagement.id,
+            languageLevel: 'ADVANCED'
+        }
+    });
+
+    // 6. Create Courses (Class-specific)
+    await prisma.course.create({
+        data: {
+            title: 'Introduction à React',
+            description: 'Les bases de React.js et des hooks.',
+            authorId: trainer1.id,
+            classId: classDev.id,
+            type: 'CLASS',
             published: true,
-            authorId: trainer.id,
-            classId: classA.id,
-            level: AcademicLevel.BAC,
-            specialty: Specialty.SCIENCE,
-            thumbnailUrl: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=1200',
             modules: {
                 create: [
                     {
-                        title: 'Introduction au Design System',
-                        order: 1,
+                        title: 'Installation',
                         lessons: {
-                            create: [
-                                {
-                                    title: 'Bienvenue dans le cours',
-                                    type: LessonType.VIDEO,
-                                    url: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
-                                    order: 1,
-                                },
-                                {
-                                    title: 'Les bases de React',
-                                    type: LessonType.TEXT,
-                                    content: 'React est une bibliothèque JavaScript pour créer des interfaces utilisateur...',
-                                    order: 2,
-                                },
-                            ],
-                        },
-                    },
-                    {
-                        title: 'Théorie des Couleurs & Accessibilité',
-                        order: 2,
-                        lessons: {
-                            create: [
-                                {
-                                    title: 'Guide complet des couleurs',
-                                    type: LessonType.PDF,
-                                    url: 'https://example.com/color-guide.pdf',
-                                    order: 1,
-                                },
-                                {
-                                    title: 'Accessibilité Web 101',
-                                    type: LessonType.TEXT,
-                                    content: 'L\'accessibilité est cruciale pour un web inclusif...',
-                                    order: 2,
-                                },
-                            ],
-                        },
-                    },
-                ],
-            },
-        },
+                            create: [{ title: 'Configuration Node.js', type: 'VIDEO', url: 'https://example.com/v1' }]
+                        }
+                    }
+                ]
+            }
+        }
     });
 
-    console.log('Course created with modules and lessons');
-
-    // 4. Create Messages
-    await prisma.message.createMany({
-        data: [
-            {
-                content: 'Bonjour tout le monde ! Prêt pour le cours de React ?',
-                senderId: trainer.id,
-                classId: classA.id,
-            },
-            {
-                content: 'Oui ! Je suis très impatient d\'apprendre Framer Motion.',
-                senderId: student.id,
-                classId: classA.id,
-            },
-            {
-                content: 'N\'oubliez pas de consulter le PDF sur les couleurs.',
-                senderId: trainer.id,
-                classId: classA.id,
-            },
-        ],
-    });
-
-    // 5. Enroll student
-    await prisma.enrollment.create({
+    // 7. Create Language Courses (Progressive)
+    await prisma.course.create({
         data: {
-            userId: student.id,
-            courseId: course.id,
-        },
+            title: 'Anglais Débutant',
+            description: 'Apprenez les bases de la communication.',
+            authorId: trainer2.id,
+            type: 'LANGUAGE',
+            languageLevel: 'BEGINNER',
+            published: true,
+        }
     });
 
-    console.log('Messages created and student enrolled');
-    console.log('Seed completed successfully!');
+    await prisma.course.create({
+        data: {
+            title: 'Business English',
+            description: 'Communication professionnelle pour le travail.',
+            authorId: trainer2.id,
+            type: 'LANGUAGE',
+            languageLevel: 'INTERMEDIATE',
+            published: true,
+        }
+    });
+
+    await prisma.course.create({
+        data: {
+            title: 'Advanced Literature',
+            description: 'Analyse approfondie des textes classiques.',
+            authorId: trainer2.id,
+            type: 'LANGUAGE',
+            languageLevel: 'ADVANCED',
+            published: true,
+        }
+    });
+
+    // 8. Create Conversations
+    // Class Chat for classDev
+    const classConv = await prisma.conversation.create({
+        data: {
+            name: classDev.name,
+            type: 'CLASS',
+            classId: classDev.id,
+        }
+    });
+
+    await prisma.message.create({
+        data: {
+            content: 'Bienvenue dans le chat de votre classe !',
+            senderId: trainer1.id,
+            conversationId: classConv.id
+        }
+    });
+
+    // DM between trainer1 and student1
+    const dmConv = await prisma.conversation.create({
+        data: {
+            type: 'DIRECT',
+            participants: {
+                create: [
+                    { userId: trainer1.id },
+                    { userId: student1.id }
+                ]
+            }
+        }
+    });
+
+    await prisma.message.create({
+        data: {
+            content: 'Bonjour Alex, as-tu des questions sur le dernier cours ?',
+            senderId: trainer1.id,
+            conversationId: dmConv.id
+        }
+    });
+
+    console.log('✅ Seeding absolute success!');
 }
 
 main()

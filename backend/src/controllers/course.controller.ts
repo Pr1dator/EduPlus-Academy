@@ -25,6 +25,8 @@ export const createCourse = async (req: Request, res: Response) => {
                 level: level || null,
                 specialty: specialty || null,
                 thumbnailUrl: thumbnailUrl || null,
+                type: req.body.type || 'CLASS',
+                languageLevel: req.body.languageLevel || null,
                 published: true,
                 modules: modules ? {
                     create: modules.map((mod: any, mIndex: number) => ({
@@ -60,17 +62,43 @@ export const createCourse = async (req: Request, res: Response) => {
 
 export const getCourses = async (req: Request, res: Response) => {
     try {
-        const { classId, level, specialty } = req.query;
+        const { classId, level, specialty, type, languageLevel, userId } = req.query;
 
-        const where: any = {};
-        if (classId) {
-            const parsedClassId = parseInt(classId as string);
-            if (!isNaN(parsedClassId)) {
-                where.classId = parsedClassId;
+        const where: any = { published: true };
+
+        // Role-based filtering if userId is provided
+        if (userId) {
+            const user = await prisma.user.findUnique({
+                where: { id: parseInt(userId as string) }
+            });
+
+            if (user && user.role === 'STUDENT') {
+                // progressive language access logic
+                const levels = ['BEGINNER'];
+                if (user.languageLevel === 'INTERMEDIATE') levels.push('INTERMEDIATE');
+                if (user.languageLevel === 'ADVANCED') levels.push('INTERMEDIATE', 'ADVANCED');
+
+                where.OR = [
+                    // Class-based courses for the student's class
+                    {
+                        type: 'CLASS',
+                        classId: user.classId || undefined
+                    },
+                    // Language courses up to student's level
+                    {
+                        type: 'LANGUAGE',
+                        languageLevel: { in: levels as any }
+                    }
+                ];
             }
+        } else {
+            // Manual filters (useful for trainers/previews)
+            if (classId) where.classId = parseInt(classId as string);
+            if (level) where.level = level as any;
+            if (specialty) where.specialty = specialty as any;
+            if (type) where.type = type as any;
+            if (languageLevel) where.languageLevel = languageLevel as any;
         }
-        if (level) where.level = level;
-        if (specialty) where.specialty = specialty;
 
         const courses = await prisma.course.findMany({
             where,
@@ -81,11 +109,13 @@ export const getCourses = async (req: Request, res: Response) => {
                 class: {
                     select: { name: true }
                 }
-            }
+            },
+            orderBy: { createdAt: 'desc' }
         });
 
         res.status(200).json({ status: 'success', data: courses });
     } catch (error) {
+        console.error('Get Courses error:', error);
         res.status(500).json({ status: 'error', message: 'Erreur lors de la récupération des cours' });
     }
 };
