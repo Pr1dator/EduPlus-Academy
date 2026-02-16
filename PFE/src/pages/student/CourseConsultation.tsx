@@ -15,6 +15,7 @@ import {
 
 import { useAuth } from '../../context/AuthContext';
 import api from '../../lib/api';
+import { getImageUrl } from '../../lib/utils';
 
 
 interface CourseConsultationProps {
@@ -136,10 +137,20 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId }) =>
                                 <div className="absolute top-0 right-0 w-32 h-32 bg-logo-blue/5 blur-[50px] rounded-full -mr-10 -mt-10" />
 
                                 <div className="relative z-10 flex gap-6">
-                                    <div className="w-48 h-32 rounded-3xl bg-riot-obsidian border border-white/5 flex items-center justify-center overflow-hidden shrink-0">
-                                        {course.type === 'video' && <Play className="w-10 h-10 text-logo-blue opacity-50" />}
-                                        {course.type === 'pdf' && <FileText className="w-10 h-10 text-logo-yellow opacity-50" />}
-                                        {course.type === 'audio' && <Headphones className="w-10 h-10 text-riot-teal opacity-50" />}
+                                    <div className="w-48 h-32 rounded-3xl bg-riot-obsidian border border-white/5 flex items-center justify-center overflow-hidden shrink-0 relative">
+                                        {course.thumbnailUrl ? (
+                                            <img
+                                                src={getImageUrl(course.thumbnailUrl)}
+                                                alt={course.title}
+                                                className="w-full h-full object-cover"
+                                            />
+                                        ) : (
+                                            <>
+                                                {course.type === 'video' && <Play className="w-10 h-10 text-logo-blue opacity-50" />}
+                                                {course.type === 'pdf' && <FileText className="w-10 h-10 text-logo-yellow opacity-50" />}
+                                                {course.type === 'audio' && <Headphones className="w-10 h-10 text-riot-teal opacity-50" />}
+                                            </>
+                                        )}
                                         <div className="absolute inset-0 bg-gradient-to-br from-logo-blue/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                                     </div>
 
@@ -221,17 +232,17 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId }) =>
                                             <div className="w-full h-full bg-white flex flex-col">
                                                 <div className="bg-slate-100 p-2 flex items-center justify-between border-b border-slate-200">
                                                     <span className="text-slate-600 text-[10px] font-black uppercase ml-4">{activeLesson.title} (Aperçu PDF)</span>
-                                                    <a href={activeLesson.url || activeLesson.content} target="_blank" rel="noreferrer" className="px-4 py-1.5 bg-logo-yellow text-black rounded-lg text-[10px] font-black uppercase">Télécharger</a>
+                                                    <a href={getImageUrl(activeLesson.url || activeLesson.content)} target="_blank" rel="noreferrer" className="px-4 py-1.5 bg-logo-yellow text-black rounded-lg text-[10px] font-black uppercase">Télécharger</a>
                                                 </div>
                                                 <iframe
-                                                    src={activeLesson.url || activeLesson.content}
+                                                    src={getImageUrl(activeLesson.url || activeLesson.content)}
                                                     className="w-full flex-1"
                                                 />
                                             </div>
                                         ) : activeLesson.type === 'IMAGE' ? (
                                             <div className="w-full h-full flex items-center justify-center bg-riot-obsidian p-10">
                                                 <img
-                                                    src={activeLesson.url || activeLesson.content}
+                                                    src={getImageUrl(activeLesson.url || activeLesson.content)}
                                                     alt={activeLesson.title}
                                                     className="max-w-full max-h-full rounded-2xl shadow-2xl transition-all hover:scale-105 duration-700"
                                                 />

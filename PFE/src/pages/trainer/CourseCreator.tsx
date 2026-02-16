@@ -17,6 +17,7 @@ import {
 
 import { useAuth } from '../../context/AuthContext';
 import api from '../../lib/api';
+import { getImageUrl } from '../../lib/utils';
 
 interface Lesson {
     id: string;
@@ -48,6 +49,7 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
     const [modules, setModules] = useState<Module[]>([]);
     const [isFetching, setIsFetching] = useState(false);
     const [isPublishing, setIsPublishing] = useState(false);
+    const [isUploading, setIsUploading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
     React.useEffect(() => {
@@ -71,7 +73,6 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
                 setSelectedClassId(c.classId?.toString() || '');
                 setThumbnailUrl(c.thumbnailUrl || '');
 
-                // Map modules and lessons back to UI state
                 const mappedModules = c.modules.map((m: any) => ({
                     id: m.id.toString(),
                     title: m.title,
@@ -95,6 +96,27 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
         fetchClasses();
         fetchCourse();
     }, [courseId]);
+
+    const handleUploadThumbnail = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        setIsUploading(true);
+        const formData = new FormData();
+        formData.append('thumbnail', file);
+
+        try {
+            const response = await api.post('/upload', formData, {
+                headers: { 'Content-Type': 'multipart/form-data' }
+            });
+            setThumbnailUrl(response.data.data.url);
+        } catch (err) {
+            console.error("Upload failed", err);
+            setError("Échec du téléchargement de l'image.");
+        } finally {
+            setIsUploading(false);
+        }
+    };
 
     const handlePublish = async () => {
         if (!title.trim() || !selectedClassId) {
@@ -282,7 +304,7 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
                             {thumbnailUrl ? (
                                 <>
                                     <img
-                                        src={thumbnailUrl}
+                                        src={getImageUrl(thumbnailUrl)}
                                         alt="Thumbnail"
                                         className="w-full h-full object-cover"
                                     />
@@ -295,8 +317,16 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
                                 </>
                             ) : (
                                 <div className="text-center space-y-2">
-                                    <ImageIcon className="w-8 h-8 text-slate-600 mx-auto" />
-                                    <span className="text-[10px] font-black text-slate-600 uppercase">Aucune image</span>
+                                    {isUploading ? (
+                                        <div className="animate-spin text-logo-yellow">
+                                            <Save className="w-8 h-8 mx-auto" />
+                                        </div>
+                                    ) : (
+                                        <>
+                                            <ImageIcon className="w-8 h-8 text-slate-600 mx-auto" />
+                                            <span className="text-[10px] font-black text-slate-600 uppercase">Aucune image</span>
+                                        </>
+                                    )}
                                 </div>
                             )}
                         </div>
@@ -313,25 +343,17 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
                             </div>
                             <div className="flex items-center gap-4">
                                 <span className="text-[10px] font-black text-slate-600 uppercase">OU</span>
-                                <button
-                                    onClick={() => {
-                                        const input = document.createElement('input');
-                                        input.type = 'file';
-                                        input.accept = 'image/*';
-                                        input.onchange = (e) => {
-                                            const file = (e.target as HTMLInputElement).files?.[0];
-                                            if (file) {
-                                                const url = URL.createObjectURL(file)
-                                                setThumbnailUrl(url);
-                                            }
-                                        };
-                                        input.click();
-                                    }}
-                                    className="px-8 py-3 rounded-2xl bg-white/5 border border-white/10 text-xs font-black uppercase tracking-widest text-slate-400 hover:bg-white/10 hover:text-white transition-all flex items-center gap-2"
-                                >
+                                <label className="cursor-pointer px-8 py-3 rounded-2xl bg-white/5 border border-white/10 text-xs font-black uppercase tracking-widest text-slate-400 hover:bg-white/10 hover:text-white transition-all flex items-center gap-2">
                                     <Plus className="w-4 h-4" />
-                                    Uploader une image
-                                </button>
+                                    {isUploading ? 'Téléchargement...' : 'Uploader une image'}
+                                    <input
+                                        type="file"
+                                        className="hidden"
+                                        accept="image/*"
+                                        onChange={handleUploadThumbnail}
+                                        disabled={isUploading}
+                                    />
+                                </label>
                             </div>
                         </div>
                     </div>
@@ -509,7 +531,7 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
                     )}
                 </div>
             </div>
-        </div >
+        </div>
     );
 };
 
