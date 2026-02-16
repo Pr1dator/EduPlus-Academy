@@ -4,7 +4,7 @@ import { Menu } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 interface DashboardLayoutProps {
-    role: 'student' | 'trainer';
+    role: 'student' | 'trainer' | 'admin';
     children: ReactNode;
     activeItem: string;
     onItemClick: (id: string) => void;
@@ -57,7 +57,7 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activ
                         </button>
 
                         <h1 className="text-lg lg:text-xl font-black uppercase tracking-tight">
-                            {role === 'student' ? 'Espace Étudiant' : 'Portail Formateur'}
+                            {role === 'student' ? 'Espace Étudiant' : role === 'trainer' ? 'Portail Formateur' : 'Console Administration'}
                         </h1>
                     </div>
 
@@ -85,10 +85,10 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activ
                             <div className="text-right hidden sm:block">
                                 <p className="text-sm font-bold truncate max-w-[120px]">{user?.fullName || 'Utilisateur'}</p>
                                 <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">
-                                    {role === 'student' ? 'Étudiant' : 'Formateur'}
+                                    {role === 'student' ? 'Étudiant' : role === 'trainer' ? 'Formateur' : 'Administrateur'}
                                 </p>
                             </div>
-                            <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-lg ${role === 'student' ? 'bg-logo-blue' : 'bg-logo-yellow text-black'
+                            <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-lg ${role === 'student' ? 'bg-logo-blue' : role === 'trainer' ? 'bg-logo-yellow text-black' : 'bg-riot-teal text-riot-obsidian'
                                 }`}>
                                 {user?.fullName?.charAt(0) || 'U'}
                             </div>

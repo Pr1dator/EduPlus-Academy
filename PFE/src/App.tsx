@@ -14,6 +14,7 @@ import { useState } from 'react';
 import StudentDashboard from './pages/student/StudentDashboard';
 import TrainerDashboard from './pages/trainer/TrainerDashboard';
 import { AuthProvider } from './context/AuthContext';
+import AdminDashboard from './pages/admin/AdminDashboard';
 
 const LandingPage = ({ onJoinPortal }: { onJoinPortal: () => void }) => (
   <main>
@@ -41,8 +42,9 @@ function AppContent() {
       navigate('/student-dashboard');
     } else if (role === 'TRAINER') {
       navigate('/trainer-dashboard');
+    } else if (role === 'ADMIN') {
+      navigate('/admin');
     }
-    // Admin dashboard logic can be added here
   };
 
   return (
@@ -61,6 +63,8 @@ function AppContent() {
         } />
         <Route path="/student-dashboard" element={<StudentDashboard />} />
         <Route path="/trainer-dashboard" element={<TrainerDashboard />} />
+
+        <Route path="/admin" element={<AdminDashboard />} />
       </Routes>
     </div>
   );

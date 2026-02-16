@@ -23,7 +23,7 @@ interface SidebarItem {
 }
 
 interface SidebarProps {
-    role: 'student' | 'trainer';
+    role: 'student' | 'trainer' | 'admin';
     activeItem: string;
     onItemClick: (id: string) => void;
     onLogout: () => void;
@@ -42,7 +42,7 @@ const Sidebar: React.FC<SidebarProps> = ({ role, activeItem, onItemClick, onLogo
     ];
 
     const trainerItems: SidebarItem[] = [
-        { label: 'Vue d\'ensemble', icon: LayoutDashboard, id: 'overview' },
+        { label: "Vue d'ensemble", icon: LayoutDashboard, id: 'overview' },
         { label: 'Gérer les cours', icon: BookOpen, id: 'manage_courses' },
         { label: 'Créer un cours', icon: PlusCircle, id: 'create_course' },
         { label: 'Suivi Étudiants', icon: Users, id: 'student_tracking' },
@@ -53,7 +53,18 @@ const Sidebar: React.FC<SidebarProps> = ({ role, activeItem, onItemClick, onLogo
         { label: 'Statistiques', icon: TrendingUp, id: 'stats' },
     ];
 
-    const items = role === 'student' ? studentItems : trainerItems;
+    const adminItems: SidebarItem[] = [
+        { label: 'Tableau de bord', icon: LayoutDashboard, id: 'overview' },
+        { label: 'Utilisateurs', icon: Users, id: 'users' },
+        { label: 'Catalogue Cours', icon: BookOpen, id: 'courses' },
+        { label: 'Classes & Cohortes', icon: Users, id: 'classes' },
+        { label: 'Inscriptions', icon: FileText, id: 'enrollments' },
+        { label: 'Finances', icon: TrendingUp, id: 'payments' },
+        { label: 'Analytics (BI)', icon: TrendingUp, id: 'bi' },
+        { label: 'Notifications', icon: MessageSquare, id: 'notifications' },
+    ];
+
+    const items = role === 'student' ? studentItems : role === 'trainer' ? trainerItems : adminItems;
 
     return (
         <aside className="w-72 bg-riot-obsidian border-r border-white/5 h-screen flex flex-col p-6 sticky top-0 overflow-hidden relative">
@@ -68,7 +79,7 @@ const Sidebar: React.FC<SidebarProps> = ({ role, activeItem, onItemClick, onLogo
                             EDU <span className="text-logo-yellow">PLUS</span>
                         </span>
                         <span className="text-[10px] font-serif italic text-logo-blue tracking-widest pl-1">
-                            {role === 'student' ? 'Espace Étudiant' : 'Espace Formateur'}
+                            {role === 'student' ? 'Espace Étudiant' : role === 'trainer' ? 'Espace Formateur' : 'Espace Admin'}
                         </span>
                     </div>
                 </div>
@@ -82,14 +93,13 @@ const Sidebar: React.FC<SidebarProps> = ({ role, activeItem, onItemClick, onLogo
                 </button>
             </div>
 
-            {/* Navigation */}
-            <nav className="flex-1 space-y-2">
-                {items.map((item) => (
+            <nav className="flex-1 space-y-2 overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent hover:scrollbar-thumb-white/20 transition-all">
+                {items.map((item: SidebarItem) => (
                     <button
                         key={item.id}
                         onClick={() => onItemClick(item.id)}
                         className={`w-full flex items-center justify-between p-4 rounded-2xl transition-all duration-300 group ${activeItem === item.id
-                            ? (role === 'student' ? 'bg-logo-blue/10 text-logo-blue' : 'bg-logo-yellow/10 text-logo-yellow')
+                            ? (role === 'student' ? 'bg-logo-blue/10 text-logo-blue' : role === 'trainer' ? 'bg-logo-yellow/10 text-logo-yellow' : 'bg-riot-teal/10 text-riot-teal')
                             : 'text-slate-400 hover:bg-white/5 hover:text-white'
                             }`}
                     >
@@ -123,7 +133,7 @@ const Sidebar: React.FC<SidebarProps> = ({ role, activeItem, onItemClick, onLogo
             </div>
 
             {/* Ambient background decoration */}
-            <div className={`absolute -bottom-20 -left-20 w-40 h-40 blur-[80px] rounded-full pointer-events-none opacity-20 ${role === 'student' ? 'bg-logo-blue' : 'bg-logo-yellow'
+            <div className={`absolute -bottom-20 -left-20 w-40 h-40 blur-[80px] rounded-full pointer-events-none opacity-20 ${role === 'student' ? 'bg-logo-blue' : role === 'trainer' ? 'bg-logo-yellow' : 'bg-riot-teal'
                 }`} />
         </aside>
     );
