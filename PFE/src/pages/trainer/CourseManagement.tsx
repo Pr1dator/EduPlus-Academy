@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
     Plus,
     Search,
@@ -11,15 +11,50 @@ import {
     ChevronRight,
     Edit3,
     Trash2,
-    Eye
+    Eye,
+    Loader2
 } from 'lucide-react';
+import api from '../../lib/api';
 
-const CourseManagement: React.FC = () => {
-    const [courses] = useState([
-        { id: 1, title: 'Mastering React Architecture', students: 450, status: 'Publié', level: 'Avancé', type: 'video', date: '12 Oct, 2023' },
-        { id: 2, title: 'UI Fundamentals with Figma', students: 820, status: 'Publié', level: 'Débutant', type: 'video', date: '05 Nov, 2023' },
-        { id: 3, title: 'Node.js Backend Deep Dive', students: 120, status: 'Brouillon', level: 'Intermédiaire', type: 'video', date: '20 Jan, 2024' },
-    ]);
+interface CourseManagementProps {
+    onInitCreate?: () => void;
+    onEdit?: (id: number) => void;
+    onView?: (id: number) => void;
+}
+
+const CourseManagement: React.FC<CourseManagementProps> = ({ onInitCreate, onEdit, onView }) => {
+    const [courses, setCourses] = useState<any[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+
+    const fetchData = async () => {
+        setIsLoading(true);
+        try {
+            const coursesRes = await api.get('/courses');
+            setCourses(coursesRes.data.data);
+        } catch (error) {
+            console.error("Failed to fetch data", error);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const handleDelete = async (id: number, title: string) => {
+        if (!window.confirm(`Êtes-vous sûr de vouloir supprimer le cours "${title}" ? Cette action est irréversible.`)) {
+            return;
+        }
+
+        try {
+            await api.delete(`/courses/${id}`);
+            fetchData(); // Refresh list
+        } catch (error) {
+            console.error("Delete failed", error);
+            alert("Erreur lors de la suppression du cours.");
+        }
+    };
+
+    React.useEffect(() => {
+        fetchData();
+    }, []);
 
     return (
         <div className="space-y-8 pb-20">
@@ -30,7 +65,10 @@ const CourseManagement: React.FC = () => {
                     <p className="text-slate-400 font-medium">Créez, éditez et organisez votre contenu pédagogique.</p>
                 </div>
 
-                <button className="px-8 py-4 bg-logo-yellow text-black rounded-2xl font-black flex items-center gap-3 hover:scale-105 transition-transform shadow-xl shadow-logo-yellow/20">
+                <button
+                    onClick={() => onInitCreate && onInitCreate()}
+                    className="px-8 py-4 bg-logo-yellow text-black rounded-2xl font-black flex items-center gap-3 hover:scale-105 transition-transform shadow-xl shadow-logo-yellow/20"
+                >
                     <Plus className="w-5 h-5" />
                     Nouveau Cours
                 </button>
@@ -55,7 +93,15 @@ const CourseManagement: React.FC = () => {
 
             {/* Course List */}
             <div className="grid grid-cols-1 gap-4">
-                {courses.map((course) => (
+                {isLoading ? (
+                    <div className="flex justify-center py-20">
+                        <Loader2 className="w-10 h-10 animate-spin text-logo-yellow" />
+                    </div>
+                ) : courses.length === 0 ? (
+                    <div className="text-center py-20 text-slate-500 bg-white/5 border border-white/10 rounded-[3rem]">
+                        Aucun cours trouvé.
+                    </div>
+                ) : courses.map((course) => (
                     <motion.div
                         key={course.id}
                         initial={{ opacity: 0, y: 10 }}
@@ -63,40 +109,61 @@ const CourseManagement: React.FC = () => {
                         className="p-6 rounded-[2.5rem] bg-white/[0.03] border border-white/10 hover:border-white/20 transition-all group"
                     >
                         <div className="flex flex-col lg:flex-row lg:items-center gap-8">
-                            {/* Thumbnail Mock */}
+                            {/* Thumbnail */}
                             <div className="w-full lg:w-48 h-32 rounded-3xl bg-riot-obsidian flex items-center justify-center relative overflow-hidden shrink-0">
-                                <div className="absolute inset-0 bg-gradient-to-br from-logo-yellow/20 to-transparent" />
-                                {course.type === 'video' ? <Video className="w-10 h-10 text-logo-yellow opacity-50" /> : <FileText className="w-10 h-10 text-logo-yellow opacity-50" />}
+                                {course.thumbnailUrl ? (
+                                    <img
+                                        src={course.thumbnailUrl}
+                                        alt={course.title}
+                                        className="w-full h-full object-cover"
+                                    />
+                                ) : (
+                                    <>
+                                        <div className="absolute inset-0 bg-gradient-to-br from-logo-yellow/20 to-transparent" />
+                                        {course.type === 'video' ? <Video className="w-10 h-10 text-logo-yellow opacity-50" /> : <FileText className="w-10 h-10 text-logo-yellow opacity-50" />}
+                                    </>
+                                )}
                             </div>
 
                             {/* Info */}
                             <div className="flex-1 space-y-2">
                                 <div className="flex items-center gap-3">
-                                    <span className={`text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full ${course.status === 'Publié' ? 'bg-riot-teal/10 text-riot-teal' : 'bg-white/10 text-slate-500'
-                                        }`}>
-                                        {course.status}
+                                    <span className={`text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full bg-riot-teal/10 text-riot-teal`}>
+                                        Publié
                                     </span>
-                                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">{course.level}</span>
+                                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">{course.class?.name || 'Général'}</span>
                                 </div>
                                 <h3 className="text-2xl font-black group-hover:text-logo-yellow transition-colors">{course.title}</h3>
                                 <div className="flex items-center gap-6 text-sm font-medium text-slate-500">
                                     <span className="flex items-center gap-2">
                                         <Users className="w-4 h-4" />
-                                        {course.students} Étudiants
+                                        {course._count?.enrollments || 0} Étudiants
                                     </span>
-                                    <span>Mis le {course.date}</span>
+                                    <span>Mis le {new Date(course.createdAt).toLocaleDateString()}</span>
                                 </div>
                             </div>
 
                             {/* Actions */}
                             <div className="flex items-center gap-3 lg:border-l lg:border-white/5 lg:pl-8">
-                                <button className="p-4 rounded-2xl bg-white/5 hover:bg-white/10 transition-colors text-slate-400 hover:text-white" title="Voir">
+                                <button
+                                    className="p-4 rounded-2xl bg-white/5 hover:bg-white/10 transition-colors text-slate-400 hover:text-white"
+                                    title="Voir"
+                                    onClick={() => onView && onView(course.id)}
+                                >
                                     <Eye className="w-5 h-5" />
                                 </button>
-                                <button className="p-4 rounded-2xl bg-white/5 hover:bg-white/10 transition-colors text-slate-400 hover:text-white" title="Editer">
+                                <button
+                                    className="p-4 rounded-2xl bg-white/5 hover:bg-white/10 transition-colors text-slate-400 hover:text-white"
+                                    title="Editer"
+                                    onClick={() => onEdit && onEdit(course.id)}
+                                >
                                     <Edit3 className="w-5 h-5" />
                                 </button>
-                                <button className="p-4 rounded-2xl bg-white/5 hover:bg-red-500/10 transition-colors text-slate-400 hover:text-red-500" title="Supprimer">
+                                <button
+                                    className="p-4 rounded-2xl bg-white/5 hover:bg-red-500/10 transition-colors text-slate-400 hover:text-red-500"
+                                    title="Supprimer"
+                                    onClick={() => handleDelete(course.id, course.title)}
+                                >
                                     <Trash2 className="w-5 h-5" />
                                 </button>
                                 <div className="h-8 w-px bg-white/5 mx-2 hidden lg:block" />

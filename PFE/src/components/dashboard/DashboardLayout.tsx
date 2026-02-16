@@ -1,6 +1,7 @@
 import React, { useState, type ReactNode } from 'react';
 import Sidebar from './Sidebar';
 import { Menu } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 
 interface DashboardLayoutProps {
     role: 'student' | 'trainer';
@@ -11,6 +12,7 @@ interface DashboardLayoutProps {
 }
 
 const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activeItem, onItemClick, onLogout }) => {
+    const { user } = useAuth();
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
     const toggleSidebar = () => setIsSidebarOpen(!isSidebarOpen);
@@ -75,19 +77,22 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activ
                             <span className="text-lg">🔔</span>
                         </button>
 
-                        {/* Profile */}
-                        <div className="flex items-center gap-3 pl-6 border-l border-white/5">
-                            <div className="text-right">
-                                <p className="text-sm font-bold">Jean Dupont</p>
+                        {/* Profile Link Header */}
+                        <button
+                            onClick={() => onItemClick('profile')}
+                            className="flex items-center gap-3 pl-6 border-l border-white/5 hover:opacity-80 transition-opacity"
+                        >
+                            <div className="text-right hidden sm:block">
+                                <p className="text-sm font-bold truncate max-w-[120px]">{user?.fullName || 'Utilisateur'}</p>
                                 <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">
-                                    {role === 'student' ? 'Étudiant' : 'Formateur Expert'}
+                                    {role === 'student' ? 'Étudiant' : 'Formateur'}
                                 </p>
                             </div>
                             <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-lg ${role === 'student' ? 'bg-logo-blue' : 'bg-logo-yellow text-black'
                                 }`}>
-                                J
+                                {user?.fullName?.charAt(0) || 'U'}
                             </div>
-                        </div>
+                        </button>
                     </div>
                 </header>
 

@@ -2,18 +2,18 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import {
     BookOpen,
-    BarChart2,
-    FileText,
-    Video,
     MessageSquare,
-    Calendar,
     LayoutDashboard,
     LogOut,
     PlusCircle,
     Users,
     Settings,
     ChevronRight,
-    X
+    X,
+    Video,
+    Calendar,
+    TrendingUp,
+    FileText
 } from 'lucide-react';
 
 interface SidebarItem {
@@ -35,21 +35,22 @@ const Sidebar: React.FC<SidebarProps> = ({ role, activeItem, onItemClick, onLogo
     const studentItems: SidebarItem[] = [
         { label: 'Tableau de bord', icon: LayoutDashboard, id: 'dashboard' },
         { label: 'Mes Cours', icon: BookOpen, id: 'courses' },
-        { label: 'Progression', icon: BarChart2, id: 'progress' },
-        { label: 'Quiz & Examens', icon: FileText, id: 'exams' },
-        { label: 'Replays', icon: Video, id: 'replays' },
+        { label: 'Ma Progression', icon: TrendingUp, id: 'progress' },
+        { label: 'Examens', icon: FileText, id: 'exams' },
         { label: 'Messagerie', icon: MessageSquare, id: 'messages' },
-        { label: 'Calendrier', icon: Calendar, id: 'calendar' },
+        { label: 'Profil', icon: Users, id: 'profile' },
     ];
 
     const trainerItems: SidebarItem[] = [
         { label: 'Vue d\'ensemble', icon: LayoutDashboard, id: 'overview' },
         { label: 'Gérer les cours', icon: BookOpen, id: 'manage_courses' },
         { label: 'Créer un cours', icon: PlusCircle, id: 'create_course' },
-        { label: 'Quiz & Devoirs', icon: FileText, id: 'manage_quizzes' },
         { label: 'Suivi Étudiants', icon: Users, id: 'student_tracking' },
-        { label: 'Sessions Direct', icon: Video, id: 'live_sessions' },
-        { label: 'Statistiques', icon: BarChart2, id: 'stats' },
+        { label: 'Directs', icon: Video, id: 'live_sessions' },
+        { label: 'Calendrier', icon: Calendar, id: 'calendar' },
+        { label: 'Messagerie', icon: MessageSquare, id: 'messages' },
+        { label: 'Gestion Classes', icon: Users, id: 'classes' },
+        { label: 'Statistiques', icon: TrendingUp, id: 'stats' },
     ];
 
     const items = role === 'student' ? studentItems : trainerItems;

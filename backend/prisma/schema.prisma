@@ -5,13 +5,33 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-
 }
+
 
 enum Role {
   STUDENT
   TRAINER
   ADMIN
+}
+
+enum AcademicLevel {
+  PREMIERE_ANNEE
+  DEUXIEME_ANNEE
+  TROISIEME_ANNEE
+  BAC
+}
+
+enum Specialty {
+  MATH
+  SCIENCE
+  TECHNIQUE
+  GENERAL
+}
+
+enum LanguageLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
 }
 
 model User {
@@ -23,15 +43,33 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  // Relationships
+  classId   Int?
+  class     Class?   @relation(fields: [classId], references: [id])
+  
+  messages  Message[]
   courses   Course[]
   enrollments Enrollment[]
+}
+
+model Class {
+  id            Int            @id @default(autoincrement())
+  name          String         @unique // e.g. "BAC Science 1"
+  level         AcademicLevel
+  specialty     Specialty      @default(GENERAL)
+  languageLevel LanguageLevel? // For specialized language tracks
+  
+  createdAt     DateTime       @default(now())
+  
+  students      User[]
+  courses       Course[]
+  messages      Message[]
 }
 
 model Course {
   id          Int      @id @default(autoincrement())
   title       String
   description String?
-  price       Float    @default(0)
   published   Boolean  @default(false)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -39,19 +77,57 @@ model Course {
   authorId    Int
   author      User     @relation(fields: [authorId], references: [id])
   
-  lessons     Lesson[]
+  classId     Int?
+  class       Class?   @relation(fields: [classId], references: [id])
+  
+  level       AcademicLevel?
+  specialty     Specialty?
+  thumbnailUrl  String?
+  
+  modules     Module[]
   students    Enrollment[]
+}
+
+model Module {
+  id        Int      @id @default(autoincrement())
+  title     String
+  order     Int      @default(0)
+  
+  courseId  Int
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  
+  lessons   Lesson[]
+}
+
+enum LessonType {
+  VIDEO
+  PDF
+  IMAGE
+  TEXT
 }
 
 model Lesson {
   id        Int      @id @default(autoincrement())
   title     String
-  content   String?
-  videoUrl  String?
+  type      LessonType @default(TEXT)
+  content   String?    // For TEXT content
+  url       String?    // For VIDEO, PDF, IMAGE URLs
   order     Int      @default(0)
   
-  courseId  Int
-  course    Course   @relation(fields: [courseId], references: [id])
+  moduleId  Int
+  module    Module   @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+}
+
+model Message {
+  id        Int      @id @default(autoincrement())
+  content   String
+  createdAt DateTime @default(now())
+  
+  senderId  Int
+  sender    User     @relation(fields: [senderId], references: [id])
+  
+  classId   Int
+  class     Class    @relation(fields: [classId], references: [id])
 }
 
 model Enrollment {

@@ -1,59 +1,103 @@
-import React, { useState } from 'react';
 import { Send, MessageSquare, Paperclip, Smile, ChevronLeft, MoreVertical } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { useAuth } from '../../context/AuthContext';
+import api from '../../lib/api';
+import React, { useEffect, useState } from 'react';
+
 
 const MessagesPage: React.FC = () => {
-    const [selectedChat, setSelectedChat] = useState<number | null>(null);
+    const { user } = useAuth();
+    const [selectedChat, setSelectedChat] = useState<number | null>(user?.classId || null);
+    const [messages, setMessages] = useState<any[]>([]);
+    const [newMessage, setNewMessage] = useState('');
+    const [isLoading, setIsLoading] = useState(false);
+    const [className, setClassName] = useState('Ma Classe');
 
-    const chats = [
-        { id: 1, name: 'Sarah Connor', role: 'Formateur', lastMsg: 'Avez-vous vu les ressources du module 3 ?', time: '14:30', online: true },
-        { id: 2, name: 'John Doe', role: 'Formateur', lastMsg: 'Votre quiz a été corrigé.', time: 'Hier', online: false },
-        { id: 3, name: 'Mike Ross', role: 'Formateur', lastMsg: 'N\'hésitez pas si vous avez des questions.', time: 'Lun', online: true },
-    ];
+    const fetchMessages = async () => {
+        if (user?.classId) {
+            try {
+                const response = await api.get(`/chat/${user.classId}`);
+                setMessages(response.data.data);
+            } catch (error) {
+                console.error("Failed to fetch messages", error);
+            }
+        }
+    };
 
-    const messages = [
-        { id: 1, sender: 'Sarah Connor', content: 'Bonjour Jean ! Comment avance votre projet sur React ?', time: '10:00', fromMe: false },
-        { id: 2, sender: 'Me', content: 'Bonjour Sarah ! Ça avance bien, j\'ai juste quelques doutes sur Framer Motion.', time: '10:05', fromMe: true },
-        { id: 3, sender: 'Sarah Connor', content: 'C\'est normal, c\'est une bibliothèque puissante mais complexe au début. Avez-vous vu les ressources du module 3 ?', time: '10:10', fromMe: false },
-    ];
+    useEffect(() => {
+        if (user?.classId) {
+            fetchMessages();
+            // Optional: Set up polling
+            const interval = setInterval(fetchMessages, 5000);
+            return () => clearInterval(interval);
+        }
+    }, [user]);
+
+    useEffect(() => {
+        const fetchClassName = async () => {
+            if (user?.classId) {
+                try {
+                    const response = await api.get(`/classes/${user.classId}`);
+                    setClassName(response.data.data.name);
+                } catch (error) {
+                    console.error("Failed to fetch class name", error);
+                }
+            }
+        };
+        fetchClassName();
+    }, [user]);
+
+    const handleSendMessage = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!newMessage.trim() || !user?.classId) return;
+
+        try {
+            await api.post('/chat', {
+                content: newMessage,
+                classId: user.classId,
+                senderId: user.id
+            });
+            setNewMessage('');
+            fetchMessages();
+        } catch (error) {
+            console.error("Failed to send message", error);
+        }
+    };
+
 
     const SidebarContent = () => (
         <div className="flex flex-col h-full gap-4">
             <h2 className="text-2xl font-black px-2 mb-2">Messages</h2>
             <div className="flex-1 overflow-y-auto space-y-1 lg:space-y-2 pr-2 custom-scrollbar">
-                {chats.map((chat) => (
+                {user?.classId && (
                     <div
-                        key={chat.id}
-                        onClick={() => setSelectedChat(chat.id)}
-                        className={`p-4 rounded-[2rem] border transition-all cursor-pointer ${selectedChat === chat.id
+                        onClick={() => setSelectedChat(user.classId!)}
+                        className={`p-4 rounded-[2rem] border transition-all cursor-pointer ${selectedChat === user.classId
                             ? 'bg-logo-blue/10 border-logo-blue/50'
                             : 'bg-white/5 border-white/10 hover:border-white/20'
                             }`}
                     >
                         <div className="flex gap-4">
                             <div className="relative shrink-0">
-                                <div className="w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center font-bold">
-                                    {chat.name[0]}
+                                <div className="w-12 h-12 rounded-2xl bg-logo-blue/20 flex items-center justify-center font-bold text-logo-blue">
+                                    <MessageSquare />
                                 </div>
-                                {chat.online && (
-                                    <div className="absolute -bottom-1 -right-1 w-3 h-3 bg-riot-teal rounded-full border-2 border-riot-obsidian" />
-                                )}
                             </div>
                             <div className="flex-1 min-w-0">
                                 <div className="flex justify-between items-start mb-1">
-                                    <h4 className="font-bold text-sm truncate">{chat.name}</h4>
-                                    <span className="text-[10px] text-slate-500 font-bold">{chat.time}</span>
+                                    <h4 className="font-bold text-sm truncate">{className}</h4>
                                 </div>
-                                <p className="text-xs text-slate-400 truncate font-medium">{chat.lastMsg}</p>
+                                <p className="text-xs text-slate-400 truncate font-medium">Chat de groupe</p>
                             </div>
                         </div>
                     </div>
-                ))}
+                )}
             </div>
         </div>
     );
 
-    const activeChatData = chats.find(c => c.id === selectedChat);
+    const activeChatData = user?.classId === selectedChat ? { name: className, online: true } : null;
+
 
     return (
         <div className="h-[calc(100vh-180px)] lg:h-[calc(100vh-160px)] flex gap-6 relative overflow-hidden">
@@ -96,42 +140,50 @@ const MessagesPage: React.FC = () => {
 
                         {/* Messages Area */}
                         <div className="flex-1 p-4 lg:p-8 overflow-y-auto space-y-4 lg:space-y-6 custom-scrollbar">
-                            {messages.map((msg) => (
-                                <div key={msg.id} className={`flex ${msg.fromMe ? 'justify-end' : 'justify-start'}`}>
-                                    <div className={`flex flex-col ${msg.fromMe ? 'items-end' : 'items-start'} max-w-[85%] lg:max-w-[70%] space-y-1`}>
-                                        <div className={`p-4 rounded-2xl lg:rounded-3xl shadow-sm ${msg.fromMe
-                                            ? 'bg-logo-blue text-white rounded-tr-none'
-                                            : 'bg-white/5 border border-white/10 text-slate-300 rounded-tl-none'
-                                            }`}>
-                                            <p className="text-xs lg:text-sm font-medium leading-relaxed">{msg.content}</p>
+                            {messages.map((msg) => {
+                                const fromMe = msg.senderId === user?.id;
+                                return (
+                                    <div key={msg.id} className={`flex ${fromMe ? 'justify-end' : 'justify-start'}`}>
+                                        <div className={`flex flex-col ${fromMe ? 'items-end' : 'items-start'} max-w-[85%] lg:max-w-[70%] space-y-1`}>
+                                            {!fromMe && <span className="text-[10px] text-slate-500 font-bold ml-1">{msg.sender?.fullName}</span>}
+                                            <div className={`p-4 rounded-2xl lg:rounded-3xl shadow-sm ${fromMe
+                                                ? 'bg-logo-blue text-white rounded-tr-none'
+                                                : 'bg-white/5 border border-white/10 text-slate-300 rounded-tl-none'
+                                                }`}>
+                                                <p className="text-xs lg:text-sm font-medium leading-relaxed">{msg.content}</p>
+                                            </div>
+                                            <p className="text-[9px] lg:text-[10px] text-slate-500 font-bold uppercase tracking-widest px-1">
+                                                {new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                            </p>
                                         </div>
-                                        <p className="text-[9px] lg:text-[10px] text-slate-500 font-bold uppercase tracking-widest px-1">
-                                            {msg.time}
-                                        </p>
                                     </div>
-                                </div>
-                            ))}
+                                );
+                            })}
                         </div>
 
+
                         {/* Input Area */}
-                        <div className="p-4 lg:p-6 bg-white/5 border-t border-white/10">
+                        <form onSubmit={handleSendMessage} className="p-4 lg:p-6 bg-white/5 border-t border-white/10">
                             <div className="bg-riot-obsidian border border-white/10 rounded-xl lg:rounded-2xl flex items-center gap-2 lg:gap-4 px-4 lg:px-6 py-3 lg:py-4 focus-within:border-logo-blue/50 transition-all">
-                                <button className="text-slate-500 hover:text-white transition-colors shrink-0">
+                                <button type="button" className="text-slate-500 hover:text-white transition-colors shrink-0">
                                     <Paperclip className="w-5 h-5" />
                                 </button>
                                 <input
                                     type="text"
+                                    value={newMessage}
+                                    onChange={(e) => setNewMessage(e.target.value)}
                                     placeholder="Écrivez votre message..."
                                     className="bg-transparent border-none focus:outline-none text-xs lg:text-sm text-white placeholder:text-slate-600 flex-1 min-w-0"
                                 />
-                                <button className="hidden sm:block text-slate-500 hover:text-white transition-colors shrink-0">
+                                <button type="button" className="hidden sm:block text-slate-500 hover:text-white transition-colors shrink-0">
                                     <Smile className="w-5 h-5" />
                                 </button>
-                                <button className="w-8 h-8 lg:w-10 lg:h-10 bg-logo-blue text-white rounded-lg lg:rounded-xl flex items-center justify-center hover:scale-105 active:scale-95 transition-all shadow-lg shadow-logo-blue/20 shrink-0">
+                                <button type="submit" className="w-8 h-8 lg:w-10 lg:h-10 bg-logo-blue text-white rounded-lg lg:rounded-xl flex items-center justify-center hover:scale-105 active:scale-95 transition-all shadow-lg shadow-logo-blue/20 shrink-0">
                                     <Send className="w-4 h-4 lg:w-5 h-5" />
                                 </button>
                             </div>
-                        </div>
+                        </form>
+
                     </motion.div>
                 ) : (
                     <div className="flex-1 flex flex-col items-center justify-center text-slate-500 p-8 text-center bg-white/[0.01]">

@@ -4,17 +4,24 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
     Users,
     BookOpen,
-    TrendingUp,
     Video,
     Plus,
-    MoreVertical
+    MoreVertical,
+    ArrowLeft,
+    TrendingUp
 } from 'lucide-react';
 import CourseManagement from './CourseManagement';
 import StudentMonitoring from './StudentMonitoring';
 import MessagesPage from '../shared/MessagesPage';
+import ClassManagement from './ClassManagement';
+import CourseCreator from './CourseCreator';
+import CourseConsultation from '../student/CourseConsultation';
+
 
 const TrainerDashboard: React.FC = () => {
     const [activeItem, setActiveItem] = useState('overview');
+    const [editingCourseId, setEditingCourseId] = useState<number | null>(null);
+    const [previewCourseId, setPreviewCourseId] = useState<number | null>(null);
 
     const renderContent = () => {
         switch (activeItem) {
@@ -80,15 +87,21 @@ const TrainerDashboard: React.FC = () => {
 
                             <div className="space-y-6">
                                 <h3 className="text-2xl font-black">Actions Rapides</h3>
-                                <button onClick={() => setActiveItem('manage_courses')} className="w-full p-8 rounded-[2.5rem] bg-logo-yellow text-black flex flex-col items-center justify-center gap-4 hover:scale-[1.02] transition-transform shadow-xl shadow-logo-yellow/10">
+                                <button onClick={() => setActiveItem('create_course')} className="w-full p-8 rounded-[2.5rem] bg-logo-yellow text-black flex flex-col items-center justify-center gap-4 hover:scale-[1.02] transition-transform shadow-xl shadow-logo-yellow/10">
                                     <div className="w-16 h-16 rounded-full bg-black/10 flex items-center justify-center">
                                         <Plus className="w-8 h-8" />
                                     </div>
                                     <span className="font-black text-xl uppercase tracking-tight">Nouveau Cours</span>
                                 </button>
-                                <button className="w-full p-8 rounded-[2.5rem] bg-white/5 border border-white/10 text-white flex flex-col items-center justify-center gap-4 hover:bg-white/10 transition-colors">
+                                <button onClick={() => setActiveItem('classes')} className="w-full p-8 rounded-[2.5rem] bg-logo-blue text-white flex flex-col items-center justify-center gap-4 hover:scale-[1.02] transition-transform shadow-xl shadow-logo-blue/10">
                                     <div className="w-16 h-16 rounded-full bg-white/10 flex items-center justify-center">
-                                        <Video className="w-8 h-8 text-red-500" />
+                                        <Users className="w-8 h-8" />
+                                    </div>
+                                    <span className="font-black text-xl uppercase tracking-tight">Gestion des Classes</span>
+                                </button>
+                                <button onClick={() => setActiveItem('live_sessions')} className="w-full p-8 rounded-[2.5rem] bg-red-500/10 border border-red-500/20 text-red-400 flex flex-col items-center justify-center gap-4 hover:scale-[1.02] transition-transform group">
+                                    <div className="w-16 h-16 rounded-full bg-red-500/10 flex items-center justify-center group-hover:bg-red-500/20 transition-colors">
+                                        <Video className="w-8 h-8" />
                                     </div>
                                     <span className="font-black text-xl uppercase tracking-tight">Lancer un Direct</span>
                                 </button>
@@ -97,11 +110,59 @@ const TrainerDashboard: React.FC = () => {
                     </div>
                 );
             case 'manage_courses':
-                return <CourseManagement />;
+                return (
+                    <CourseManagement
+                        onInitCreate={() => {
+                            setEditingCourseId(null);
+                            setActiveItem('create_course');
+                        }}
+                        onEdit={(id) => {
+                            setEditingCourseId(id);
+                            setActiveItem('create_course');
+                        }}
+                        onView={(id) => {
+                            setPreviewCourseId(id);
+                            setActiveItem('preview_course');
+                        }}
+                    />
+                );
+            case 'preview_course':
+                // We'll reuse CourseConsultation but we need it to behave slightly differently if possible, 
+                // but for now, just showing the component is a good 'View' action.
+                // We'll need a way for CourseConsultation to bypass the 'grid' view if a course is already selected.
+                // For simplicity, let's just use it as it is or provide a prop if I update it.
+                return (
+                    <div className="space-y-6">
+                        <button
+                            onClick={() => setActiveItem('manage_courses')}
+                            className="flex items-center gap-2 px-6 py-3 rounded-xl bg-white/5 text-slate-400 font-bold hover:text-white transition-colors"
+                        >
+                            <ArrowLeft className="w-4 h-4" /> Retour à la gestion
+                        </button>
+                        <CourseConsultation previewId={previewCourseId} />
+                    </div>
+                );
+            case 'create_course':
+                return (
+                    <CourseCreator
+                        courseId={editingCourseId}
+                        onCancel={() => {
+                            setEditingCourseId(null);
+                            setActiveItem('manage_courses');
+                        }}
+                        onView={(id) => {
+                            setPreviewCourseId(id);
+                            setActiveItem('preview_course');
+                        }}
+                    />
+                );
             case 'student_tracking':
                 return <StudentMonitoring />;
             case 'messages':
                 return <MessagesPage />;
+            case 'classes':
+                return <ClassManagement />;
+
             default:
                 return (
                     <div className="flex flex-col items-center justify-center h-[60vh] text-slate-500">
@@ -122,11 +183,12 @@ const TrainerDashboard: React.FC = () => {
         >
             <AnimatePresence mode="wait">
                 <motion.div
-                    key={activeItem}
-                    initial={{ opacity: 0, x: 20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -20 }}
-                    transition={{ duration: 0.3 }}
+                    key={`view-${activeItem}`}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    transition={{ duration: 0.2, ease: "easeOut" }}
+                    className="overflow-hidden"
                 >
                     {renderContent()}
                 </motion.div>

@@ -3,24 +3,86 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
     Play,
     FileText,
+    Image as ImageIcon,
+    Type,
     Headphones,
-    CheckCircle,
     Clock,
-    BarChart,
     ChevronRight,
     Search,
-    Filter
+    Filter,
+    Loader2
 } from 'lucide-react';
 
-const CourseConsultation: React.FC = () => {
-    const [view, setView] = useState<'grid' | 'details'>('grid');
+import { useAuth } from '../../context/AuthContext';
+import api from '../../lib/api';
 
-    const courses = [
-        { id: 1, title: 'UI/UX Design Masterclass', trainer: 'Sarah Connor', progress: 75, type: 'video', duration: '12h 30m', modules: 12 },
-        { id: 2, title: 'React Performance Optimization', trainer: 'John Doe', progress: 40, type: 'video', duration: '8h 15m', modules: 8 },
-        { id: 3, title: 'Advanced CSS Grid & Flexbox', trainer: 'Jane Smith', progress: 100, type: 'pdf', duration: '45 pages', modules: 1 },
-        { id: 4, title: 'Modern JavaScript Patterns', trainer: 'Mike Ross', progress: 10, type: 'audio', duration: '5h 20m', modules: 6 },
-    ];
+
+interface CourseConsultationProps {
+    previewId?: number | null;
+}
+
+const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId }) => {
+    const { user } = useAuth();
+    const [view, setView] = useState<'grid' | 'details'>(previewId ? 'details' : 'grid');
+    const [courses, setCourses] = useState<any[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+    const [selectedCourse, setSelectedCourse] = useState<any>(null);
+    const [activeLesson, setActiveLesson] = useState<any>(null);
+
+    React.useEffect(() => {
+        const fetchCourses = async () => {
+            try {
+                // Filter by classId if student
+                const classFilter = user?.role === 'STUDENT' ? `?classId=${user.classId}` : '';
+                const response = await api.get(`/courses${classFilter}`);
+                setCourses(response.data.data);
+            } catch (error) {
+                console.error("Failed to fetch courses", error);
+            } finally {
+                setIsLoading(false);
+            }
+        };
+
+        const fetchPreview = async () => {
+            if (!previewId) return;
+            setIsLoading(true);
+            try {
+                const response = await api.get(`/courses/${previewId}`);
+                const fullCourse = response.data.data;
+                setSelectedCourse(fullCourse);
+                if (fullCourse.modules?.length > 0 && fullCourse.modules[0].lessons?.length > 0) {
+                    setActiveLesson(fullCourse.modules[0].lessons[0]);
+                }
+                setView('details');
+            } catch (error) {
+                console.error("Preview load failed", error);
+            } finally {
+                setIsLoading(false);
+            }
+        };
+
+        fetchCourses();
+        if (previewId) fetchPreview();
+    }, [user, previewId]);
+
+    const handleCourseClick = async (course: any) => {
+        setIsLoading(true);
+        try {
+            const response = await api.get(`/courses/${course.id}`);
+            const fullCourse = response.data.data;
+            setSelectedCourse(fullCourse);
+            // Default to first lesson of first module
+            if (fullCourse.modules?.length > 0 && fullCourse.modules[0].lessons?.length > 0) {
+                setActiveLesson(fullCourse.modules[0].lessons[0]);
+            }
+            setView('details');
+        } catch (error) {
+            console.error("Failed to fetch course details", error);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
 
     return (
         <div className="space-y-8 pb-20">
@@ -55,11 +117,19 @@ const CourseConsultation: React.FC = () => {
                         exit={{ opacity: 0, y: -20 }}
                         className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-8"
                     >
-                        {courses.map((course) => (
+                        {isLoading ? (
+                            <div className="col-span-full flex justify-center py-20">
+                                <Loader2 className="w-10 h-10 animate-spin text-logo-blue" />
+                            </div>
+                        ) : courses.length === 0 ? (
+                            <div className="col-span-full text-center py-20 text-slate-500">
+                                Aucun cours disponible pour votre classe.
+                            </div>
+                        ) : courses.map((course) => (
                             <motion.div
                                 key={course.id}
                                 whileHover={{ scale: 1.02 }}
-                                onClick={() => setView('details')}
+                                onClick={() => handleCourseClick(course)}
                                 className="group relative bg-white/5 border border-white/10 rounded-[2.5rem] p-6 cursor-pointer hover:border-white/20 transition-all overflow-hidden"
                             >
                                 {/* Background Ambient */}
@@ -79,26 +149,26 @@ const CourseConsultation: React.FC = () => {
                                                 course.type === 'pdf' ? 'bg-logo-yellow/10 text-logo-yellow' :
                                                     'bg-riot-teal/10 text-riot-teal'
                                                 }`}>
-                                                {course.type}
+                                                {course.type || 'COURS'}
                                             </span>
                                             <span className="text-slate-500 text-xs font-bold flex items-center gap-1">
-                                                <Clock className="w-3 h-3" /> {course.duration}
+                                                <Clock className="w-3 h-3" /> {course.duration || 'N/A'}
                                             </span>
                                         </div>
 
                                         <h3 className="text-xl font-bold text-white mb-1 group-hover:text-logo-blue transition-colors line-clamp-1">{course.title}</h3>
-                                        <p className="text-slate-500 text-sm font-medium mb-4">Par {course.trainer}</p>
+                                        <p className="text-slate-500 text-sm font-medium mb-4">Par {course.author?.fullName}</p>
 
                                         <div className="mt-auto space-y-2">
                                             <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-slate-500">
                                                 <span>Progression</span>
-                                                <span className="text-white">{course.progress}%</span>
+                                                <span className="text-white">{course.progress || 0}%</span>
                                             </div>
                                             <div className="w-full h-1.5 bg-white/5 rounded-full overflow-hidden">
                                                 <motion.div
                                                     initial={{ width: 0 }}
-                                                    animate={{ width: `${course.progress}%` }}
-                                                    className={`h-full ${course.progress === 100 ? 'bg-riot-teal' : 'bg-logo-blue'}`}
+                                                    animate={{ width: `${course.progress || 0}%` }}
+                                                    className={`h-full ${(course.progress || 0) === 100 ? 'bg-riot-teal' : 'bg-logo-blue'}`}
                                                 />
                                             </div>
                                         </div>
@@ -126,68 +196,122 @@ const CourseConsultation: React.FC = () => {
                             </button>
 
                             <div className="aspect-video bg-riot-obsidian border border-white/10 rounded-[3rem] overflow-hidden relative shadow-2xl group/player">
-                                {/* Mock Video Player */}
-                                <div className="absolute inset-0 bg-gradient-to-br from-logo-blue/30 to-riot-obsidian flex items-center justify-center">
-                                    <Play className="w-20 h-20 text-white drop-shadow-2xl group-hover/player:scale-110 transition-transform duration-500" />
-                                </div>
-
-                                {/* Controls Overlay */}
-                                <div className="absolute bottom-10 left-10 right-10 flex items-center gap-6 opacity-0 group-hover/player:opacity-100 transition-opacity">
-                                    <div className="flex-1 h-2 bg-white/20 rounded-full overflow-hidden">
-                                        <div className="w-1/3 h-full bg-logo-blue shadow-[0_0_15px_rgba(0,174,239,0.5)]" />
+                                {activeLesson ? (
+                                    <div className="w-full h-full">
+                                        {activeLesson.type === 'VIDEO' ? (
+                                            <div className="w-full h-full bg-black relative">
+                                                {/* Simple Video Embed / Native Player */}
+                                                {(activeLesson.url || activeLesson.content)?.includes('youtube.com') || (activeLesson.url || activeLesson.content)?.includes('youtu.be') ? (
+                                                    <iframe
+                                                        src={`https://www.youtube.com/embed/${(activeLesson.url || activeLesson.content).split('v=')[1]?.split('&')[0] || (activeLesson.url || activeLesson.content).split('/').pop()}`}
+                                                        className="w-full h-full"
+                                                        allowFullScreen
+                                                    />
+                                                ) : (
+                                                    <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-logo-blue/20 to-riot-obsidian">
+                                                        <div className="text-center space-y-4">
+                                                            <Play className="w-16 h-16 text-logo-blue mx-auto" />
+                                                            <p className="text-white font-black text-xs uppercase tracking-widest">Contenu Vidéo : {activeLesson.title}</p>
+                                                            <a href={activeLesson.url || activeLesson.content} target="_blank" rel="noreferrer" className="inline-block px-6 py-3 bg-logo-blue text-white rounded-xl text-xs font-black uppercase tracking-widest">Ouvrir la Vidéo</a>
+                                                        </div>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        ) : activeLesson.type === 'PDF' ? (
+                                            <div className="w-full h-full bg-white flex flex-col">
+                                                <div className="bg-slate-100 p-2 flex items-center justify-between border-b border-slate-200">
+                                                    <span className="text-slate-600 text-[10px] font-black uppercase ml-4">{activeLesson.title} (Aperçu PDF)</span>
+                                                    <a href={activeLesson.url || activeLesson.content} target="_blank" rel="noreferrer" className="px-4 py-1.5 bg-logo-yellow text-black rounded-lg text-[10px] font-black uppercase">Télécharger</a>
+                                                </div>
+                                                <iframe
+                                                    src={activeLesson.url || activeLesson.content}
+                                                    className="w-full flex-1"
+                                                />
+                                            </div>
+                                        ) : activeLesson.type === 'IMAGE' ? (
+                                            <div className="w-full h-full flex items-center justify-center bg-riot-obsidian p-10">
+                                                <img
+                                                    src={activeLesson.url || activeLesson.content}
+                                                    alt={activeLesson.title}
+                                                    className="max-w-full max-h-full rounded-2xl shadow-2xl transition-all hover:scale-105 duration-700"
+                                                />
+                                            </div>
+                                        ) : (
+                                            <div className="w-full h-full p-12 bg-white/[0.02] overflow-y-auto prose prose-invert">
+                                                <h3 className="text-2xl font-black text-white mb-6 uppercase tracking-tight">{activeLesson.title}</h3>
+                                                <div className="text-slate-300 font-medium leading-relaxed">
+                                                    {activeLesson.content || "Aucun contenu textuel disponible."}
+                                                </div>
+                                            </div>
+                                        )}
                                     </div>
-                                    <div className="flex items-center gap-4">
-                                        <div className="w-8 h-8 rounded-lg bg-white/10" />
-                                        <div className="w-8 h-8 rounded-lg bg-white/10" />
+                                ) : (
+                                    <div className="absolute inset-0 bg-gradient-to-br from-logo-blue/30 to-riot-obsidian flex items-center justify-center">
+                                        <Play className="w-20 h-20 text-white drop-shadow-2xl group-hover/player:scale-110 transition-transform duration-500" />
                                     </div>
-                                </div>
+                                )}
                             </div>
 
                             <div className="p-10 rounded-[3rem] bg-white/[0.03] border border-white/10">
                                 <div className="flex items-center justify-between mb-8">
-                                    <h2 className="text-3xl font-black">UI/UX Design Masterclass</h2>
+                                    <h2 className="text-3xl font-black">{selectedCourse?.title}</h2>
                                     <div className="flex gap-2">
                                         <button className="px-6 py-2 bg-white/5 border border-white/10 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-white/10">Notes</button>
                                         <button className="px-6 py-2 bg-white/5 border border-white/10 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-white/10">Ressources</button>
                                     </div>
                                 </div>
                                 <p className="text-slate-400 leading-relaxed font-medium">
-                                    Dans ce module, nous explorerons les fondamentaux de la hiérarchie visuelle et comment utiliser la loi de Fitts pour optimiser vos interfaces. Nous verrons également des cas d'études réels.
+                                    {selectedCourse?.description || "Aucune description disponible pour ce cours."}
                                 </p>
                             </div>
+
                         </div>
 
                         {/* Curriculum Sidebar */}
                         <div className="space-y-6">
                             <h3 className="text-xl font-black px-2">Programme du cours</h3>
-                            <div className="space-y-3">
-                                {[
-                                    { title: 'Introduction au Design System', duration: '15:20', completed: true },
-                                    { title: 'Théorie des Couleurs & Accessibilité', duration: '28:45', completed: true },
-                                    { title: 'Typographie Avancée', duration: '42:10', active: true },
-                                    { title: 'Grilles & Layouts Mobiles', duration: '35:15' },
-                                    { title: 'Prototypage dans Figma', duration: '55:00' },
-                                ].map((step, i) => (
-                                    <div
-                                        key={i}
-                                        className={`p-5 rounded-3xl border transition-all cursor-pointer ${step.active
-                                            ? 'bg-logo-blue/10 border-logo-blue/50'
-                                            : 'bg-white/5 border-white/10 hover:border-white/20'
-                                            }`}
-                                    >
-                                        <div className="flex items-center gap-4">
-                                            {step.completed ? (
-                                                <CheckCircle className="w-5 h-5 text-riot-teal" />
-                                            ) : (
-                                                <div className={`w-5 h-5 rounded-full border-2 ${step.active ? 'border-logo-blue' : 'border-slate-700'}`} />
-                                            )}
-                                            <div className="flex-1">
-                                                <h4 className={`text-sm font-bold ${step.active ? 'text-white' : 'text-slate-400'}`}>{step.title}</h4>
-                                                <span className="text-[10px] text-slate-500 font-bold">{step.duration}</span>
-                                            </div>
+                            <div className="space-y-6 overflow-y-auto max-h-[70vh] pr-2 custom-scrollbar">
+                                {selectedCourse?.modules?.map((module: any, idx: number) => (
+                                    <div key={module.id} className="space-y-3">
+                                        <h4 className="text-xs font-black uppercase tracking-widest text-logo-blue flex items-center gap-2">
+                                            <span className="w-6 h-6 rounded-lg bg-logo-blue/10 flex items-center justify-center text-[10px]">{idx + 1}</span>
+                                            {module.title}
+                                        </h4>
+                                        <div className="space-y-2">
+                                            {module.lessons?.map((lesson: any) => (
+                                                <div
+                                                    key={lesson.id}
+                                                    onClick={() => setActiveLesson(lesson)}
+                                                    className={`p-4 rounded-2xl border transition-all cursor-pointer group ${activeLesson?.id === lesson.id
+                                                        ? 'bg-logo-blue/10 border-logo-blue/30 shadow-lg shadow-logo-blue/5'
+                                                        : 'bg-white/5 border-white/10 hover:border-white/20'}`}
+                                                >
+                                                    <div className="flex items-center gap-3">
+                                                        <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${activeLesson?.id === lesson.id ? 'bg-logo-blue/20' : 'bg-white/5'}`}>
+                                                            {lesson.type === 'VIDEO' ? <Play className={`w-3.5 h-3.5 ${activeLesson?.id === lesson.id ? 'text-logo-blue' : 'text-slate-500'}`} /> :
+                                                                lesson.type === 'PDF' ? <FileText className="w-3.5 h-3.5 text-logo-yellow" /> :
+                                                                    lesson.type === 'IMAGE' ? <ImageIcon className="w-3.5 h-3.5 text-riot-teal" /> :
+                                                                        <Type className="w-3.5 h-3.5 text-slate-500" />}
+                                                        </div>
+                                                        <div className="flex-1 min-w-0">
+                                                            <h5 className={`text-sm font-bold transition-colors truncate ${activeLesson?.id === lesson.id ? 'text-white' : 'text-slate-300 group-hover:text-white'}`}>{lesson.title}</h5>
+                                                            <div className="flex items-center gap-2 text-[10px] text-slate-500 font-bold uppercase">
+                                                                <span>{lesson.type}</span>
+                                                                {lesson.duration && <span>• {lesson.duration}</span>}
+                                                            </div>
+                                                        </div>
+                                                        {activeLesson?.id === lesson.id && (
+                                                            <div className="w-1.5 h-1.5 rounded-full bg-logo-blue animate-pulse" />
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            ))}
                                         </div>
                                     </div>
                                 ))}
+                                {(!selectedCourse?.modules || selectedCourse.modules.length === 0) && (
+                                    <p className="text-sm text-slate-500 italic text-center py-10">Aucun programme défini pour ce cours.</p>
+                                )}
                             </div>
                         </div>
                     </motion.div>

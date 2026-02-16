@@ -3,6 +3,13 @@ import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import authRoutes from './routes/auth.routes';
+import userRoutes from './routes/user.routes';
+import classRoutes from './routes/class.routes';
+import chatRoutes from './routes/chat.routes';
+import courseRoutes from './routes/course.routes';
+
+
+
 
 
 const app: Application = express();
@@ -19,6 +26,13 @@ app.use(express.urlencoded({ extended: true }));
 
 // Routes
 app.use('/api/auth', authRoutes);
+app.use('/api/users', userRoutes);
+app.use('/api/classes', classRoutes);
+app.use('/api/chat', chatRoutes);
+app.use('/api/courses', courseRoutes);
+
+
+
 app.get('/api/health', (req: Request, res: Response) => {
     res.status(200).json({
         status: 'success',

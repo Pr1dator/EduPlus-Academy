@@ -7,7 +7,7 @@ export const register = async (req: Request, res: Response) => {
     try {
         const { email, password, fullName, role } = req.body;
 
-        // Check if user already exists
+        // Check user  exists
         const existingUser = await prisma.user.findUnique({
             where: { email },
         });
@@ -16,7 +16,7 @@ export const register = async (req: Request, res: Response) => {
             return res.status(400).json({ status: 'error', message: 'User already exists' });
         }
 
-        // Hash password
+        // Hash password for security layer
         const hashedPassword = await bcrypt.hash(password, 10);
 
         // Create user
@@ -25,7 +25,8 @@ export const register = async (req: Request, res: Response) => {
                 email,
                 password: hashedPassword,
                 fullName,
-                role: role || 'STUDENT', // Default to STUDENT if not specified
+                role: role || 'STUDENT', // Default to STUDENT 
+                classId: req.body.classId ? parseInt(req.body.classId) : null,
             },
         });
 
@@ -72,12 +73,12 @@ export const login = async (req: Request, res: Response) => {
         const isPasswordValid = await bcrypt.compare(password, user.password);
 
         if (!isPasswordValid) {
-            return res.status(401).json({ status: 'error', message: 'Invalid credentials' });
+            return res.status(401).json({ status: 'error', message: 'Incorrect password' });
         }
 
         // Generate JWT
         const token = jwt.sign(
-            { userId: user.id, email: user.email, role: user.role },
+            { userId: user.id, email: user.email, role: user.role, classId: user.classId },
             process.env.JWT_SECRET || 'your_jwt_secret',
             { expiresIn: '24h' }
         );
@@ -91,6 +92,7 @@ export const login = async (req: Request, res: Response) => {
                     email: user.email,
                     fullName: user.fullName,
                     role: user.role,
+                    classId: user.classId,
                 },
                 token,
             },

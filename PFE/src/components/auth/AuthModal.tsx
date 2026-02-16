@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, ArrowRight, ShieldQuestion, Loader2, User, GraduationCap } from 'lucide-react';
+import { X, ArrowRight, ShieldQuestion, Loader2 } from 'lucide-react';
+
 import { useAuth } from '../../context/AuthContext';
 
 interface AuthModalProps {
@@ -17,15 +18,15 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess }) => 
     // Form State
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
-    const [selectedRole, setSelectedRole] = useState<'STUDENT' | 'TRAINER'>('STUDENT');
+
 
     const resetForm = () => {
         setEmail('');
         setPassword('');
         setError(null);
         setIsLoading(false);
-        setSelectedRole('STUDENT');
     };
+
 
     const handleClose = () => {
         resetForm();
@@ -39,22 +40,12 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess }) => 
 
         try {
             await login(email, password);
-            // Note: role is determined by the backend for login. 
-            // We read from localStorage as context updates are async
             const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
             const userRole = storedUser.role || 'STUDENT';
-
-            if (userRole !== selectedRole) {
-                setError(`Ce compte n'est pas autorisé pour l'espace ${selectedRole === 'STUDENT' ? 'Étudiant' : 'Formateur'}.`);
-                // Optional: Logout immediately if role mismatch, to prevent partial login state
-                // logout(); 
-                setIsLoading(false);
-                return;
-            }
-
             onSuccess(userRole);
             handleClose();
         } catch (err: any) {
+
             console.error(err);
             if (err.response && err.response.data && err.response.data.message) {
                 setError(err.response.data.message);
@@ -109,33 +100,8 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess }) => 
                                 </button>
                             </div>
 
-                            {/* Role Selection */}
-                            <div className="grid grid-cols-2 gap-4 mb-8">
-                                <button
-                                    onClick={() => setSelectedRole('STUDENT')}
-                                    type="button"
-                                    className={`relative p-4 rounded-2xl border transition-all duration-300 flex flex-col items-center gap-2 ${selectedRole === 'STUDENT'
-                                        ? 'bg-logo-blue/10 border-logo-blue text-white shadow-[0_0_20px_rgba(0,174,239,0.2)]'
-                                        : 'bg-white/5 border-white/10 text-slate-400 hover:border-white/20'
-                                        }`}
-                                >
-                                    <User className={`w-6 h-6 ${selectedRole === 'STUDENT' ? 'text-logo-blue' : ''}`} />
-                                    <span className="text-sm font-bold">Étudiant</span>
-                                </button>
-                                <button
-                                    onClick={() => setSelectedRole('TRAINER')}
-                                    type="button"
-                                    className={`relative p-4 rounded-2xl border transition-all duration-300 flex flex-col items-center gap-2 ${selectedRole === 'TRAINER'
-                                        ? 'bg-logo-yellow/10 border-logo-yellow text-white shadow-[0_0_20px_rgba(255,180,0,0.2)]'
-                                        : 'bg-white/5 border-white/10 text-slate-400 hover:border-white/20'
-                                        }`}
-                                >
-                                    <GraduationCap className={`w-6 h-6 ${selectedRole === 'TRAINER' ? 'text-logo-yellow' : ''}`} />
-                                    <span className="text-sm font-bold">Formateur</span>
-                                </button>
-                            </div>
-
                             {/* Error Message */}
+
                             {error && (
                                 <div className="mb-6 p-4 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-500 text-sm font-medium">
                                     {error}
@@ -172,8 +138,9 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess }) => 
                                     whileTap={{ scale: 0.98 }}
                                     type="submit"
                                     disabled={isLoading}
-                                    className={`w-full py-5 rounded-2xl font-black text-xl flex items-center justify-center gap-3 mt-8 shadow-xl transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed ${selectedRole === 'TRAINER' ? 'bg-logo-yellow text-black shadow-logo-yellow/20' : 'bg-logo-blue text-white shadow-logo-blue/20'}`}
+                                    className="w-full py-5 rounded-2xl font-black text-xl flex items-center justify-center gap-3 mt-8 shadow-xl transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed bg-logo-blue text-white shadow-logo-blue/20"
                                 >
+
                                     {isLoading ? (
                                         <Loader2 className="w-6 h-6 animate-spin" />
                                     ) : (

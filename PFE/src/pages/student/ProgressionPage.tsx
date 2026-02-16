@@ -5,7 +5,6 @@ import {
     Award,
     Target,
     Zap,
-    Calendar,
     ChevronUp
 } from 'lucide-react';
 

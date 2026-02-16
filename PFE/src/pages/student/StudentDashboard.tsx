@@ -5,9 +5,30 @@ import CourseConsultation from './CourseConsultation';
 import MessagesPage from '../shared/MessagesPage';
 import ProgressionPage from './ProgressionPage';
 import QuizPage from './QuizPage';
+import ProfilePage from './ProfilePage';
+import { useAuth } from '../../context/AuthContext';
+import api from '../../lib/api';
+
 
 const StudentDashboard: React.FC = () => {
+    const { user } = useAuth();
     const [activeItem, setActiveItem] = useState('dashboard');
+    const [className, setClassName] = useState<string | null>(null);
+
+    React.useEffect(() => {
+        const fetchClass = async () => {
+            if (user?.classId) {
+                try {
+                    const response = await api.get(`/classes/${user.classId}`);
+                    setClassName(response.data.data.name);
+                } catch (error) {
+                    console.error("Failed to fetch class name", error);
+                }
+            }
+        };
+        fetchClass();
+    }, [user]);
+
 
     const renderContent = () => {
         switch (activeItem) {
@@ -21,8 +42,10 @@ const StudentDashboard: React.FC = () => {
                             className="relative p-8 rounded-[2.5rem] bg-gradient-to-br from-logo-blue/20 to-transparent border border-white/10 overflow-hidden"
                         >
                             <div className="relative z-10">
-                                <h2 className="text-4xl font-black mb-2">Bonjour, Jean ! 👋</h2>
-                                <p className="text-slate-400 font-medium">Content de vous revoir. Vous avez complété <span className="text-logo-blue font-bold">65%</span> de votre parcours cette semaine.</p>
+                                <h2 className="text-4xl font-black mb-2">Bonjour, {user?.fullName.split(' ')[0]} ! 👋</h2>
+                                <p className="text-slate-400 font-medium">
+                                    {className ? `Classe: ${className}` : "Rattachement à une classe en cours..."}
+                                </p>
                             </div>
                             {/* Ambient decoration */}
                             <div className="absolute top-0 right-0 w-64 h-64 bg-logo-blue/10 blur-[60px] rounded-full -mr-20 -mt-20" />
@@ -38,17 +61,17 @@ const StudentDashboard: React.FC = () => {
                                 </div>
                             </div>
                             <div className="p-6 rounded-3xl bg-white/5 border border-white/10">
+                                <p className="text-slate-500 text-xs font-black uppercase tracking-widest mb-4">Temps d'étude</p>
+                                <div className="flex items-end justify-between">
+                                    <h3 className="text-3xl font-black text-white">12.5h</h3>
+                                    <span className="text-riot-teal text-sm font-bold">Objectif: 15h</span>
+                                </div>
+                            </div>
+                            <div className="p-6 rounded-3xl bg-white/5 border border-white/10">
                                 <p className="text-slate-500 text-xs font-black uppercase tracking-widest mb-4">Quiz Terminés</p>
                                 <div className="flex items-end justify-between">
                                     <h3 className="text-3xl font-black text-white">12</h3>
                                     <span className="text-logo-yellow text-sm font-bold">Moyenne: 85%</span>
-                                </div>
-                            </div>
-                            <div className="p-6 rounded-3xl bg-white/5 border border-white/10">
-                                <p className="text-slate-500 text-xs font-black uppercase tracking-widest mb-4">Temps d'étude</p>
-                                <div className="flex items-end justify-between">
-                                    <h3 className="text-3xl font-black text-white">24h</h3>
-                                    <span className="text-slate-400 text-sm font-bold">Mars 2024</span>
                                 </div>
                             </div>
                         </div>
@@ -63,7 +86,7 @@ const StudentDashboard: React.FC = () => {
                                 {[1, 2].map((i) => (
                                     <div key={i} className="group p-4 rounded-3xl bg-white/5 border border-white/10 hover:border-white/20 transition-all flex gap-6">
                                         <div className="w-40 h-28 rounded-2xl bg-white/10 flex items-center justify-center overflow-hidden">
-                                            <div className="w-full h-full bg-gradient-to-br from-logo-blue/30 to-logo-yellow/30 animate-pulse" />
+                                            <div className="w-full h-full bg-gradient-to-br from-logo-blue/20 to-logo-yellow/20" />
                                         </div>
                                         <div className="flex-1 flex flex-col justify-center">
                                             <h4 className="font-bold text-lg mb-1 group-hover:text-logo-blue transition-colors">Mastering React & Framer Motion</h4>
@@ -87,6 +110,8 @@ const StudentDashboard: React.FC = () => {
                 return <ProgressionPage />;
             case 'exams':
                 return <QuizPage />;
+            case 'profile':
+                return <ProfilePage />;
             default:
                 return (
                     <div className="flex flex-col items-center justify-center h-[60vh] text-slate-500">

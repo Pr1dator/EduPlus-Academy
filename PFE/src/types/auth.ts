@@ -3,7 +3,9 @@ export interface User {
     email: string;
     fullName: string;
     role: 'STUDENT' | 'TRAINER' | 'ADMIN';
+    classId?: number | null;
 }
+
 
 export interface AuthResponse {
     status: string;
