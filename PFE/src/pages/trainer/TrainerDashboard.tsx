@@ -14,6 +14,7 @@ import CourseManagement from './CourseManagement';
 import StudentMonitoring from './StudentMonitoring';
 import MessagesPage from '../shared/MessagesPage';
 import CourseCreator from './CourseCreator';
+import ProfilePage from '../shared/ProfilePage';
 import CourseConsultation from '../student/CourseConsultation';
 
 
@@ -153,6 +154,8 @@ const TrainerDashboard: React.FC = () => {
                 return <StudentMonitoring />;
             case 'messages':
                 return <MessagesPage />;
+            case 'profile':
+                return <ProfilePage />;
 
             default:
                 return (

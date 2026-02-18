@@ -5,7 +5,7 @@ import CourseConsultation from './CourseConsultation';
 import MessagesPage from '../shared/MessagesPage';
 import ProgressionPage from './ProgressionPage';
 import QuizPage from './QuizPage';
-import ProfilePage from './ProfilePage';
+import ProfilePage from '../shared/ProfilePage';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../lib/api';
 

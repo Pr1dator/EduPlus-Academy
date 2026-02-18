@@ -6,6 +6,12 @@ export interface User {
     classId?: number | null;
     phone?: string;
     avatar?: string | null;
+    bio?: string;
+    class?: {
+        id: number;
+        name: string;
+        level: string;
+    };
 }
 
 

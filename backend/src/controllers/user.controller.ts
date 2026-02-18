@@ -38,7 +38,7 @@ export const getProfile = async (req: AuthRequest, res: Response) => {
 export const updateProfile = async (req: AuthRequest, res: Response) => {
     try {
         const userId = req.user?.userId;
-        const { fullName, email, classId, taughtClassIds } = req.body;
+        const { fullName, email, classId, taughtClassIds, avatar, phone, bio } = req.body;
 
         if (!userId) {
             return res.status(401).json({ status: 'error', message: 'Unauthorized' });
@@ -49,6 +49,9 @@ export const updateProfile = async (req: AuthRequest, res: Response) => {
             data: {
                 fullName,
                 email,
+                avatar,
+                phone,
+                bio,
                 classId: classId ? parseInt(classId) : undefined,
                 taughtClasses: taughtClassIds ? {
                     set: taughtClassIds.map((id: number) => ({ id: parseInt(id.toString()) }))
@@ -99,5 +102,47 @@ export const searchUsers = async (req: Request, res: Response) => {
     } catch (error) {
         console.error('Search users error:', error);
         res.status(500).json({ status: 'error', message: 'Failed to search users' });
+    }
+};
+
+export const changePassword = async (req: AuthRequest, res: Response) => {
+    try {
+        const userId = req.user?.userId;
+        const { currentPassword, newPassword } = req.body;
+
+        if (!userId) {
+            return res.status(401).json({ status: 'error', message: 'Unauthorized' });
+        }
+
+        const user = await prisma.user.findUnique({
+            where: { id: userId },
+        });
+
+        if (!user) {
+            return res.status(404).json({ status: 'error', message: 'User not found' });
+        }
+
+        const isPasswordValid = await (prisma as any).$queryRaw`SELECT 1`; // Dummy to check connection
+        const bcrypt = require('bcrypt');
+        const match = await bcrypt.compare(currentPassword, user.password);
+
+        if (!match) {
+            return res.status(400).json({ status: 'error', message: 'Mot de passe actuel incorrect' });
+        }
+
+        const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+        await prisma.user.update({
+            where: { id: userId },
+            data: { password: hashedPassword },
+        });
+
+        res.status(200).json({
+            status: 'success',
+            message: 'Mot de passe mis à jour avec succès',
+        });
+    } catch (error) {
+        console.error('Change password error:', error);
+        res.status(500).json({ status: 'error', message: 'Échec du changement de mot de passe' });
     }
 };
