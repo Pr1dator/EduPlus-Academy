@@ -2,12 +2,13 @@ import express, { Application, Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
+import path from 'path';
 import authRoutes from './routes/auth.routes';
 import userRoutes from './routes/user.routes';
 import classRoutes from './routes/class.routes';
 import chatRoutes from './routes/chat.routes';
 import courseRoutes from './routes/course.routes';
-
+import uploadRoutes from './routes/upload.routes';
 
 
 
@@ -15,7 +16,20 @@ import courseRoutes from './routes/course.routes';
 const app: Application = express();
 
 // Middlewares
-app.use(helmet());
+app.use(helmet({
+    contentSecurityPolicy: {
+        directives: {
+            ...helmet.contentSecurityPolicy.getDefaultDirectives(),
+            "frame-ancestors": ["'self'", "http://localhost:5173"],
+            "img-src": ["'self'", "data:", "http://localhost:3000", "*"],
+            "media-src": ["'self'", "http://localhost:3000", "*"],
+            "frame-src": ["'self'", "http://localhost:3000", "https://www.youtube.com", "https://*.youtube.com", "*"]
+        },
+    },
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+    crossOriginEmbedderPolicy: false,
+    frameguard: false, // Allow framing to fix "Refused to connect" in PDF viewer
+}));
 app.use(cors({
     origin: process.env.CORS_ORIGIN || 'http://localhost:5173',
     credentials: true
@@ -24,13 +38,16 @@ app.use(morgan('dev'));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+// Serve static files from uploads directory
+app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+
 // Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/classes', classRoutes);
 app.use('/api/chat', chatRoutes);
 app.use('/api/courses', courseRoutes);
-
+app.use('/api/upload', uploadRoutes);
 
 
 app.get('/api/health', (req: Request, res: Response) => {
