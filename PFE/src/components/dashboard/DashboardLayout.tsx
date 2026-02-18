@@ -4,7 +4,7 @@ import { Menu } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 interface DashboardLayoutProps {
-    role: 'student' | 'trainer';
+    role: 'student' | 'trainer' | 'admin';
     children: ReactNode;
     activeItem: string;
     onItemClick: (id: string) => void;
@@ -44,9 +44,9 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activ
             </div>
 
             {/* Main Content Area */}
-            <main className="flex-1 overflow-y-auto">
+            <main className="flex-1 overflow-y-auto print:overflow-visible">
                 {/* Header / Top Bar */}
-                <header className="h-20 border-b border-white/5 flex items-center justify-between px-6 lg:px-10 sticky top-0 bg-riot-obsidian/80 backdrop-blur-xl z-20">
+                <header className="h-20 border-b border-white/5 flex items-center justify-between px-6 lg:px-10 sticky top-0 bg-riot-obsidian/80 backdrop-blur-xl z-20 no-print">
                     <div className="flex items-center gap-4">
                         {/* Mobile Toggle Button */}
                         <button
@@ -57,7 +57,7 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activ
                         </button>
 
                         <h1 className="text-lg lg:text-xl font-black uppercase tracking-tight">
-                            {role === 'student' ? 'Espace Étudiant' : 'Portail Formateur'}
+                            {role === 'student' ? 'Espace Étudiant' : role === 'trainer' ? 'Portail Formateur' : 'Console Administration'}
                         </h1>
                     </div>
 
@@ -73,8 +73,13 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activ
                         </div>
 
                         {/* Notifications */}
-                        <button className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center hover:bg-white/10 transition-colors">
-                            <span className="text-lg">🔔</span>
+                        <button
+                            onClick={() => onItemClick('notifications')}
+                            className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center hover:bg-white/10 transition-colors relative group"
+                        >
+                            <span className="text-lg group-hover:scale-110 transition-transform">🔔</span>
+                            {/* Optional: Add a simple indicator if there are unread notifications */}
+                            <div className="absolute top-2 right-2 w-2 h-2 bg-logo-yellow rounded-full shadow-[0_0_10px_rgba(255,183,0,0.5)]" />
                         </button>
 
                         {/* Profile Link Header */}
@@ -85,10 +90,10 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activ
                             <div className="text-right hidden sm:block">
                                 <p className="text-sm font-bold truncate max-w-[120px]">{user?.fullName || 'Utilisateur'}</p>
                                 <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">
-                                    {role === 'student' ? 'Étudiant' : 'Formateur'}
+                                    {role === 'student' ? 'Étudiant' : role === 'trainer' ? 'Formateur' : 'Administrateur'}
                                 </p>
                             </div>
-                            <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-lg ${role === 'student' ? 'bg-logo-blue' : 'bg-logo-yellow text-black'
+                            <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-lg ${role === 'student' ? 'bg-logo-blue' : role === 'trainer' ? 'bg-logo-yellow text-black' : 'bg-riot-teal text-riot-obsidian'
                                 }`}>
                                 {user?.fullName?.charAt(0) || 'U'}
                             </div>
@@ -97,7 +102,7 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activ
                 </header>
 
                 {/* Content Container */}
-                <div className="p-10 max-w-7xl mx-auto">
+                <div className="p-10 max-w-7xl mx-auto print:p-0 print:max-w-none">
                     {children}
                 </div>
             </main>

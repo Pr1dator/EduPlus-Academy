@@ -4,6 +4,8 @@ export interface User {
     fullName: string;
     role: 'STUDENT' | 'TRAINER' | 'ADMIN';
     classId?: number | null;
+    phone?: string;
+    avatar?: string | null;
 }
 
 

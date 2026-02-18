@@ -61,8 +61,50 @@ html {
     @apply border-white/20 bg-white/[0.04] transition-all duration-500;
   }
 
+  /* Cube Aesthetic Utilities */
+  .cube-face {
+    @apply absolute inset-0 transition-all duration-500;
+  }
+
+  .cube-container {
+    perspective: 1000px;
+  }
+
+  .cube-3d {
+    transform-style: preserve-3d;
+    transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+
+  .cube-shadow {
+    filter: drop-shadow(0 0 10px rgba(20, 184, 166, 0.3));
+  }
+
+  .glass-panel {
+    @apply bg-riot-obsidian/40 backdrop-blur-xl border border-white/10;
+  }
+
   .glow-soft {
     box-shadow: 0 0 30px rgba(59, 130, 246, 0.1);
+  }
+
+  .admin-grid-bg {
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    mask-image: radial-gradient(circle at center, black, transparent 80%);
+  }
+
+  .ambient-glow {
+    @apply absolute rounded-full blur-[120px] opacity-20 pointer-events-none;
+  }
+
+  .gradient-blue-yellow {
+    @apply bg-gradient-to-br from-riot-blue via-riot-teal to-logo-yellow;
+  }
+
+  .text-glow-yellow {
+    text-shadow: 0 0 10px rgba(255, 180, 0, 0.4);
   }
 }
 

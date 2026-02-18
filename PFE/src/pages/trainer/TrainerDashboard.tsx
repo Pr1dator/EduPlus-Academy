@@ -46,7 +46,7 @@ const TrainerDashboard: React.FC = () => {
                             {[
                                 { label: 'Étudiants', value: '1,280', icon: Users, color: 'text-logo-blue' },
                                 { label: 'Cours Actifs', value: '12', icon: BookOpen, color: 'text-logo-yellow' },
-                                { label: 'Revenus', value: '4.5k€', icon: TrendingUp, color: 'text-riot-teal' },
+                                { label: 'Revenus', value: '4.5k DT', icon: TrendingUp, color: 'text-riot-teal' },
                                 { label: 'Directs', value: '3', icon: Video, color: 'text-red-400' },
                             ].map((stat, i) => (
                                 <div key={i} className="p-6 rounded-3xl bg-white/5 border border-white/10">
