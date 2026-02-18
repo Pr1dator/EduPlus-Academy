@@ -12,16 +12,20 @@ import {
     Save,
     Eye,
     Layout,
-    ArrowLeft
+    ArrowLeft,
+    Headphones,
+    Play,
+    Loader2
 } from 'lucide-react';
 
 import { useAuth } from '../../context/AuthContext';
 import api from '../../lib/api';
+import { getImageUrl } from '../../lib/utils';
 
 interface Lesson {
     id: string;
     title: string;
-    type: 'video' | 'pdf' | 'image' | 'text';
+    type: 'video' | 'pdf' | 'image' | 'text' | 'audio';
     content: string;
 }
 
@@ -48,7 +52,9 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
     const [modules, setModules] = useState<Module[]>([]);
     const [isFetching, setIsFetching] = useState(false);
     const [isPublishing, setIsPublishing] = useState(false);
+    const [isUploading, setIsUploading] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [uploadProgress, setUploadProgress] = useState(0);
 
     React.useEffect(() => {
         const fetchClasses = async () => {
@@ -71,7 +77,6 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
                 setSelectedClassId(c.classId?.toString() || '');
                 setThumbnailUrl(c.thumbnailUrl || '');
 
-                // Map modules and lessons back to UI state
                 const mappedModules = c.modules.map((m: any) => ({
                     id: m.id.toString(),
                     title: m.title,
@@ -95,6 +100,48 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
         fetchClasses();
         fetchCourse();
     }, [courseId]);
+
+    const handleFileUpload = async (file: File) => {
+        setIsUploading(true);
+        setUploadProgress(0);
+        const formData = new FormData();
+        formData.append('file', file);
+
+        try {
+            const response = await api.post('/upload', formData, {
+                headers: { 'Content-Type': 'multipart/form-data' },
+                onUploadProgress: (progressEvent: any) => {
+                    const progress = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+                    setUploadProgress(progress);
+                }
+            });
+            return response.data.data.url;
+        } catch (err) {
+            console.error("Upload failed", err);
+            setError("Échec du téléchargement du fichier.");
+            return null;
+        } finally {
+            setIsUploading(false);
+            setUploadProgress(0);
+        }
+    };
+
+    const handleUploadThumbnail = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const url = await handleFileUpload(file);
+        if (url) setThumbnailUrl(url);
+    };
+
+    const handleUploadLesson = async (moduleId: string, lessonId: string, e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        const url = await handleFileUpload(file);
+        if (url) {
+            updateLesson(moduleId, lessonId, { content: url });
+        }
+    };
 
     const handlePublish = async () => {
         if (!title.trim() || !selectedClassId) {
@@ -282,7 +329,7 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
                             {thumbnailUrl ? (
                                 <>
                                     <img
-                                        src={thumbnailUrl}
+                                        src={getImageUrl(thumbnailUrl)}
                                         alt="Thumbnail"
                                         className="w-full h-full object-cover"
                                     />
@@ -295,8 +342,16 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
                                 </>
                             ) : (
                                 <div className="text-center space-y-2">
-                                    <ImageIcon className="w-8 h-8 text-slate-600 mx-auto" />
-                                    <span className="text-[10px] font-black text-slate-600 uppercase">Aucune image</span>
+                                    {isUploading ? (
+                                        <div className="animate-spin text-logo-yellow">
+                                            <Save className="w-8 h-8 mx-auto" />
+                                        </div>
+                                    ) : (
+                                        <>
+                                            <ImageIcon className="w-8 h-8 text-slate-600 mx-auto" />
+                                            <span className="text-[10px] font-black text-slate-600 uppercase">Aucune image</span>
+                                        </>
+                                    )}
                                 </div>
                             )}
                         </div>
@@ -313,25 +368,17 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
                             </div>
                             <div className="flex items-center gap-4">
                                 <span className="text-[10px] font-black text-slate-600 uppercase">OU</span>
-                                <button
-                                    onClick={() => {
-                                        const input = document.createElement('input');
-                                        input.type = 'file';
-                                        input.accept = 'image/*';
-                                        input.onchange = (e) => {
-                                            const file = (e.target as HTMLInputElement).files?.[0];
-                                            if (file) {
-                                                const url = URL.createObjectURL(file)
-                                                setThumbnailUrl(url);
-                                            }
-                                        };
-                                        input.click();
-                                    }}
-                                    className="px-8 py-3 rounded-2xl bg-white/5 border border-white/10 text-xs font-black uppercase tracking-widest text-slate-400 hover:bg-white/10 hover:text-white transition-all flex items-center gap-2"
-                                >
+                                <label className="cursor-pointer px-8 py-3 rounded-2xl bg-white/5 border border-white/10 text-xs font-black uppercase tracking-widest text-slate-400 hover:bg-white/10 hover:text-white transition-all flex items-center gap-2">
                                     <Plus className="w-4 h-4" />
-                                    Uploader une image
-                                </button>
+                                    {isUploading ? 'Téléchargement...' : 'Uploader une image'}
+                                    <input
+                                        type="file"
+                                        className="hidden"
+                                        accept="image/*"
+                                        onChange={handleUploadThumbnail}
+                                        disabled={isUploading}
+                                    />
+                                </label>
                             </div>
                         </div>
                     </div>
@@ -362,12 +409,12 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
                                 initial={{ opacity: 0, scale: 0.95 }}
                                 animate={{ opacity: 1, scale: 1 }}
                                 exit={{ opacity: 0, scale: 0.95 }}
-                                className="rounded-[2rem] border border-white/10 bg-white/[0.03] overflow-hidden"
+                                className="rounded-[2rem] border border-white/10 bg-white/[0.03] backdrop-blur-3xl overflow-hidden shadow-2xl"
                             >
                                 {/* Module Header */}
-                                <div className="p-6 flex items-center justify-between group">
+                                <div className="p-6 flex items-center justify-between group bg-white/[0.02]">
                                     <div className="flex items-center gap-4 flex-1">
-                                        <div className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center font-black text-logo-yellow border border-white/5">
+                                        <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-logo-yellow/20 to-transparent flex items-center justify-center font-black text-logo-yellow border border-logo-yellow/20 shadow-lg shadow-logo-yellow/5">
                                             {mIndex + 1}
                                         </div>
                                         <input
@@ -378,14 +425,15 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
                                                 newMods[mIndex].title = e.target.value;
                                                 setModules(newMods);
                                             }}
-                                            className="bg-transparent border-none text-xl font-black text-white focus:outline-none w-full"
+                                            className="bg-transparent border-none text-xl font-black text-white focus:outline-none w-full placeholder:text-slate-600"
+                                            placeholder="Titre du Module"
                                         />
                                     </div>
-                                    <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                                        <button onClick={() => toggleModule(module.id)} className="p-2 hover:bg-white/5 rounded-lg text-slate-400">
+                                    <div className="flex items-center gap-2">
+                                        <button onClick={() => toggleModule(module.id)} className="p-2 hover:bg-white/5 rounded-xl text-slate-400 transition-colors">
                                             {module.isOpen ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
                                         </button>
-                                        <button onClick={() => removeModule(module.id)} className="p-2 hover:bg-red-500/10 rounded-lg text-red-500">
+                                        <button onClick={() => removeModule(module.id)} className="p-2 hover:bg-red-500/10 rounded-xl text-red-500 transition-colors">
                                             <Trash2 className="w-5 h-5" />
                                         </button>
                                     </div>
@@ -393,99 +441,144 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
 
                                 {/* Lessons List */}
                                 {module.isOpen && (
-                                    <div className="px-6 pb-6 space-y-3">
+                                    <div className="px-6 pb-6 space-y-4">
                                         <div className="h-px bg-white/5 mb-6" />
 
                                         {module.lessons.map((lesson, lIndex) => (
-                                            <div key={lesson.id} className="p-4 rounded-2xl bg-riot-obsidian border border-white/5 flex items-center gap-4 group/lesson">
-                                                <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-[10px] font-black text-slate-500">
-                                                    {lIndex + 1}
-                                                </div>
+                                            <div key={lesson.id} className="p-6 rounded-3xl bg-white/[0.02] border border-white/5 hover:border-white/10 transition-all group/lesson relative overflow-hidden">
+                                                <div className="absolute top-0 left-0 w-1 h-full bg-logo-yellow/20 opacity-0 group-hover/lesson:opacity-100 transition-opacity" />
 
-                                                <div className="flex-1">
-                                                    <div className="flex items-center gap-3">
-                                                        <div className="text-logo-yellow">
-                                                            {lesson.type === 'video' && <Video className="w-4 h-4" />}
-                                                            {lesson.type === 'pdf' && <FileText className="w-4 h-4" />}
-                                                            {lesson.type === 'image' && <ImageIcon className="w-4 h-4" />}
-                                                            {lesson.type === 'text' && <Type className="w-4 h-4" />}
+                                                <div className="flex gap-6">
+                                                    {/* Lesson Preview */}
+                                                    {lesson.type !== 'text' && (
+                                                        <div className="w-32 h-20 rounded-2xl bg-black/40 border border-white/5 flex items-center justify-center overflow-hidden shrink-0 group/preview transition-transform hover:scale-105">
+                                                            {lesson.content ? (
+                                                                lesson.type === 'video' ? (
+                                                                    <div className="relative w-full h-full flex items-center justify-center">
+                                                                        {lesson.content.includes('youtube') ? (
+                                                                            <img src={`https://img.youtube.com/vi/${lesson.content.split('v=')[1]?.split('&')[0] || lesson.content.split('/').pop()}/0.jpg`} className="w-full h-full object-cover opacity-50" alt="" />
+                                                                        ) : (
+                                                                            <Video className="w-8 h-8 text-white/20" />
+                                                                        )}
+                                                                        <div className="absolute inset-0 flex items-center justify-center bg-black/40">
+                                                                            <Play className="w-6 h-6 text-white" />
+                                                                        </div>
+                                                                    </div>
+                                                                ) : lesson.type === 'image' ? (
+                                                                    <img src={getImageUrl(lesson.content)} className="w-full h-full object-cover" alt="" />
+                                                                ) : lesson.type === 'pdf' ? (
+                                                                    <div className="flex flex-col items-center gap-1">
+                                                                        <FileText className="w-8 h-8 text-logo-yellow" />
+                                                                        <span className="text-[10px] font-black text-logo-yellow/50">PDF</span>
+                                                                    </div>
+                                                                ) : lesson.type === 'audio' ? (
+                                                                    <div className="flex flex-col items-center gap-1">
+                                                                        <Headphones className="w-8 h-8 text-purple-400" />
+                                                                        <span className="text-[10px] font-black text-purple-400/50">AUDIO</span>
+                                                                    </div>
+                                                                ) : null
+                                                            ) : (
+                                                                <div className="flex flex-col items-center gap-2 text-slate-700">
+                                                                    {lesson.type === 'video' && <Video className="w-6 h-6" />}
+                                                                    {lesson.type === 'pdf' && <FileText className="w-6 h-6" />}
+                                                                    {lesson.type === 'image' && <ImageIcon className="w-6 h-6" />}
+                                                                    {lesson.type === 'audio' && <Headphones className="w-6 h-6" />}
+                                                                    <span className="text-[8px] font-black uppercase">En attente</span>
+                                                                </div>
+                                                            )}
                                                         </div>
-                                                        <input
-                                                            type="text"
-                                                            value={lesson.title}
-                                                            onChange={(e) => updateLesson(module.id, lesson.id, { title: e.target.value })}
-                                                            className="bg-transparent border-none text-sm font-bold text-white focus:outline-none w-full"
-                                                        />
-                                                    </div>
+                                                    )}
 
-                                                    {lesson.type === 'text' ? (
-                                                        <textarea
-                                                            value={lesson.content}
-                                                            onChange={(e) => updateLesson(module.id, lesson.id, { content: e.target.value })}
-                                                            placeholder="Saisissez votre texte ici..."
-                                                            className="w-full mt-2 bg-black/20 border border-white/5 rounded-xl p-3 text-xs text-slate-400 focus:outline-none focus:border-logo-yellow/30 transition-all resize-none"
-                                                            rows={2}
-                                                        />
-                                                    ) : (
-                                                        <div className="mt-3 flex flex-wrap items-center gap-2">
-                                                            <div className="flex-1 min-w-[200px] relative group/input">
+                                                    <div className="flex-1 min-w-0 flex flex-col justify-center">
+                                                        <div className="flex items-center gap-4 mb-3">
+                                                            <div className="w-8 h-8 rounded-xl bg-white/5 flex items-center justify-center text-[10px] font-black text-slate-500 border border-white/5">
+                                                                {lIndex + 1}
+                                                            </div>
+                                                            <div className="flex-1">
                                                                 <input
                                                                     type="text"
-                                                                    value={lesson.content}
-                                                                    onChange={(e) => updateLesson(module.id, lesson.id, { content: e.target.value })}
-                                                                    placeholder={lesson.type === 'video' ? "Coller un lien (YouTube, Vimeo...)" : "Coller un lien externe..."}
-                                                                    className="w-full bg-black/20 border border-white/5 rounded-xl px-4 py-2 text-[10px] text-slate-400 focus:outline-none focus:border-logo-yellow/30 transition-all pl-8"
+                                                                    value={lesson.title}
+                                                                    onChange={(e) => updateLesson(module.id, lesson.id, { title: e.target.value })}
+                                                                    className="bg-transparent border-none text-base font-bold text-white focus:outline-none w-full placeholder:text-slate-600"
+                                                                    placeholder="Titre de la leçon"
                                                                 />
-                                                                <Layout className="absolute left-3 top-1/2 -translate-y-1/2 w-3 h-3 text-slate-600" />
                                                             </div>
-                                                            <div className="flex items-center gap-2">
-                                                                <span className="text-[10px] font-black text-slate-600 uppercase">OU</span>
-                                                                <button
-                                                                    onClick={() => {
-                                                                        const input = document.createElement('input');
-                                                                        input.type = 'file';
-                                                                        input.onchange = (e) => {
-                                                                            const file = (e.target as HTMLInputElement).files?.[0];
-                                                                            if (file) {
-                                                                                const url = URL.createObjectURL(file);
-                                                                                updateLesson(module.id, lesson.id, { content: url });
-                                                                            }
-                                                                        };
-                                                                        input.click();
-                                                                    }}
-                                                                    className="px-4 py-2 rounded-xl bg-white/5 border border-white/5 text-[10px] font-black uppercase text-slate-400 hover:bg-white/10 hover:text-white transition-all flex items-center gap-2"
-                                                                >
-                                                                    <Plus className="w-3 h-3" />
-                                                                    Uploader
+                                                            <div className="flex items-center gap-1 opacity-0 group-hover/lesson:opacity-100 transition-opacity">
+                                                                <button onClick={() => removeLesson(module.id, lesson.id)} className="p-2 hover:bg-red-500/10 rounded-xl text-red-500 transition-colors">
+                                                                    <Trash2 className="w-4 h-4" />
                                                                 </button>
                                                             </div>
                                                         </div>
-                                                    )}
-                                                </div>
 
-                                                <div className="flex items-center gap-1 opacity-0 group-hover/lesson:opacity-100 transition-opacity">
-                                                    <button onClick={() => removeLesson(module.id, lesson.id)} className="p-2 hover:bg-red-500/10 rounded-lg text-red-500">
-                                                        <Trash2 className="w-4 h-4" />
-                                                    </button>
+                                                        {lesson.type === 'text' ? (
+                                                            <textarea
+                                                                value={lesson.content}
+                                                                onChange={(e) => updateLesson(module.id, lesson.id, { content: e.target.value })}
+                                                                placeholder="Saisissez votre texte ici..."
+                                                                className="w-full bg-black/40 border border-white/10 rounded-2xl p-4 text-sm text-slate-300 focus:outline-none focus:border-logo-yellow/50 transition-all resize-none min-h-[100px]"
+                                                                rows={3}
+                                                            />
+                                                        ) : (
+                                                            <div className="flex flex-wrap items-center gap-3">
+                                                                <div className="flex-1 min-w-[200px] relative">
+                                                                    <input
+                                                                        type="text"
+                                                                        value={lesson.content}
+                                                                        onChange={(e) => updateLesson(module.id, lesson.id, { content: e.target.value })}
+                                                                        placeholder={
+                                                                            lesson.type === 'video' ? "Lien (YouTube, Vimeo...)" :
+                                                                                lesson.type === 'audio' ? "Lien vers fichier audio..." :
+                                                                                    "Lien externe..."
+                                                                        }
+                                                                        className="w-full bg-black/40 border border-white/10 rounded-2xl px-5 py-3 text-xs text-slate-400 focus:outline-none focus:border-logo-yellow/50 transition-all"
+                                                                    />
+                                                                </div>
+                                                                <div className="flex items-center gap-3">
+                                                                    <span className="text-[10px] font-black text-slate-600">OU</span>
+                                                                    <button
+                                                                        disabled={isUploading}
+                                                                        onClick={() => {
+                                                                            const input = document.createElement('input');
+                                                                            input.type = 'file';
+                                                                            input.accept =
+                                                                                lesson.type === 'pdf' ? '.pdf' :
+                                                                                    lesson.type === 'image' ? 'image/*' :
+                                                                                        lesson.type === 'video' ? 'video/*' :
+                                                                                            lesson.type === 'audio' ? 'audio/*' : '*/*';
+                                                                            input.onchange = (e) => handleUploadLesson(module.id, lesson.id, e as any);
+                                                                            input.click();
+                                                                        }}
+                                                                        className={`px-6 py-3 rounded-2xl bg-white/5 border border-white/10 text-[10px] font-black uppercase text-slate-300 hover:bg-white/10 hover:text-white transition-all flex items-center gap-2 shadow-lg ${isUploading ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                                                    >
+                                                                        <Plus className="w-3.5 h-3.5" />
+                                                                        {lesson.content ? 'Remplacer' : 'Uploader'}
+                                                                    </button>
+                                                                </div>
+                                                            </div>
+                                                        )}
+                                                    </div>
                                                 </div>
                                             </div>
                                         ))}
 
                                         {/* Add Lesson Actions */}
-                                        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-6">
+                                        <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mt-8">
                                             {[
-                                                { type: 'video', label: 'Vidéo', icon: Video },
-                                                { type: 'pdf', label: 'PDF', icon: FileText },
-                                                { type: 'image', label: 'Photo', icon: ImageIcon },
-                                                { type: 'text', label: 'Texte', icon: Type },
+                                                { type: 'video', label: 'Vidéo', icon: Video, color: 'hover:bg-blue-500/10 hover:border-blue-500/30' },
+                                                { type: 'audio', label: 'Audio', icon: Headphones, color: 'hover:bg-purple-500/10 hover:border-purple-500/30' },
+                                                { type: 'pdf', label: 'PDF', icon: FileText, color: 'hover:bg-amber-500/10 hover:border-amber-500/30' },
+                                                { type: 'image', label: 'Photo', icon: ImageIcon, color: 'hover:bg-teal-500/10 hover:border-teal-500/30' },
+                                                { type: 'text', label: 'Texte', icon: Type, color: 'hover:bg-slate-500/10 hover:border-slate-500/30' },
                                             ].map((btn) => (
                                                 <button
                                                     key={btn.type}
                                                     onClick={() => addLesson(module.id, btn.type as any)}
-                                                    className="flex flex-col items-center justify-center p-4 rounded-2xl bg-white/[0.02] border border-white/5 hover:bg-white/5 hover:border-white/10 transition-all gap-2 group"
+                                                    className={`flex flex-col items-center justify-center p-6 rounded-[2rem] bg-white/[0.02] border border-white/5 shadow-lg transition-all gap-3 group ${btn.color}`}
                                                 >
-                                                    <btn.icon className="w-5 h-5 text-slate-500 group-hover:text-logo-yellow transition-colors" />
-                                                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-500 group-hover:text-white">{btn.label}</span>
+                                                    <div className="w-12 h-12 rounded-2xl bg-white/5 flex items-center justify-center group-hover:scale-110 transition-transform">
+                                                        <btn.icon className="w-6 h-6 text-slate-500 group-hover:text-white transition-colors" />
+                                                    </div>
+                                                    <span className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500 group-hover:text-white">{btn.label}</span>
                                                 </button>
                                             ))}
                                         </div>
@@ -496,12 +589,13 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
                     </AnimatePresence>
 
                     {modules.length === 0 && (
-                        <div className="p-20 text-center border-2 border-dashed border-white/5 rounded-[3rem]">
-                            <Layout className="w-12 h-12 text-slate-700 mx-auto mb-4" />
-                            <p className="text-slate-500 font-medium">Votre programme est vide. Commencez par ajouter un module.</p>
+                        <div className="p-32 text-center border-2 border-dashed border-white/5 rounded-[4rem] bg-white/[0.01]">
+                            <Layout className="w-20 h-20 text-slate-800 mx-auto mb-8" />
+                            <h4 className="text-2xl font-black text-white/20 mb-2">Structure Vide</h4>
+                            <p className="text-slate-600 font-medium text-lg">Votre programme est prêt à être construit.</p>
                             <button
                                 onClick={addModule}
-                                className="mt-6 px-8 py-3 bg-white/5 hover:bg-white/10 text-white rounded-xl font-bold transition-all"
+                                className="mt-10 px-10 py-4 bg-logo-yellow text-black rounded-2xl font-black hover:scale-105 transition-transform shadow-2xl shadow-logo-yellow/20"
                             >
                                 Créer le premier module
                             </button>
@@ -509,7 +603,44 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
                     )}
                 </div>
             </div>
-        </div >
+
+            {/* Uploading Overlay */}
+            <AnimatePresence>
+                {isUploading && (
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-md flex items-center justify-center p-6"
+                    >
+                        <motion.div
+                            initial={{ scale: 0.9, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            exit={{ scale: 0.9, opacity: 0 }}
+                            className="w-full max-w-md bg-riot-obsidian border border-white/10 rounded-[3rem] p-10 text-center space-y-8 shadow-[0_50px_100px_rgba(0,0,0,0.5)]"
+                        >
+                            <div className="relative w-24 h-24 mx-auto">
+                                <Loader2 className="w-full h-full text-logo-yellow animate-spin" />
+                                <div className="absolute inset-0 flex items-center justify-center text-xs font-black text-white">
+                                    {uploadProgress}%
+                                </div>
+                            </div>
+                            <div className="space-y-4">
+                                <h3 className="text-2xl font-black text-white">Téléchargement en cours</h3>
+                                <p className="text-slate-500 font-medium">Veuillez patienter pendant que nous traitons votre média.</p>
+                            </div>
+                            <div className="w-full h-3 bg-white/5 rounded-full overflow-hidden p-1 shadow-inner border border-white/5">
+                                <motion.div
+                                    initial={{ width: 0 }}
+                                    animate={{ width: `${uploadProgress}%` }}
+                                    className="h-full bg-gradient-to-r from-logo-yellow to-amber-500 rounded-full shadow-[0_0_20px_rgba(255,183,0,0.4)]"
+                                />
+                            </div>
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+        </div>
     );
 };
 

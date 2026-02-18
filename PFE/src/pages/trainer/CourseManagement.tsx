@@ -15,6 +15,7 @@ import {
     Loader2
 } from 'lucide-react';
 import api from '../../lib/api';
+import { getImageUrl } from '../../lib/utils';
 
 interface CourseManagementProps {
     onInitCreate?: () => void;
@@ -113,7 +114,7 @@ const CourseManagement: React.FC<CourseManagementProps> = ({ onInitCreate, onEdi
                             <div className="w-full lg:w-48 h-32 rounded-3xl bg-riot-obsidian flex items-center justify-center relative overflow-hidden shrink-0">
                                 {course.thumbnailUrl ? (
                                     <img
-                                        src={course.thumbnailUrl}
+                                        src={getImageUrl(course.thumbnailUrl)}
                                         alt={course.title}
                                         className="w-full h-full object-cover"
                                     />

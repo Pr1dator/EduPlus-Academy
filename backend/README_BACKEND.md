@@ -50,3 +50,47 @@ npm run build
 - `GET /api/health`: Check the health status of the API.
 - `POST /api/auth/register`: (Placeholder) User registration.
 - `POST /api/auth/login`: (Placeholder) User login.
+
+Here is a breakdown of your database tables and how they interconnect to power the platform:
+
+1. Core Identity & Organization
+User
+: The heart of the system. It stores profiles for Students, Trainers, and Admins. It also tracks a student's languageLevel (Beginner, etc.) to determine which language courses they can see.
+Class
+: Represents a physical or logical classroom (e.g., "Génie Logiciel 1A"). It groups students together and serves as a target for "Class Broadcast" messages.
+2. Educational Content (The Hierarchy)
+Course
+: The top-level container for learning content.
+Class Courses: Linked to a specific classId.
+Language Courses: Linked to a languageLevel instead of a class.
+Module: Chapters inside a course (e.g., "Module 1: Introduction").
+Lesson: The actual content. Each lesson has a type (Video, PDF, Image, or Text) and a url or content body.
+3. The Messaging System (Real-Time Evolution)
+Conversation
+: A "container" for a chat.
+type: CLASS: Accessible to everyone in a specific class.
+type: DIRECT: A private 1-on-1 DM.
+type: GROUP: A custom group created by users.
+ConversationParticipant
+: This is a junction table. It records which users belong to which DIRECT or GROUP conversation. (Class chats don't necessarily need this as they are linked to the 
+Class
+ model directly).
+Message
+: Every single chat bubble. It links to a 
+Conversation
+ (the house) and a 
+User
+ (the sender).
+4. Tracking & Access
+Enrollment: This table acts as a receipt. It records exactly when a student started a specific course.
+Key Relationships (How they "talk" to each other):
+Many-to-Many (Trainers & Classes): A trainer can teach many classes, and a class can have many trainers. This is handled by a hidden join table managed by Prisma.
+One-to-Many (Courses & Modules): One course has many modules, but a module belongs to exactly one course.
+Progressive Filtering: When you query the 
+Course
+ table, the backend looks at the 
+User
+ table's languageLevel to decide if the 
+Course
+ should be returned in the list.
+This structure is highly scalable—it allows you to add thousands of messages and hundreds of courses without the database slowing down! 🚀🐘
