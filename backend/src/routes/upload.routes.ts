@@ -26,16 +26,16 @@ const storage = multer.diskStorage({
 
 const upload = multer({
     storage,
-    limits: { fileSize: 10 * 1024 * 1024 }, // Increase to 10MB for PDFs
+    limits: { fileSize: 500 * 1024 * 1024 }, // Increase to 500MB for Video/Audio
     fileFilter: (req, file, cb) => {
-        const filetypes = /jpeg|jpg|png|webp|pdf/;
+        const filetypes = /jpeg|jpg|png|webp|pdf|mp4|webm|ogg|mp3|wav|mpeg/;
         const mimetype = filetypes.test(file.mimetype);
         const extname = filetypes.test(path.extname(file.originalname).toLowerCase());
 
         if (mimetype && extname) {
             return cb(null, true);
         }
-        cb(new Error('Seuls les fichiers images (jpeg, jpg, png, webp) et PDF sont autorisés'));
+        cb(new Error('Seuls les fichiers images, PDF, Vidéo (mp4, webm, ogg) et Audio (mp3, wav, mpeg) sont autorisés'));
     }
 });
 

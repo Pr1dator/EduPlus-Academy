@@ -13,7 +13,6 @@ import {
 import CourseManagement from './CourseManagement';
 import StudentMonitoring from './StudentMonitoring';
 import MessagesPage from '../shared/MessagesPage';
-import ClassManagement from './ClassManagement';
 import CourseCreator from './CourseCreator';
 import CourseConsultation from '../student/CourseConsultation';
 
@@ -93,12 +92,6 @@ const TrainerDashboard: React.FC = () => {
                                     </div>
                                     <span className="font-black text-xl uppercase tracking-tight">Nouveau Cours</span>
                                 </button>
-                                <button onClick={() => setActiveItem('classes')} className="w-full p-8 rounded-[2.5rem] bg-logo-blue text-white flex flex-col items-center justify-center gap-4 hover:scale-[1.02] transition-transform shadow-xl shadow-logo-blue/10">
-                                    <div className="w-16 h-16 rounded-full bg-white/10 flex items-center justify-center">
-                                        <Users className="w-8 h-8" />
-                                    </div>
-                                    <span className="font-black text-xl uppercase tracking-tight">Gestion des Classes</span>
-                                </button>
                                 <button onClick={() => setActiveItem('live_sessions')} className="w-full p-8 rounded-[2.5rem] bg-red-500/10 border border-red-500/20 text-red-400 flex flex-col items-center justify-center gap-4 hover:scale-[1.02] transition-transform group">
                                     <div className="w-16 h-16 rounded-full bg-red-500/10 flex items-center justify-center group-hover:bg-red-500/20 transition-colors">
                                         <Video className="w-8 h-8" />
@@ -160,8 +153,6 @@ const TrainerDashboard: React.FC = () => {
                 return <StudentMonitoring />;
             case 'messages':
                 return <MessagesPage />;
-            case 'classes':
-                return <ClassManagement />;
 
             default:
                 return (
