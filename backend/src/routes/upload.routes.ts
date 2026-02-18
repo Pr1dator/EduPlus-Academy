@@ -26,19 +26,19 @@ const storage = multer.diskStorage({
 
 const upload = multer({
     storage,
-    limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
+    limits: { fileSize: 10 * 1024 * 1024 }, // Increase to 10MB for PDFs
     fileFilter: (req, file, cb) => {
-        const filetypes = /jpeg|jpg|png|webp/;
+        const filetypes = /jpeg|jpg|png|webp|pdf/;
         const mimetype = filetypes.test(file.mimetype);
         const extname = filetypes.test(path.extname(file.originalname).toLowerCase());
 
         if (mimetype && extname) {
             return cb(null, true);
         }
-        cb(new Error('Seuls les fichiers images sont autorisés (jpeg, jpg, png, webp)'));
+        cb(new Error('Seuls les fichiers images (jpeg, jpg, png, webp) et PDF sont autorisés'));
     }
 });
 
-router.post('/', authMiddleware, upload.single('thumbnail'), uploadImage);
+router.post('/', authMiddleware, upload.single('file'), uploadImage);
 
 export default router;

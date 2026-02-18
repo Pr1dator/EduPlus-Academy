@@ -97,24 +97,39 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
         fetchCourse();
     }, [courseId]);
 
-    const handleUploadThumbnail = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-
+    const handleFileUpload = async (file: File) => {
         setIsUploading(true);
         const formData = new FormData();
-        formData.append('thumbnail', file);
+        formData.append('file', file); // Use generic 'file' field
 
         try {
             const response = await api.post('/upload', formData, {
                 headers: { 'Content-Type': 'multipart/form-data' }
             });
-            setThumbnailUrl(response.data.data.url);
+            return response.data.data.url;
         } catch (err) {
             console.error("Upload failed", err);
-            setError("Échec du téléchargement de l'image.");
+            setError("Échec du téléchargement du fichier.");
+            return null;
         } finally {
             setIsUploading(false);
+        }
+    };
+
+    const handleUploadThumbnail = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const url = await handleFileUpload(file);
+        if (url) setThumbnailUrl(url);
+    };
+
+    const handleUploadLesson = async (moduleId: string, lessonId: string, e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        const url = await handleFileUpload(file);
+        if (url) {
+            updateLesson(moduleId, lessonId, { content: url });
         }
     };
 
@@ -463,22 +478,22 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
                                                             <div className="flex items-center gap-2">
                                                                 <span className="text-[10px] font-black text-slate-600 uppercase">OU</span>
                                                                 <button
+                                                                    disabled={isUploading}
                                                                     onClick={() => {
                                                                         const input = document.createElement('input');
                                                                         input.type = 'file';
-                                                                        input.onchange = (e) => {
-                                                                            const file = (e.target as HTMLInputElement).files?.[0];
-                                                                            if (file) {
-                                                                                const url = URL.createObjectURL(file);
-                                                                                updateLesson(module.id, lesson.id, { content: url });
-                                                                            }
-                                                                        };
+                                                                        input.accept = lesson.type === 'pdf' ? '.pdf' : lesson.type === 'image' ? 'image/*' : '*/*';
+                                                                        input.onchange = (e) => handleUploadLesson(module.id, lesson.id, e as any);
                                                                         input.click();
                                                                     }}
-                                                                    className="px-4 py-2 rounded-xl bg-white/5 border border-white/5 text-[10px] font-black uppercase text-slate-400 hover:bg-white/10 hover:text-white transition-all flex items-center gap-2"
+                                                                    className={`px-4 py-2 rounded-xl bg-white/5 border border-white/5 text-[10px] font-black uppercase text-slate-400 hover:bg-white/10 hover:text-white transition-all flex items-center gap-2 ${isUploading ? 'opacity-50 cursor-not-allowed' : ''}`}
                                                                 >
-                                                                    <Plus className="w-3 h-3" />
-                                                                    Uploader
+                                                                    {isUploading ? (
+                                                                        <Save className="w-3 h-3 animate-spin" />
+                                                                    ) : (
+                                                                        <Plus className="w-3 h-3" />
+                                                                    )}
+                                                                    {isUploading ? 'Envoi...' : 'Uploader'}
                                                                 </button>
                                                             </div>
                                                         </div>

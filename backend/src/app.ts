@@ -17,7 +17,18 @@ const app: Application = express();
 
 // Middlewares
 app.use(helmet({
-    crossOriginResourcePolicy: { policy: "cross-origin" }
+    contentSecurityPolicy: {
+        directives: {
+            ...helmet.contentSecurityPolicy.getDefaultDirectives(),
+            "frame-ancestors": ["'self'", "http://localhost:5173"],
+            "img-src": ["'self'", "data:", "http://localhost:3000", "*"],
+            "media-src": ["'self'", "http://localhost:3000", "*"],
+            "frame-src": ["'self'", "http://localhost:3000", "https://www.youtube.com", "https://*.youtube.com", "*"]
+        },
+    },
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+    crossOriginEmbedderPolicy: false,
+    frameguard: false, // Allow framing to fix "Refused to connect" in PDF viewer
 }));
 app.use(cors({
     origin: process.env.CORS_ORIGIN || 'http://localhost:5173',
