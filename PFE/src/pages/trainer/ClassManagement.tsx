@@ -63,17 +63,21 @@ const ClassManagement: React.FC = () => {
 
                 <motion.button
                     whileHover={{
-                        boxShadow: "0 0 20px rgba(20, 184, 166, 0.2)"
+                        backgroundColor: "#ffb700", // logo-yellow
+                        boxShadow: "0 0 40px rgba(255, 183, 0, 0.4)",
                     }}
                     whileTap={{ scale: 0.98 }}
                     onClick={() => setIsModalOpen(true)}
-                    className="group relative px-10 py-5 bg-riot-teal text-riot-obsidian rounded-2xl font-black flex items-center gap-4 transition-all overflow-hidden shadow-lg shadow-black/20"
+                    className="group relative px-10 py-5 bg-logo-yellow text-black rounded-2xl font-black flex items-center justify-center gap-4 transition-all overflow-hidden shadow-lg shadow-black/20 border border-white/10"
                 >
-                    {/* Sophisticated Shimmer */}
-                    <div className="absolute inset-0 translate-x-[-100%] hover:translate-x-[100%] transition-transform duration-[1500ms] bg-gradient-to-r from-transparent via-white/20 to-transparent skew-x-[-20deg] pointer-events-none" />
+                    {/* Subtle Internal Glow */}
+                    <div className="absolute inset-0 bg-gradient-to-tr from-white/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none" />
 
-                    <Plus className="relative z-10 w-5 h-5 group-hover:rotate-90 transition-transform duration-500" />
-                    <span className="relative z-10 uppercase tracking-[0.2em] text-xs">Nouvelle Classe</span>
+                    {/* Sophisticated Shimmer */}
+                    <div className="absolute inset-0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-[1500ms] bg-gradient-to-r from-transparent via-white/20 to-transparent skew-x-[-20deg] pointer-events-none" />
+
+                    <Plus size={20} className="relative z-10 text-black group-hover:scale-110 transition-transform duration-500" />
+                    <span className="relative z-10 uppercase tracking-[0.2em] text-xs font-black text-black">Nouvelle Classe</span>
                 </motion.button>
             </div>
 
@@ -146,7 +150,7 @@ const ClassManagement: React.FC = () => {
                             transition={{ type: "spring", duration: 0.6 }}
                             className="relative w-full max-w-xl bg-riot-obsidian border border-white/10 rounded-[3rem] p-12 overflow-hidden shadow-2xl"
                         >
-                            <div className="absolute top-0 right-0 w-80 h-80 bg-riot-teal/10 blur-[80px] rounded-full -mr-40 -mt-40" />
+                            <div className="absolute top-0 right-0 w-80 h-80 bg-logo-yellow/10 blur-[80px] rounded-full -mr-40 -mt-40" />
 
                             <div className="relative z-10">
                                 <div className="flex items-center justify-between mb-10">
@@ -207,9 +211,9 @@ const ClassManagement: React.FC = () => {
                                     <motion.button
                                         type="submit"
                                         disabled={isSubmitting}
-                                        whileHover={{ backgroundColor: "rgba(20, 184, 166, 0.8)" }}
+                                        whileHover={{ backgroundColor: "#ffb700" }}
                                         whileTap={{ scale: 0.98 }}
-                                        className="w-full py-6 bg-riot-teal text-riot-obsidian rounded-2xl font-black uppercase tracking-[0.3em] transition-all shadow-xl shadow-riot-teal/10 disabled:opacity-50 disabled:pointer-events-none mt-6 text-sm flex items-center justify-center gap-3 relative overflow-hidden"
+                                        className="w-full py-6 bg-logo-yellow text-black rounded-2xl font-black uppercase tracking-[0.3em] transition-all shadow-xl shadow-logo-yellow/10 disabled:opacity-50 disabled:pointer-events-none mt-6 text-sm flex items-center justify-center gap-3 relative overflow-hidden"
                                     >
                                         <div className="absolute inset-0 translate-x-[-100%] hover:translate-x-[100%] transition-transform duration-[1500ms] bg-gradient-to-r from-transparent via-white/20 to-transparent skew-x-[-20deg] pointer-events-none" />
                                         {isSubmitting ? <Loader2 size={24} className="animate-spin" /> : (

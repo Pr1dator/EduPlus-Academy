@@ -6,8 +6,11 @@ import UserManagement from './Users';
 import CourseManagement from './Courses';
 import PaymentManagement from './Payments';
 import AdminBI from './BusinessIntelligence';
-import AdminNotifications from './Notifications';
 import ClassManagement from '../trainer/ClassManagement';
+import AdminCalendar from './AdminCalendar';
+import EnrollmentManagement from './Enrollments';
+import AdminProfile from './AdminProfile';
+import AdminNotifications from './Notifications';
 
 const AdminDashboard: React.FC = () => {
     const [activeItem, setActiveItem] = useState('overview');
@@ -22,28 +25,18 @@ const AdminDashboard: React.FC = () => {
                 return <CourseManagement />;
             case 'classes':
                 return <ClassManagement />;
+            case 'calendar':
+                return <AdminCalendar />;
             case 'payments':
                 return <PaymentManagement />;
             case 'bi':
                 return <AdminBI />;
+            case 'enrollments':
+                return <EnrollmentManagement />;
+            case 'profile':
+                return <AdminProfile />;
             case 'notifications':
                 return <AdminNotifications />;
-            case 'enrollments':
-                return (
-                    <div className="flex flex-col items-center justify-center h-[60vh] text-slate-500">
-                        <span className="text-4xl mb-4">📝</span>
-                        <h3 className="text-xl font-bold italic uppercase tracking-widest text-riot-teal">Gestion des Inscriptions</h3>
-                        <p className="text-sm">Le module de gestion des inscriptions est en cours de déploiement.</p>
-                    </div>
-                );
-            case 'profile':
-                return (
-                    <div className="flex flex-col items-center justify-center h-[60vh] text-slate-500">
-                        <span className="text-4xl mb-4">👤</span>
-                        <h3 className="text-xl font-bold italic uppercase tracking-widest text-riot-teal">Profil Administrateur</h3>
-                        <p className="text-sm">Gérez vos paramètres de sécurité et informations personnelles.</p>
-                    </div>
-                );
             default:
                 return (
                     <div className="flex flex-col items-center justify-center h-[60vh] text-slate-500">

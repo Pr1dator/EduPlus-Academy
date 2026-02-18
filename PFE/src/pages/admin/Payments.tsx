@@ -6,16 +6,16 @@ import {
     Download,
     Clock,
     Gift,
-    Euro,
+    Banknote,
     ChevronDown
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const payments = [
-    { id: 1, user: 'Ahmed Alami', type: 'Abonnement', amount: '29,99€', status: 'Payé', date: '2024-02-14' },
-    { id: 2, user: 'Sara Benani', type: 'Par cours', amount: '49,99€', status: 'Payé', date: '2024-02-12' },
-    { id: 3, user: 'Karim Idrissi', type: 'Abonnement', amount: '29,99€', status: 'En attente', date: '2024-02-15' },
-    { id: 4, user: 'Laila Amrani', type: 'Par cours', amount: '79,99€', status: 'Payé', date: '2024-02-10' },
+    { id: 1, user: 'Ahmed sioud', type: 'Abonnement', amount: '29,99 DT', status: 'Payé', date: '2024-02-14' },
+    { id: 2, user: 'Sara fatnassi', type: 'Par cours', amount: '49,99 DT', status: 'Payé', date: '2024-02-12' },
+    { id: 3, user: 'Karim Idrissi', type: 'Abonnement', amount: '29,99 DT', status: 'En attente', date: '2024-02-15' },
+    { id: 4, user: 'Laila somrani', type: 'Par cours', amount: '79,99 DT', status: 'Payé', date: '2024-02-10' },
 ];
 
 const Dropdown = ({ options, value, onChange, placeholder }: { options: any[], value: string, onChange: (v: string) => void, placeholder: string }) => {
@@ -103,17 +103,20 @@ const PaymentManagement = () => {
 
                     <motion.button
                         whileHover={{
-                            backgroundColor: "#4338ca",
-                            boxShadow: "0 0 20px rgba(79, 70, 229, 0.2)"
+                            backgroundColor: "#009ed9", // Darker shade of logo-blue
+                            boxShadow: "0 0 40px rgba(0, 174, 239, 0.4)",
                         }}
-                        whileTap={{ scale: 0.95 }}
-                        className="flex items-center space-x-3 bg-[#4f46e5] text-white font-black py-4 px-8 rounded-2xl transition-all relative overflow-hidden shadow-lg shadow-black/20"
+                        whileTap={{ scale: 0.98 }}
+                        className="group relative flex items-center justify-center gap-4 bg-logo-blue text-white font-black py-5 px-10 rounded-2xl transition-all duration-500 overflow-hidden border border-white/10 shadow-lg shadow-black/20"
                     >
-                        {/* Sophisticated Shimmer */}
-                        <div className="absolute inset-0 translate-x-[-100%] hover:translate-x-[100%] transition-transform duration-[1500ms] bg-gradient-to-r from-transparent via-white/20 to-transparent skew-x-[-20deg] pointer-events-none" />
+                        {/* Subtle Internal Glow */}
+                        <div className="absolute inset-0 bg-gradient-to-tr from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none" />
 
-                        <Download size={20} className="relative z-10" />
-                        <span className="uppercase tracking-[0.2em] text-[10px] font-black relative z-10">Exporter Rapport</span>
+                        {/* Sophisticated Shimmer */}
+                        <div className="absolute inset-0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-[1500ms] bg-gradient-to-r from-transparent via-white/10 to-transparent skew-x-[-20deg] pointer-events-none" />
+
+                        <Download size={20} className="relative z-10 text-white group-hover:scale-110 transition-transform duration-500" />
+                        <span className="relative z-10 uppercase tracking-[0.2em] text-xs font-black text-white">Exporter Rapport</span>
                     </motion.button>
                 </div>
             </div>
@@ -121,9 +124,9 @@ const PaymentManagement = () => {
             {/* Stats Summary - Optimized Grid */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {[
-                    { label: 'Revenus du mois', value: '12,450.00€', trend: '+18% vs mois dernier', color: 'emerald', icon: Euro },
+                    { label: 'Revenus du mois', value: '12,450.00 DT', trend: '+18% vs mois dernier', color: 'emerald', icon: Banknote },
                     { label: 'Abonnements Actifs', value: '482', trend: '+24 nouveaux', color: 'riot-teal', icon: CreditCard },
-                    { label: 'Paiements en attente', value: '1,240.00€', trend: '5 factures en retard', color: 'riot-red', icon: Clock }
+                    { label: 'Paiements en attente', value: '1,240.00 DT', trend: '5 factures en retard', color: 'riot-red', icon: Clock }
                 ].map((stat, i) => (
                     <div key={i} className="bg-white/5 border border-white/10 rounded-[2rem] p-8 group hover:bg-white/[0.08] transition-all">
                         <div className="flex justify-between items-start mb-6">
@@ -182,7 +185,7 @@ const PaymentManagement = () => {
                                     <td className="py-5 px-8">
                                         <div className="flex items-center">
                                             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-white/10 to-transparent border border-white/5 flex items-center justify-center mr-4 group-hover:scale-110 transition-transform shadow-lg">
-                                                <Euro size={16} className="text-riot-teal" />
+                                                <Banknote size={16} className="text-riot-teal" />
                                             </div>
                                             <span className="text-sm font-bold text-white group-hover:text-riot-teal transition-colors">{payment.user}</span>
                                         </div>

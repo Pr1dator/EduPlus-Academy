@@ -14,7 +14,7 @@ const kpis = [
     { label: 'Étudiants Inscrits', count: '1,284', icon: Users, color: 'text-blue-500', trend: '+12%', isUp: true },
     { label: 'Formateurs Actifs', count: '84', icon: GraduationCap, color: 'text-riot-teal', trend: '+5%', isUp: true },
     { label: 'Cours Publiés', count: '142', icon: BookOpen, color: 'text-logo-yellow', trend: '+3%', isUp: true },
-    { label: 'Ventes du Mois', count: '42,500€', icon: DollarSign, color: 'text-emerald-500', trend: '+22%', isUp: true },
+    { label: 'Chiffre d\'affaires du Mois', count: '42,500 DT', icon: DollarSign, color: 'text-emerald-500', trend: '+22%', isUp: true },
     { label: 'Taux de Succès', count: '94.2%', icon: Trophy, color: 'text-logo-yellow', trend: '+1.5%', isUp: true },
     { label: 'Classes Actives', count: '12', icon: Layers, color: 'text-riot-blue', trend: '+2', isUp: true },
 ];
@@ -24,7 +24,7 @@ const AdminOverview = () => {
         <div className="space-y-8 pb-12">
             {/* Welcome Header */}
             <div>
-                <h2 className="text-4xl font-black text-white mb-2">Tableau de Bord 🚀</h2>
+                <h2 className="text-4xl font-black text-white mb-2">Tableau de Bord </h2>
                 <p className="text-slate-400 font-medium text-lg">Bienvenue dans votre centre de décision <span className="text-riot-teal font-black">stratégique</span>.</p>
             </div>
 
