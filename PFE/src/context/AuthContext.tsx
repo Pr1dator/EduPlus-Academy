@@ -8,7 +8,15 @@ interface AuthContextType {
     isAuthenticated: boolean;
     isLoading: boolean;
     login: (email: string, password: string) => Promise<void>;
-    register: (email: string, password: string, fullName: string, role: 'STUDENT' | 'TRAINER') => Promise<void>;
+    register: (
+        email: string,
+        password: string,
+        fullName: string,
+        role: 'STUDENT' | 'TRAINER',
+        academicLevel?: string,
+        customClassName?: string,
+        selectedPacks?: { packId: number, type: 'INDIVIDUAL' | 'GROUP' }[]
+    ) => Promise<void>;
     logout: () => void;
     refreshUser: () => Promise<void>;
 }
@@ -28,6 +36,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         if (storedUser && storedToken) {
             setUser(JSON.parse(storedUser));
             setToken(storedToken);
+            // Refresh to get latest verification status from DB
+            api.get<{ status: string, data: User }>('/users/profile')
+                .then(res => {
+                    const updatedUser = res.data.data;
+                    localStorage.setItem('user', JSON.stringify(updatedUser));
+                    setUser(updatedUser);
+                })
+                .catch(err => console.error('Initial refresh failed', err));
         }
         setIsLoading(false);
     }, []);
@@ -47,9 +63,25 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         }
     };
 
-    const register = async (email: string, password: string, fullName: string, role: 'STUDENT' | 'TRAINER') => {
+    const register = async (
+        email: string,
+        password: string,
+        fullName: string,
+        role: 'STUDENT' | 'TRAINER',
+        academicLevel?: string,
+        customClassName?: string,
+        selectedPacks?: { packId: number, type: 'INDIVIDUAL' | 'GROUP' }[]
+    ) => {
         try {
-            const response = await api.post<AuthResponse>('/auth/register', { email, password, fullName, role });
+            const response = await api.post<AuthResponse>('/auth/register', {
+                email,
+                password,
+                fullName,
+                role,
+                academicLevel,
+                customClassName,
+                selectedPacks
+            });
             const { user, token } = response.data.data;
 
             localStorage.setItem('token', token);

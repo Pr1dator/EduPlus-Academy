@@ -7,6 +7,7 @@ import Features from './components/home/Features';
 import StrategicInsights from './components/home/StrategicInsights';
 import LiveClasses from './components/home/LiveClasses';
 import Courses from './components/home/Courses';
+import PacksSection from './components/home/PacksSection';
 import Testimonials from './components/home/Testimonials';
 import CTA from './components/home/CTA';
 import AuthModal from './components/auth/AuthModal';
@@ -15,17 +16,20 @@ import StudentDashboard from './pages/student/StudentDashboard';
 import TrainerDashboard from './pages/trainer/TrainerDashboard';
 import { AuthProvider } from './context/AuthContext';
 import AdminDashboard from './pages/admin/AdminDashboard';
+import SignupPage from './pages/auth/SignupPage';
+import LanguageTest from './pages/shared/LanguageTest';
 
-const LandingPage = ({ onJoinPortal }: { onJoinPortal: () => void }) => (
+const LandingPage = () => (
   <main>
-    <Hero onStartLearning={onJoinPortal} />
+    <Hero />
     <Ecosystem />
     <Features />
     <StrategicInsights />
+    <PacksSection />
     <LiveClasses />
     <Courses />
     <Testimonials />
-    <CTA onStartClicked={onJoinPortal} />
+    <CTA onStartClicked={() => window.location.href = '/signup'} />
     <Footer />
   </main>
 );
@@ -53,7 +57,7 @@ function AppContent() {
         <Route path="/" element={
           <>
             <Navbar onJoinPortal={toggleAuthModal} />
-            <LandingPage onJoinPortal={toggleAuthModal} />
+            <LandingPage />
             <AuthModal
               isOpen={isAuthModalOpen}
               onClose={() => setIsAuthModalOpen(false)}
@@ -63,8 +67,9 @@ function AppContent() {
         } />
         <Route path="/student-dashboard" element={<StudentDashboard />} />
         <Route path="/trainer-dashboard" element={<TrainerDashboard />} />
-
         <Route path="/admin" element={<AdminDashboard />} />
+        <Route path="/signup" element={<SignupPage />} />
+        <Route path="/language-test" element={<LanguageTest />} />
       </Routes>
     </div>
   );

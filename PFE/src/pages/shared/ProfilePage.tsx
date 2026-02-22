@@ -14,6 +14,8 @@ import {
     Eye,
     EyeOff,
     Briefcase,
+    BookOpen,
+    Layers,
     User as UserIcon
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -87,7 +89,7 @@ const ProfilePage: React.FC = () => {
         } catch (err: any) {
             setError('Échec de l\'importation de l\'image.');
         } finally {
-            setUploading(false);
+            setUploading(false); 0
             setTimeout(() => setSuccess(null), 3000);
         }
     };
@@ -265,13 +267,44 @@ const ProfilePage: React.FC = () => {
                             </div>
                             {isStudent && (
                                 <div className="space-y-3">
-                                    <label className="text-[10px] font-black uppercase text-slate-500 tracking-[0.2em] ml-2">Classe Actuelle</label>
-                                    <div className="w-full bg-white/[0.02] border border-white/5 rounded-2xl px-6 py-4 text-slate-400 font-bold opacity-70">
-                                        {user?.class?.name || "Pas encore rattaché"}
+                                    <label className="text-[10px] font-black uppercase text-slate-500 tracking-[0.2em] ml-2">Niveau Académique</label>
+                                    <div className="w-full bg-white/[0.02] border border-white/5 rounded-2xl px-6 py-4 text-logo-blue font-bold opacity-70">
+                                        {user?.academicLevel?.replace(/_/g, ' ') || "Non spécifié"}
                                     </div>
                                 </div>
                             )}
                         </div>
+
+                        {isStudent && user?.subscriptions && user.subscriptions.length > 0 && (
+                            <div className="space-y-6 pt-10 border-t border-white/5">
+                                <h3 className="text-xl font-black text-white flex items-center gap-3">
+                                    <Layers size={18} className="text-logo-blue" />
+                                    Mes Packs & Abonnements
+                                </h3>
+                                <div className="grid grid-cols-1 gap-4">
+                                    {user.subscriptions.map((sub: any) => (
+                                        <div key={sub.id} className="p-6 rounded-3xl bg-white/5 border border-white/10 flex items-center justify-between">
+                                            <div className="flex items-center gap-4">
+                                                <div className="w-12 h-12 rounded-xl bg-logo-blue/10 flex items-center justify-center text-logo-blue">
+                                                    <BookOpen size={20} />
+                                                </div>
+                                                <div>
+                                                    <div className="text-white font-bold">{sub.pack?.name || 'Pack Académique'}</div>
+                                                    <div className="text-[10px] font-black uppercase text-slate-500 tracking-widest">Type: {sub.type}</div>
+                                                </div>
+                                            </div>
+                                            <div className="text-right">
+                                                <div className={`px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border ${sub.status === 'ACTIVE' ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-500' : 'bg-logo-yellow/10 border-logo-yellow/20 text-logo-yellow'
+                                                    }`}>
+                                                    {sub.status === 'ACTIVE' ? 'Actif' : 'En attente'}
+                                                </div>
+                                                <div className="text-xs font-bold text-white mt-2">{sub.price} DT</div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
 
                         <div className="space-y-3">
                             <label className="text-[10px] font-black uppercase text-slate-500 tracking-[0.2em] ml-2">Biographie / Présentation</label>
