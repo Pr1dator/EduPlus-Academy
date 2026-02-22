@@ -2,7 +2,7 @@ import { motion } from 'framer-motion';
 import ShinyText from '../bits/ShinyText';
 import Aurora from '../bits/Aurora';
 
-const Hero = ({ onStartLearning }: { onStartLearning: () => void }) => {
+const Hero = () => {
     return (
         <section className="relative min-h-screen flex items-center justify-center overflow-hidden bg-riot-obsidian pt-24 pb-20">
             {/* Background decoration */}
@@ -56,7 +56,7 @@ const Hero = ({ onStartLearning }: { onStartLearning: () => void }) => {
                         <motion.button
                             whileHover={{ scale: 1.05 }}
                             whileTap={{ scale: 0.98 }}
-                            onClick={onStartLearning}
+                            onClick={() => window.location.href = '/signup'}
                             className="w-full sm:w-auto px-12 py-5 bg-logo-yellow text-black rounded-2xl font-black text-xl shadow-[0_20px_50px_rgba(255,180,0,0.3)] hover:bg-white transition-all duration-200"
                         >
                             Commencer l'Apprentissage

@@ -5,29 +5,74 @@ import jwt from 'jsonwebtoken';
 
 export const register = async (req: Request, res: Response) => {
     try {
-        const { email, password, fullName, role } = req.body;
+        const { email, password, fullName, role, academicLevel, customClassName, selectedPacks } = req.body;
 
-        // Check user  exists
+        // Check user exists
         const existingUser = await prisma.user.findUnique({
             where: { email },
         });
 
         if (existingUser) {
-            return res.status(400).json({ status: 'error', message: 'User already exists' });
+            return res.status(400).json({ status: 'error', message: 'L\'utilisateur existe déjà' });
         }
 
-        // Hash password for security layer
+        // Handle Dynamic Class Creation
+        let classId = null;
+        if (customClassName) {
+            const existingClass = await prisma.class.findUnique({
+                where: { name: customClassName }
+            });
+
+            if (existingClass) {
+                classId = existingClass.id;
+            } else {
+                // Create new class dynamically
+                const newClass = await prisma.class.create({
+                    data: {
+                        name: customClassName,
+                        level: academicLevel || 'BAC',
+                        specialty: 'GENERAL'
+                    }
+                });
+                classId = newClass.id;
+            }
+        }
+
+        // Hash password
         const hashedPassword = await bcrypt.hash(password, 10);
 
-        // Create user
+        // Process Subscriptions
+        const subscriptionData = (selectedPacks || []).map((selection: any) => {
+            const basePrice = 150;
+            const price = selection.type === 'INDIVIDUAL' ? basePrice * 4 : basePrice;
+            return {
+                packId: parseInt(selection.packId),
+                type: (selection.type || 'GROUP') as any, // Cast to any to satisfy Prisma enum
+                price,
+                status: 'PENDING'
+            };
+        });
+
+        // Create user with subscriptions and class
         const newUser = await prisma.user.create({
             data: {
                 email,
                 password: hashedPassword,
                 fullName,
-                role: role || 'STUDENT', // Default to STUDENT 
-                classId: req.body.classId ? parseInt(req.body.classId) : null,
+                role: (role || 'STUDENT') as any,
+                academicLevel: (academicLevel || undefined) as any,
+                classId: classId,
+                subscriptions: role === 'STUDENT' && subscriptionData.length > 0 ? {
+                    create: subscriptionData
+                } : undefined
             },
+            include: {
+                subscriptions: {
+                    include: {
+                        pack: true
+                    }
+                }
+            }
         });
 
         // Generate JWT
@@ -46,6 +91,8 @@ export const register = async (req: Request, res: Response) => {
                     email: newUser.email,
                     fullName: newUser.fullName,
                     role: newUser.role,
+                    isVerified: newUser.isVerified,
+                    isPaymentVerified: newUser.isPaymentVerified,
                 },
                 token,
             },
@@ -93,6 +140,8 @@ export const login = async (req: Request, res: Response) => {
                     fullName: user.fullName,
                     role: user.role,
                     classId: user.classId,
+                    isVerified: user.isVerified,
+                    isPaymentVerified: user.isPaymentVerified,
                 },
                 token,
             },

@@ -41,9 +41,9 @@ const Navbar = ({ onJoinPortal }: { onJoinPortal: () => void }) => {
 
                 <div className="hidden md:flex items-center space-x-8">
                     {[
+                        { label: 'Packs', href: '#packs' },
                         { label: 'Cours', href: '#courses' },
                         { label: 'Solutions', href: '#solutions' },
-                        { label: 'Analytique', href: '#analytics' },
                         { label: 'Mentors', href: '#mentors' }
                     ].map((item) => (
                         <a
@@ -55,13 +55,19 @@ const Navbar = ({ onJoinPortal }: { onJoinPortal: () => void }) => {
                         </a>
                     ))}
                     <div className="h-6 w-[1px] bg-white/10 mx-2" />
+                    <button
+                        onClick={() => window.location.href = '/signup'}
+                        className="text-sm font-black uppercase tracking-widest text-slate-400 hover:text-white transition-colors"
+                    >
+                        S'inscrire
+                    </button>
                     <motion.button
                         whileHover={{ scale: 1.05 }}
                         whileTap={{ scale: 0.95 }}
                         onClick={onJoinPortal}
                         className="px-6 py-2.5 bg-logo-yellow text-black font-black text-sm rounded-xl hover:bg-white transition-all shadow-lg"
                     >
-                        Rejoindre
+                        Connexion
                     </motion.button>
                 </div>
 

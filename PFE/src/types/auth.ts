@@ -7,11 +7,22 @@ export interface User {
     phone?: string;
     avatar?: string | null;
     bio?: string;
+    isVerified: boolean;
+    isPaymentVerified: boolean;
+    academicLevel?: string;
     class?: {
         id: number;
         name: string;
         level: string;
     };
+    subscriptions?: Array<{
+        id: number;
+        pack: {
+            name: string;
+        };
+        type: 'INDIVIDUAL' | 'GROUP';
+        status: string;
+    }>;
 }
 
 

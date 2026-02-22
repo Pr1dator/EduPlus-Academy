@@ -19,6 +19,7 @@ enum AcademicLevel {
   DEUXIEME_ANNEE
   TROISIEME_ANNEE
   BAC
+  AUTRE
 }
 
 enum Specialty {
@@ -46,6 +47,9 @@ model User {
   avatar        String?       // URL to profile picture
   phone         String?
   bio           String?       // For trainers/admins
+  isVerified           Boolean @default(false)
+  isPaymentVerified    Boolean @default(false)
+  academicLevel        AcademicLevel?
 
   // Relationships
   classId   Int?
@@ -53,10 +57,57 @@ model User {
   
   taughtClasses Class[] @relation("TrainerClasses")
   
+  subscriptions UserSubscription[]
+  testResults   LanguageTestResult[]
+  
   messages      Message[]
   conversations ConversationParticipant[]
   courses       Course[]
   enrollments   Enrollment[]
+}
+
+model Pack {
+  id          Int       @id @default(autoincrement())
+  name        String    @unique // e.g. "Mathématiques 1"
+  description String?
+  category    String    @default("GENERAL") // e.g. "Scientifique", "Informatique"
+  hours       Int       @default(40)
+  subjects    Subject[]
+  subscriptions UserSubscription[]
+}
+
+model Subject {
+  id        Int      @id @default(autoincrement())
+  name      String   // e.g. "Math", "React"
+  packId    Int
+  pack      Pack     @relation(fields: [packId], references: [id])
+}
+
+enum SubscriptionType {
+  INDIVIDUAL
+  GROUP
+}
+
+model UserSubscription {
+  id          Int              @id @default(autoincrement())
+  userId      Int
+  user        User             @relation(fields: [userId], references: [id])
+  packId      Int
+  pack        Pack             @relation(fields: [packId], references: [id])
+  type        SubscriptionType @default(GROUP)
+  price       Float
+  status      String           @default("PENDING") // PENDING, PAID, ACTIVE
+  createdAt   DateTime         @default(now())
+}
+
+model LanguageTestResult {
+  id            Int      @id @default(autoincrement())
+  userId        Int
+  user          User     @relation(fields: [userId], references: [id])
+  language      String   // "ENGLISH" or "FRENCH"
+  score         Int?
+  assignedLevel String?  // "A1", "A2", "B1", "B2", "C1", "C2"
+  verifiedAt    DateTime?
 }
 
 model Class {

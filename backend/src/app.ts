@@ -9,6 +9,7 @@ import classRoutes from './routes/class.routes';
 import chatRoutes from './routes/chat.routes';
 import courseRoutes from './routes/course.routes';
 import uploadRoutes from './routes/upload.routes';
+import packRoutes from './routes/pack.routes';
 
 
 
@@ -48,6 +49,7 @@ app.use('/api/classes', classRoutes);
 app.use('/api/chat', chatRoutes);
 app.use('/api/courses', courseRoutes);
 app.use('/api/upload', uploadRoutes);
+app.use('/api/packs', packRoutes);
 
 
 app.get('/api/health', (req: Request, res: Response) => {

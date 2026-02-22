@@ -7,28 +7,11 @@ import ProgressionPage from './ProgressionPage';
 import QuizPage from './QuizPage';
 import ProfilePage from '../shared/ProfilePage';
 import { useAuth } from '../../context/AuthContext';
-import api from '../../lib/api';
-
+import VerificationGate from '../../components/dashboard/VerificationGate';
 
 const StudentDashboard: React.FC = () => {
     const { user } = useAuth();
     const [activeItem, setActiveItem] = useState('dashboard');
-    const [className, setClassName] = useState<string | null>(null);
-
-    React.useEffect(() => {
-        const fetchClass = async () => {
-            if (user?.classId) {
-                try {
-                    const response = await api.get(`/classes/${user.classId}`);
-                    setClassName(response.data.data.name);
-                } catch (error) {
-                    console.error("Failed to fetch class name", error);
-                }
-            }
-        };
-        fetchClass();
-    }, [user]);
-
 
     const renderContent = () => {
         switch (activeItem) {
@@ -43,8 +26,8 @@ const StudentDashboard: React.FC = () => {
                         >
                             <div className="relative z-10">
                                 <h2 className="text-4xl font-black mb-2">Bonjour, {user?.fullName.split(' ')[0]} ! 👋</h2>
-                                <p className="text-slate-400 font-medium">
-                                    {className ? `Classe: ${className}` : "Rattachement à une classe en cours..."}
+                                <p className="text-slate-400 font-medium font-outfit uppercase tracking-widest text-xs">
+                                    Niveau: <span className="text-logo-blue">{user?.academicLevel?.replace(/_/g, ' ')}</span>
                                 </p>
                             </div>
                             {/* Ambient decoration */}
@@ -130,17 +113,19 @@ const StudentDashboard: React.FC = () => {
             onItemClick={setActiveItem}
             onLogout={() => window.location.href = '/'}
         >
-            <AnimatePresence mode="wait">
-                <motion.div
-                    key={activeItem}
-                    initial={{ opacity: 0, x: 20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -20 }}
-                    transition={{ duration: 0.3 }}
-                >
-                    {renderContent()}
-                </motion.div>
-            </AnimatePresence>
+            <VerificationGate>
+                <AnimatePresence mode="wait">
+                    <motion.div
+                        key={activeItem}
+                        initial={{ opacity: 0, x: 20 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: -20 }}
+                        transition={{ duration: 0.3 }}
+                    >
+                        {renderContent()}
+                    </motion.div>
+                </AnimatePresence>
+            </VerificationGate>
         </DashboardLayout>
     );
 };
