@@ -1,4 +1,5 @@
 import { MapPin, Facebook, Linkedin, Instagram } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 const Footer = () => {
     return (
@@ -14,7 +15,7 @@ const Footer = () => {
                     {/* Left Column*/}
                     <div className="lg:col-span-5 flex flex-col items-start text-left">
                         {/* Logo */}
-                        <div className="flex items-center gap-2 mb-6 opacity-90 transition-all duration-500">
+                        <Link to="/" className="flex items-center gap-2 mb-6 opacity-90 hover:opacity-100 transition-all duration-500">
                             <div className="w-9 h-9 bg-white rounded-lg flex items-center justify-center font-black text-lg text-riot-obsidian shadow-lg">E</div>
                             <div className="flex flex-col leading-none">
                                 <span className="text-xl font-black tracking-tighter text-white">
@@ -24,7 +25,7 @@ const Footer = () => {
                                     Academy
                                 </span>
                             </div>
-                        </div>
+                        </Link>
 
                         {/* Description */}
                         <p className="mb-6 font-medium text-slate-400 tracking-tight max-w-xl leading-relaxed">

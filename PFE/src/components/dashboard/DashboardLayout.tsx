@@ -1,7 +1,8 @@
 import React, { useState, type ReactNode } from 'react';
 import Sidebar from './Sidebar';
-import { Menu, User, Layers, LogOut, ChevronDown } from 'lucide-react';
+import { Menu, User, Layers, LogOut, ChevronDown, Sun, Moon } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 import { motion, AnimatePresence } from 'framer-motion';
 
 interface DashboardLayoutProps {
@@ -14,6 +15,7 @@ interface DashboardLayoutProps {
 
 const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activeItem, onItemClick, onLogout }) => {
     const { user } = useAuth();
+    const { theme, toggleTheme } = useTheme();
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
     const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
@@ -74,6 +76,18 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activ
                                 className="bg-transparent border-none focus:outline-none text-xs text-white placeholder:text-slate-600 w-full"
                             />
                         </div>
+
+                        {/* Theme Toggle */}
+                        <button
+                            onClick={toggleTheme}
+                            className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center hover:bg-white/10 transition-colors group"
+                        >
+                            {theme === 'dark' ? (
+                                <Sun className="w-5 h-5 text-logo-yellow group-hover:rotate-45 transition-transform" />
+                            ) : (
+                                <Moon className="w-5 h-5 text-logo-blue group-hover:-rotate-12 transition-transform" />
+                            )}
+                        </button>
 
                         {/* Notifications */}
                         <button

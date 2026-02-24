@@ -15,6 +15,7 @@ import {
     TrendingUp,
     FileText
 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 interface SidebarItem {
     label: string;
@@ -70,7 +71,7 @@ const Sidebar: React.FC<SidebarProps> = ({ role, activeItem, onItemClick, onLogo
         <>
             <aside className="w-72 bg-riot-obsidian border-r border-white/5 h-screen flex flex-col p-6 sticky top-0 overflow-hidden relative no-print">
                 {/* Logo area */}
-                <div className="flex items-center justify-between mb-12 px-2">
+                <Link to="/" className="flex items-center justify-between mb-12 px-2 hover:opacity-80 transition-opacity">
                     <div className="flex items-center gap-3">
                         <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center font-black text-riot-obsidian shadow-lg">
                             E
@@ -87,12 +88,16 @@ const Sidebar: React.FC<SidebarProps> = ({ role, activeItem, onItemClick, onLogo
 
                     {/* Close button for mobile */}
                     <button
-                        onClick={onClose}
+                        onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            onClose?.();
+                        }}
                         className="lg:hidden p-2 rounded-xl bg-white/10 border border-white/10 hover:bg-white/10 transition-colors text-slate-400"
                     >
                         <X className="w-5 h-5" />
                     </button>
-                </div>
+                </Link>
 
                 <nav className="flex-1 space-y-2 overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent hover:scrollbar-thumb-white/20 transition-all">
                     {items.map((item: SidebarItem) => (
@@ -120,7 +125,13 @@ const Sidebar: React.FC<SidebarProps> = ({ role, activeItem, onItemClick, onLogo
 
                 {/* Bottom actions */}
                 <div className="mt-auto space-y-2 pt-6 border-t border-white/5">
-                    <button className="w-full flex items-center gap-4 p-4 rounded-2xl text-slate-400 hover:bg-white/5 hover:text-white transition-all text-sm font-bold">
+                    <button
+                        onClick={() => onItemClick('settings')}
+                        className={`w-full flex items-center gap-4 p-4 rounded-2xl transition-all text-sm font-bold ${activeItem === 'settings'
+                            ? (role === 'student' ? 'bg-logo-blue/10 text-logo-blue' : role === 'trainer' ? 'bg-logo-yellow/10 text-logo-yellow' : 'bg-riot-teal/10 text-riot-teal')
+                            : 'text-slate-400 hover:bg-white/5 hover:text-white'
+                            }`}
+                    >
                         <Settings className="w-5 h-5" />
                         Paramètres
                     </button>

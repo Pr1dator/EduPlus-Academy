@@ -22,13 +22,20 @@
 }
 
 :root {
+  --bg-main: #ffffff;
+  --bg-card: rgba(0, 0, 0, 0.02);
+  --border-main: rgba(0, 0, 0, 0.05);
+  --text-main: #0f172a;
+  --text-muted: #64748b;
+  --sidebar-bg: #f8fafc;
+
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   line-height: 1.6;
   font-weight: 400;
 
-  color-scheme: dark;
-  color: #f8fafc;
-  background-color: var(--color-riot-obsidian);
+  color-scheme: light;
+  color: var(--text-main);
+  background-color: var(--bg-main);
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -36,10 +43,22 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+.dark {
+  --bg-main: var(--color-riot-obsidian);
+  --bg-card: rgba(255, 255, 255, 0.02);
+  --border-main: rgba(255, 255, 255, 0.1);
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --sidebar-bg: var(--color-riot-obsidian);
+  color-scheme: dark;
+}
+
 body {
   margin: 0;
   overflow-x: hidden;
-  background-color: var(--color-riot-obsidian);
+  background-color: var(--bg-main);
+  color: var(--text-main);
+  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 * {

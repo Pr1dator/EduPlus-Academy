@@ -15,6 +15,7 @@ import { useState, useEffect } from 'react';
 import StudentDashboard from './pages/student/StudentDashboard';
 import TrainerDashboard from './pages/trainer/TrainerDashboard';
 import { AuthProvider } from './context/AuthContext';
+import { ThemeProvider } from './context/ThemeContext';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import SignupPage from './pages/auth/SignupPage';
 import LanguageTest from './pages/shared/LanguageTest';
@@ -97,11 +98,13 @@ function AppContent() {
 
 function App() {
   return (
-    <AuthProvider>
-      <Router>
-        <AppContent />
-      </Router>
-    </AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <Router>
+          <AppContent />
+        </Router>
+      </AuthProvider>
+    </ThemeProvider>
   );
 }
 

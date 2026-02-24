@@ -36,6 +36,7 @@ const AdminDashboard: React.FC = () => {
             case 'enrollments':
                 return <EnrollmentManagement />;
             case 'profile':
+            case 'settings':
                 return <AdminProfile />;
             case 'notifications':
                 return <AdminNotifications />;

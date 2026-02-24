@@ -156,6 +156,7 @@ const TrainerDashboard: React.FC = () => {
             case 'messages':
                 return <MessagesPage />;
             case 'profile':
+            case 'settings':
                 return <ProfilePage />;
 
             default:

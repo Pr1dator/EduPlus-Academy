@@ -108,6 +108,7 @@ const StudentDashboard: React.FC = () => {
             case 'level_test':
                 return <LanguageTest />;
             case 'profile':
+            case 'settings':
                 return <ProfilePage onNavigate={setActiveItem} />;
             default:
                 return (

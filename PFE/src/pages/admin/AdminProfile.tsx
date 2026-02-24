@@ -11,11 +11,15 @@ import {
     Save,
     Loader2,
     CheckCircle2,
-    AlertCircle
+    AlertCircle,
+    Sun,
+    Moon
 } from 'lucide-react';
+import { useTheme } from '../../context/ThemeContext';
 
 const AdminProfile: React.FC = () => {
     const { user, refreshUser } = useAuth();
+    const { theme, toggleTheme } = useTheme();
     const [fullName, setFullName] = useState(user?.fullName || '');
     const [email, setEmail] = useState(user?.email || '');
     const [phone, setPhone] = useState(user?.phone || '');
@@ -93,7 +97,7 @@ const AdminProfile: React.FC = () => {
                         </div>
                     </div>
 
-                    <div className="text-center md:text-left">
+                    <div className="text-center md:text-left flex-1">
                         <div className="flex items-center justify-center md:justify-start gap-3 mb-2">
                             <h2 className="text-4xl font-black text-white tracking-tighter">Profil Administrateur</h2>
                             <ShieldCheck className="text-logo-yellow w-8 h-8" />
@@ -101,6 +105,32 @@ const AdminProfile: React.FC = () => {
                         <p className="text-slate-400 font-bold uppercase tracking-[0.3em] text-xs">
                             Centre de Contrôle & Sécurité
                         </p>
+                    </div>
+
+                    {/* Desktop Theme Switcher */}
+                    <div className="hidden lg:block min-w-[240px] bg-white/5 border border-white/10 rounded-3xl p-6 transition-all hover:bg-white/10">
+                        <div className="flex items-center gap-3 mb-4">
+                            {theme === 'dark' ? <Moon size={16} className="text-logo-yellow" /> : <Sun size={16} className="text-logo-yellow" />}
+                            <span className="text-[10px] font-black uppercase tracking-widest text-white">Affichage</span>
+                        </div>
+                        <div className="flex p-1 bg-black/20 rounded-xl border border-white/5">
+                            <button
+                                type="button"
+                                onClick={() => theme !== 'light' && toggleTheme()}
+                                className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all ${theme === 'light' ? 'bg-logo-yellow text-black shadow-lg' : 'text-slate-500 hover:text-white'}`}
+                            >
+                                <Sun size={12} />
+                                Clair
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => theme !== 'dark' && toggleTheme()}
+                                className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all ${theme === 'dark' ? 'bg-white/10 text-white shadow-lg' : 'text-slate-500 hover:text-white'}`}
+                            >
+                                <Moon size={12} />
+                                Sombre
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -214,6 +244,7 @@ const AdminProfile: React.FC = () => {
                             Les modifications apportées ici affecteront vos identifiants de connexion et vos informations publiques sur la plateforme.
                         </p>
                     </div>
+
                 </div>
             </form>
         </div>

@@ -16,9 +16,12 @@ import {
     Briefcase,
     BookOpen,
     Layers,
-    User as UserIcon
+    User as UserIcon,
+    Moon,
+    Sun
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 import api from '../../lib/api';
 import { getImageUrl } from '../../lib/utils';
 
@@ -28,6 +31,7 @@ interface ProfilePageProps {
 
 const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
     const { user, refreshUser } = useAuth();
+    const { theme, toggleTheme } = useTheme();
     const role = user?.role || 'STUDENT';
     const isStudent = role === 'STUDENT';
 
@@ -202,6 +206,30 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
                                     <span className="text-sm">{phone}</span>
                                 </div>
                             )}
+                        </div>
+                    </div>
+
+                    {/* Theme Switcher in Hero */}
+                    <div className="hidden lg:block min-w-[200px] bg-white/5 border border-white/10 rounded-3xl p-6">
+                        <div className="flex items-center gap-3 mb-4">
+                            {theme === 'dark' ? <Moon size={16} className={`text-${themeColor}`} /> : <Sun size={16} className={`text-${themeColor}`} />}
+                            <span className="text-[10px] font-black uppercase tracking-widest text-white">Affichage</span>
+                        </div>
+                        <div className="flex p-1 bg-black/20 rounded-xl border border-white/5">
+                            <button
+                                onClick={() => theme !== 'light' && toggleTheme()}
+                                className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all ${theme === 'light' ? 'bg-white text-black shadow-lg' : 'text-slate-500 hover:text-white'}`}
+                            >
+                                <Sun size={12} />
+                                Clair
+                            </button>
+                            <button
+                                onClick={() => theme !== 'dark' && toggleTheme()}
+                                className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all ${theme === 'dark' ? 'bg-white/10 text-white shadow-lg' : 'text-slate-500 hover:text-white'}`}
+                            >
+                                <Moon size={12} />
+                                Sombre
+                            </button>
                         </div>
                     </div>
 
@@ -420,6 +448,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
                             <span className="text-[9px] font-black uppercase tracking-tighter">Compte Vérifié EduPlus</span>
                         </div>
                     </div>
+
                 </div>
             </div>
         </div>

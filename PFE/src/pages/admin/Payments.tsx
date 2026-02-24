@@ -79,6 +79,33 @@ const PaymentManagement = () => {
         { value: "course", label: "Par cours" },
     ];
 
+    const handleExportReport = () => {
+        // Prepare CSV Content
+        const headers = ['ID', 'Utilisateur', 'Type', 'Montant', 'Statut', 'Date'];
+        const csvRows = [
+            headers.join(','), // Header row
+            ...payments.map(p => [
+                p.id,
+                `"${p.user}"`, // Handle names with potential commas
+                p.type,
+                `"${p.amount}"`,
+                p.status,
+                p.date
+            ].join(','))
+        ].join('\n');
+
+        // Create Blob and trigger download
+        const blob = new Blob([csvRows], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.setAttribute('href', url);
+        link.setAttribute('download', `Rapport_Paiements_${new Date().toISOString().split('T')[0]}.csv`);
+        link.style.visibility = 'hidden';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    };
+
     return (
         <div className="space-y-8 pb-12">
             {/* Header Actions */}
@@ -107,6 +134,7 @@ const PaymentManagement = () => {
                             boxShadow: "0 0 40px rgba(0, 174, 239, 0.4)",
                         }}
                         whileTap={{ scale: 0.98 }}
+                        onClick={handleExportReport}
                         className="group relative flex items-center justify-center gap-4 bg-logo-blue text-white font-black py-5 px-10 rounded-2xl transition-all duration-500 overflow-hidden border border-white/10 shadow-lg shadow-black/20"
                     >
                         {/* Subtle Internal Glow */}
