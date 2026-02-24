@@ -3,8 +3,10 @@ import {
     Plus,
     Trash2,
     FileText,
-    ChevronDown,
-    ChevronUp
+    Edit3,
+    X,
+    Upload,
+    Save
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { testService } from '../../services/testService';
@@ -24,6 +26,10 @@ const TestManagement: React.FC = () => {
     const [isCreating, setIsCreating] = useState(false);
     const [newTestTitle, setNewTestTitle] = useState('');
     const [newTestLang, setNewTestLang] = useState('FRENCH');
+
+    const [editingQuestionId, setEditingQuestionId] = useState<number | null>(null);
+    const [editBuffer, setEditBuffer] = useState<any>(null);
+    const [importLoading, setImportLoading] = useState(false);
 
     useEffect(() => {
         fetchTests();
@@ -57,6 +63,7 @@ const TestManagement: React.FC = () => {
         try {
             const res = await testService.getTestById(test.id);
             setSelectedTest(res.data);
+            setEditingQuestionId(null);
         } catch (error) {
             console.error(error);
         }
@@ -77,14 +84,35 @@ const TestManagement: React.FC = () => {
     const handleAddQuestion = async () => {
         if (!selectedTest) return;
         const newQuestion = {
-            questionText: 'Nouvelle Question',
+            questionText: 'Nouvelle Question ?',
             options: ['Option 1', 'Option 2', 'Option 3', 'Option 4'],
             correctOption: 0,
             order: (selectedTest.questions?.length || 0) + 1
         };
         try {
-            await testService.addQuestion(selectedTest.id, newQuestion);
-            handleSelectTest(selectedTest);
+            const res = await testService.addQuestion(selectedTest.id, newQuestion);
+            const updatedTest = { ...selectedTest, questions: [...(selectedTest.questions || []), res.data] };
+            setSelectedTest(updatedTest);
+            startEditing(res.data);
+        } catch (error) {
+            console.error(error);
+        }
+    };
+
+    const startEditing = (question: any) => {
+        setEditingQuestionId(question.id);
+        setEditBuffer({ ...question });
+    };
+
+    const handleUpdateQuestion = async () => {
+        if (!editBuffer) return;
+        try {
+            await testService.updateQuestion(editBuffer.id, editBuffer);
+            const updatedQuestions = selectedTest.questions.map((q: any) =>
+                q.id === editBuffer.id ? editBuffer : q
+            );
+            setSelectedTest({ ...selectedTest, questions: updatedQuestions });
+            setEditingQuestionId(null);
         } catch (error) {
             console.error(error);
         }
@@ -93,9 +121,27 @@ const TestManagement: React.FC = () => {
     const handleDeleteQuestion = async (id: number) => {
         try {
             await testService.deleteQuestion(id);
-            handleSelectTest(selectedTest);
+            const updatedQuestions = selectedTest.questions.filter((q: any) => q.id !== id);
+            setSelectedTest({ ...selectedTest, questions: updatedQuestions });
+            if (editingQuestionId === id) setEditingQuestionId(null);
         } catch (error) {
             console.error(error);
+        }
+    };
+
+    const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file || !selectedTest) return;
+
+        try {
+            setImportLoading(true);
+            await testService.importQuestions(selectedTest.id, file);
+            alert("Fichier importé avec succès ! L'analyse IA sera bientôt disponible.");
+        } catch (error) {
+            alert("Échec de l'importuration.");
+        } finally {
+            setImportLoading(false);
+            e.target.value = '';
         }
     };
 
@@ -130,8 +176,8 @@ const TestManagement: React.FC = () => {
                                 whileHover={{ scale: 1.02 }}
                                 onClick={() => handleSelectTest(test)}
                                 className={`p-6 rounded-2xl border cursor-pointer transition-all ${selectedTest?.id === test.id
-                                        ? 'bg-riot-teal/10 border-riot-teal'
-                                        : 'bg-white/5 border-white/10 hover:border-white/20'
+                                    ? 'bg-riot-teal/10 border-riot-teal'
+                                    : 'bg-white/5 border-white/10 hover:border-white/20'
                                     }`}
                             >
                                 <div className="flex justify-between items-start mb-4">
@@ -144,8 +190,8 @@ const TestManagement: React.FC = () => {
                                             handleTogglePublish(test.id, test.isPublished);
                                         }}
                                         className={`px-3 py-1 rounded-full text-[9px] font-black uppercase flex items-center gap-1 border ${test.isPublished
-                                                ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
-                                                : 'bg-riot-red/10 text-riot-red border-riot-red/20'
+                                            ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
+                                            : 'bg-riot-red/10 text-riot-red border-riot-red/20'
                                             }`}
                                     >
                                         <div className={`w-1.5 h-1.5 rounded-full ${test.isPublished ? 'bg-emerald-500' : 'bg-riot-red'}`} />
@@ -165,54 +211,114 @@ const TestManagement: React.FC = () => {
                 <div className="lg:col-span-2 space-y-6">
                     {selectedTest ? (
                         <div className="bg-white/5 border border-white/10 rounded-[2.5rem] p-8">
-                            <div className="flex justify-between items-center mb-12">
+                            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-12">
                                 <div>
-                                    <h3 className="text-2xl font-black text-white tracking-tighter mb-1">{selectedTest.title}</h3>
-                                    <p className="text-xs font-bold text-slate-500 uppercase tracking-widest italic font-serif">
-                                        Configuration des questions de placement
+                                    <h3 className="text-2xl font-black text-white tracking-tighter mb-1 uppercase italic">{selectedTest.title}</h3>
+                                    <p className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">
+                                        {selectedTest.language === 'FRENCH' ? 'Français' : 'Anglais'} • Placement Evaluation
                                     </p>
                                 </div>
-                                <div className="flex gap-2">
+                                <div className="flex flex-wrap gap-3">
+                                    <label className="flex items-center gap-2 bg-riot-teal/10 border border-riot-teal/20 text-riot-teal font-black py-2.5 px-6 rounded-xl hover:bg-riot-teal/20 transition-all text-[10px] cursor-pointer uppercase tracking-tighter">
+                                        <Upload size={14} />
+                                        {importLoading ? 'Importation...' : 'Importer (PDF/DOC)'}
+                                        <input type="file" className="hidden" onChange={handleFileUpload} accept=".pdf,.doc,.docx" disabled={importLoading} />
+                                    </label>
                                     <button
                                         onClick={handleAddQuestion}
-                                        className="flex items-center gap-2 bg-white/5 border border-white/10 text-white font-bold py-2.5 px-6 rounded-xl hover:bg-white/10 transition-all text-xs"
+                                        className="flex items-center gap-2 bg-white/5 border border-white/10 text-white font-black py-2.5 px-6 rounded-xl hover:bg-white/10 transition-all text-[10px] uppercase tracking-tighter"
                                     >
-                                        <Plus size={16} /> AJOUTER QUESTION
+                                        <Plus size={14} /> Question
                                     </button>
                                 </div>
                             </div>
 
-                            <div className="space-y-4">
+                            <div className="space-y-6">
                                 {selectedTest.questions?.map((q: any, idx: number) => (
-                                    <div key={q.id || idx} className="bg-white/[0.03] border border-white/5 rounded-2xl p-6 group">
-                                        <div className="flex justify-between items-start mb-4">
-                                            <span className="text-[10px] font-black text-riot-teal uppercase tracking-widest">Question #{idx + 1}</span>
-                                            <button
-                                                onClick={() => handleDeleteQuestion(q.id)}
-                                                className="p-2 text-slate-600 hover:text-riot-red opacity-0 group-hover:opacity-100 transition-all"
-                                            >
-                                                <Trash2 size={16} />
-                                            </button>
+                                    <motion.div
+                                        key={q.id || idx}
+                                        layout
+                                        className={`rounded-2xl border transition-all ${editingQuestionId === q.id
+                                            ? 'bg-white/10 border-riot-teal/40 p-8 shadow-2xl'
+                                            : 'bg-white/[0.03] border-white/5 p-6 group hover:border-white/15'
+                                            }`}
+                                    >
+                                        <div className="flex justify-between items-center mb-6">
+                                            <span className="text-[10px] font-black text-riot-teal uppercase tracking-[0.3em]"># {idx + 1}</span>
+                                            <div className="flex items-center gap-2">
+                                                {editingQuestionId === q.id ? (
+                                                    <>
+                                                        <button onClick={() => setEditingQuestionId(null)} className="p-2 text-slate-500 hover:text-white transition-colors"><X size={16} /></button>
+                                                        <button onClick={handleUpdateQuestion} className="p-2 bg-riot-teal text-riot-obsidian rounded-lg hover:scale-105 transition-all"><Save size={16} /></button>
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <button onClick={() => startEditing(q)} className="p-2 text-slate-500 hover:text-riot-teal transition-colors opacity-0 group-hover:opacity-100"><Edit3 size={16} /></button>
+                                                        <button onClick={() => handleDeleteQuestion(q.id)} className="p-2 text-slate-500 hover:text-riot-red transition-colors opacity-0 group-hover:opacity-100"><Trash2 size={16} /></button>
+                                                    </>
+                                                )}
+                                            </div>
                                         </div>
-                                        <p className="text-white font-bold mb-4">{q.questionText}</p>
-                                        <div className="grid grid-cols-2 gap-3">
-                                            {q.options.map((opt: string, optIdx: number) => (
-                                                <div
-                                                    key={optIdx}
-                                                    className={`p-3 rounded-xl border text-xs font-bold transition-all ${optIdx === q.correctOption
-                                                            ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-500'
-                                                            : 'bg-white/5 border-white/5 text-slate-400'
-                                                        }`}
-                                                >
-                                                    {opt}
+
+                                        {editingQuestionId === q.id ? (
+                                            <div className="space-y-6">
+                                                <div>
+                                                    <label className="text-[9px] font-black text-slate-500 uppercase tracking-widest block mb-2">Question Text</label>
+                                                    <textarea
+                                                        value={editBuffer.questionText}
+                                                        onChange={(e) => setEditBuffer({ ...editBuffer, questionText: e.target.value })}
+                                                        className="w-full bg-riot-obsidian border border-white/10 rounded-xl px-4 py-3 text-white focus:border-riot-teal transition-all text-sm font-bold min-h-[80px]"
+                                                    />
                                                 </div>
-                                            ))}
-                                        </div>
-                                    </div>
+                                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                                    {editBuffer.options.map((opt: string, optIdx: number) => (
+                                                        <div key={optIdx} className="space-y-2">
+                                                            <div className="flex items-center justify-between">
+                                                                <label className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Option {optIdx + 1}</label>
+                                                                <button
+                                                                    onClick={() => setEditBuffer({ ...editBuffer, correctOption: optIdx })}
+                                                                    className={`text-[8px] font-black px-2 py-0.5 rounded-full border transition-all ${editBuffer.correctOption === optIdx ? 'bg-emerald-500/20 border-emerald-500 text-emerald-500' : 'bg-white/5 border-white/10 text-slate-600'}`}
+                                                                >
+                                                                    CORRECTE
+                                                                </button>
+                                                            </div>
+                                                            <input
+                                                                type="text"
+                                                                value={opt}
+                                                                onChange={(e) => {
+                                                                    const newOpts = [...editBuffer.options];
+                                                                    newOpts[optIdx] = e.target.value;
+                                                                    setEditBuffer({ ...editBuffer, options: newOpts });
+                                                                }}
+                                                                className="w-full bg-riot-obsidian border border-white/5 rounded-xl px-4 py-3 text-white focus:border-riot-teal transition-all text-xs"
+                                                            />
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        ) : (
+                                            <div>
+                                                <p className="text-white font-black mb-6 text-lg italic tracking-tight">{q.questionText}</p>
+                                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                                    {q.options.map((opt: string, optIdx: number) => (
+                                                        <div
+                                                            key={optIdx}
+                                                            className={`p-4 rounded-xl border text-[11px] font-black uppercase tracking-wider transition-all ${optIdx === q.correctOption
+                                                                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-500'
+                                                                : 'bg-white/5 border-white/5 text-slate-500'
+                                                                }`}
+                                                        >
+                                                            <span className="opacity-30 mr-2">{String.fromCharCode(65 + optIdx)}.</span> {opt}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+                                    </motion.div>
                                 ))}
                                 {(!selectedTest.questions || selectedTest.questions.length === 0) && (
-                                    <div className="text-center py-12 border-2 border-dashed border-white/5 rounded-[2rem] text-slate-600 font-bold italic">
-                                        Aucune question configurée pour ce test.
+                                    <div className="text-center py-20 border-2 border-dashed border-white/5 rounded-[3rem] text-slate-600 font-black italic uppercase tracking-widest opacity-50">
+                                        Libérez votre créativité... ajoutez une question !
                                     </div>
                                 )}
                             </div>

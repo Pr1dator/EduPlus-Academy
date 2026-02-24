@@ -3,16 +3,15 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
     ArrowRight,
     Loader2,
-    CheckCircle2,
-    Clock,
-    AlertCircle
+    CheckCircle2
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { testService } from '../../services/testService';
 
 const LanguageTest: React.FC = () => {
     const { refreshUser } = useAuth();
-    const [status, setStatus] = useState<'LOADING' | 'WAITING' | 'TEST' | 'RESULT'>('LOADING');
+    const [status, setStatus] = useState<'LOADING' | 'SELECT' | 'TEST' | 'RESULT'>('LOADING');
+    const [availability, setAvailability] = useState<{ FRENCH: boolean, ENGLISH: boolean }>({ FRENCH: false, ENGLISH: false });
     const [test, setTest] = useState<any>(null);
     const [currentQuestionIdx, setCurrentQuestionIdx] = useState(0);
     const [answers, setAnswers] = useState<Record<number, number>>({});
@@ -20,22 +19,35 @@ const LanguageTest: React.FC = () => {
     const [result, setResult] = useState<any>(null);
 
     useEffect(() => {
-        fetchActiveTest();
+        fetchAvailability();
     }, []);
 
-    const fetchActiveTest = async () => {
+    const fetchAvailability = async () => {
         try {
             setStatus('LOADING');
-            const res = await testService.getActiveTest('FRENCH');
+            const res = await testService.getAvailability();
+            setAvailability(res.data);
+            setStatus('SELECT');
+        } catch (error) {
+            console.error('Failed to fetch availability:', error);
+            setStatus('SELECT');
+        }
+    };
+
+    const startTest = async (lang: 'FRENCH' | 'ENGLISH') => {
+        try {
+            setStatus('LOADING');
+            const res = await testService.getActiveTest(lang);
             if (res.data) {
                 setTest(res.data);
                 setStatus('TEST');
             } else {
-                setStatus('WAITING');
+                alert(`Aucun test disponible pour ${lang === 'FRENCH' ? 'le Français' : "l'Anglais"}.`);
+                setStatus('SELECT');
             }
         } catch (error) {
-            console.error('Failed to fetch test:', error);
-            setStatus('WAITING');
+            console.error('Failed to start test:', error);
+            setStatus('SELECT');
         }
     };
 
@@ -81,41 +93,71 @@ const LanguageTest: React.FC = () => {
         );
     }
 
-    if (status === 'WAITING') {
+    if (status === 'SELECT') {
         return (
             <div className="min-h-screen bg-riot-obsidian flex flex-col items-center justify-center p-6 text-center">
                 <motion.div
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    className="max-w-md space-y-8"
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="max-w-4xl w-full space-y-12"
                 >
-                    <div className="w-24 h-24 rounded-[2.5rem] bg-logo-yellow/10 flex items-center justify-center mx-auto mb-6">
-                        <Clock className="w-12 h-12 text-logo-yellow" />
-                    </div>
                     <div className="space-y-4">
-                        <h1 className="text-4xl font-black text-white uppercase tracking-tighter">Test non disponible</h1>
-                        <p className="text-slate-400 font-medium leading-relaxed">
-                            L'administration n'a pas encore publié de test pour votre niveau.
-                            Veuillez patienter, cette page s'ouvrira dès que le test sera activé.
+                        <h1 className="text-5xl md:text-7xl font-black text-white uppercase tracking-tighter italic">Choisissez une Langue</h1>
+                        <p className="text-slate-400 font-medium max-w-lg mx-auto leading-relaxed">
+                            Évaluez vos compétences pour déterminer votre groupe d'apprentissage.
                         </p>
                     </div>
-                    <div className="p-6 rounded-3xl bg-white/5 border border-white/10 flex items-center gap-4 text-left">
-                        <AlertCircle className="text-logo-blue flex-shrink-0" />
-                        <p className="text-xs text-slate-500 font-bold uppercase tracking-widest">
-                            Vous recevrez une notification dès que le test sera prêt.
-                        </p>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        {[
+                            { id: 'FRENCH', label: 'Français', sub: 'Évaluation Initial', icon: 'FR' },
+                            { id: 'ENGLISH', label: 'Anglais', sub: 'Placement Test', icon: 'EN' }
+                        ].map((lang) => (
+                            <motion.button
+                                key={lang.id}
+                                whileHover={{ scale: 1.02, y: -5 }}
+                                whileTap={{ scale: 0.98 }}
+                                onClick={() => availability[lang.id as keyof typeof availability] && startTest(lang.id as any)}
+                                className={`relative p-10 rounded-[3rem] border-2 text-left transition-all overflow-hidden ${availability[lang.id as keyof typeof availability]
+                                    ? 'bg-white/5 border-white/10 hover:border-logo-blue/50 group'
+                                    : 'bg-white/[0.02] border-white/5 opacity-60 cursor-not-allowed'
+                                    }`}
+                            >
+                                <div className="flex justify-between items-start mb-12">
+                                    <div className={`w-16 h-16 rounded-2xl flex items-center justify-center text-2xl font-black ${availability[lang.id as keyof typeof availability] ? 'bg-logo-blue/20 text-logo-blue' : 'bg-white/5 text-slate-700'
+                                        }`}>
+                                        {lang.icon}
+                                    </div>
+                                    <span className={`px-4 py-1.5 rounded-full text-[9px] font-black uppercase tracking-widest ${availability[lang.id as keyof typeof availability]
+                                        ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20'
+                                        : 'bg-riot-red/10 text-riot-red border border-riot-red/20'
+                                        }`}>
+                                        {availability[lang.id as keyof typeof availability] ? '• Disponible' : '• Indisponible'}
+                                    </span>
+                                </div>
+                                <div className="space-y-2 relative z-10">
+                                    <h3 className="text-3xl font-black text-white italic group-hover:text-logo-blue transition-colors">{lang.label}</h3>
+                                    <p className="text-slate-500 text-xs font-black uppercase tracking-widest">{lang.sub}</p>
+                                </div>
+
+                                {availability[lang.id as keyof typeof availability] && (
+                                    <ArrowRight className="absolute bottom-10 right-10 w-8 h-8 text-logo-blue opacity-0 -translate-x-4 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
+                                )}
+                            </motion.button>
+                        ))}
                     </div>
+
                     <button
                         onClick={() => window.location.href = '/student-dashboard'}
-                        className="text-logo-blue font-black uppercase text-sm hover:underline"
+                        className="text-slate-500 font-black uppercase text-xs tracking-[0.3em] hover:text-white transition-colors"
                     >
-                        Retour au tableau de bord
+                        Retour au Dashboard
                     </button>
                     <button
-                        onClick={fetchActiveTest}
-                        className="block mx-auto mt-4 text-slate-600 text-[10px] font-black uppercase tracking-[0.3em] hover:text-white transition-colors"
+                        onClick={fetchAvailability}
+                        className="block mx-auto text-[9px] font-black text-slate-700 uppercase tracking-widest hover:text-slate-400 transition-colors"
                     >
-                        Rafraîchir
+                        Rafraîchir les disponibilités
                     </button>
                 </motion.div>
             </div>
@@ -169,8 +211,8 @@ const LanguageTest: React.FC = () => {
                                         key={idx}
                                         onClick={() => handleAnswerSelect(idx)}
                                         className={`p-6 rounded-3xl border-2 text-left transition-all duration-300 group ${answers[currentQuestion.id] === idx
-                                                ? 'bg-logo-blue/20 border-logo-blue text-white shadow-xl shadow-logo-blue/20'
-                                                : 'bg-white/5 border-white/5 text-slate-400 hover:border-white/20 hover:text-white'
+                                            ? 'bg-logo-blue/20 border-logo-blue text-white shadow-xl shadow-logo-blue/20'
+                                            : 'bg-white/5 border-white/5 text-slate-400 hover:border-white/20 hover:text-white'
                                             }`}
                                     >
                                         <div className="flex items-center gap-4">

@@ -62,3 +62,56 @@ export const updateSubscriptionStatus = async (req: Request, res: Response) => {
         res.status(500).json({ status: 'error', message: 'Failed to update subscription' });
     }
 };
+
+export const addSubscription = async (req: any, res: Response) => {
+    try {
+        const userId = req.user?.userId;
+        const { packId, type } = req.body;
+
+        if (!userId) {
+            return res.status(401).json({ status: 'error', message: 'Unauthorized' });
+        }
+
+        // Check if subscription already exists
+        const existingSub = await prisma.userSubscription.findFirst({
+            where: {
+                userId,
+                packId: parseInt(packId),
+                status: { in: ['ACTIVE', 'PENDING', 'PAID'] }
+            }
+        });
+
+        if (existingSub) {
+            return res.status(400).json({
+                status: 'error',
+                message: 'Vous êtes déjà abonné à ce pack ou avez une demande en cours.'
+            });
+        }
+
+        // Price calculation logic (similar to registration)
+        const basePrice = 150;
+        const price = type === 'INDIVIDUAL' ? basePrice * 4 : basePrice;
+
+        const subscription = await prisma.userSubscription.create({
+            data: {
+                userId,
+                packId: parseInt(packId),
+                type: type || 'GROUP',
+                price,
+                status: 'PENDING'
+            },
+            include: {
+                pack: true
+            }
+        });
+
+        res.status(201).json({
+            status: 'success',
+            message: 'Demande d\'abonnement créée avec succès',
+            data: subscription
+        });
+    } catch (error) {
+        console.error('Add subscription error:', error);
+        res.status(500).json({ status: 'error', message: 'Failed to add subscription' });
+    }
+};

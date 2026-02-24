@@ -10,6 +10,10 @@ import {
     ChevronLeft,
     ChevronRight
 } from 'lucide-react';
+import { useState } from 'react';
+import { useAuth } from '../../context/AuthContext';
+import { useNavigate } from 'react-router-dom';
+import SubscriptionModal from '../dashboard/SubscriptionModal';
 
 const categories = [
     {
@@ -39,54 +43,76 @@ const categories = [
 ];
 
 const PackCard = ({ pack, color, accent }: { pack: any, color: string, accent: string }) => {
+    const { user } = useAuth();
+    const navigate = useNavigate();
+    const [isSubModalOpen, setIsSubModalOpen] = useState(false);
+
+    const handleAction = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        if (user) {
+            setIsSubModalOpen(true);
+        } else {
+            navigate('/signup');
+        }
+    };
+
     return (
-        <div
-            className="flex-none w-[300px] md:w-[380px] rounded-[3rem] p-8 md:p-10 relative overflow-hidden bg-white/[0.01] border border-white/5 backdrop-blur-xl group hover:border-indigo-500/20 select-none shadow-2xl transition-all duration-500"
-        >
-            <div className="flex flex-col items-center text-center space-y-6 mb-10">
-                <div
-                    className="w-20 h-20 md:w-24 md:h-24 rounded-[2.2rem] flex items-center justify-center text-white mb-2 shadow-xl relative"
-                    style={{ backgroundColor: color }}
-                >
-                    <div className="absolute inset-0 bg-white/10 blur-xl rounded-full scale-125" />
-                    {pack.name.includes('Math') ? <Brain className="w-10 h-10 relative z-10" /> :
-                        pack.name.includes('Physique') ? <Zap className="w-10 h-10 relative z-10" /> :
-                            <Rocket className="w-10 h-10 relative z-10" />}
-                </div>
-                <div className="space-y-2">
-                    <span className="text-[9px] font-black uppercase tracking-[0.5em] text-indigo-400 mb-1 block">Elite Curriculum</span>
-                    <h2 className="text-2xl md:text-3xl font-black text-white tracking-tight group-hover:text-amber-400 transition-colors line-clamp-1 italic">{pack.name}</h2>
-                </div>
-            </div>
-
-            <div className="flex justify-center mb-8">
-                <div className="bg-indigo-500/10 text-indigo-200 px-6 py-2 rounded-2xl text-[10px] font-black uppercase tracking-widest border border-white/5">
-                    {pack.hours} Heures d'apprentissage
-                </div>
-            </div>
-
-            <p className="text-sm text-slate-400 font-medium text-center leading-relaxed mb-12 min-h-[60px] px-2 opacity-80">
-                {pack.description}
-            </p>
-
-            <div className="flex items-center justify-between gap-6 pt-8 border-t border-white/5">
-                <div className="flex flex-col">
-                    <span className="text-slate-600 line-through text-[10px] font-bold tracking-[0.2em]">{pack.originalPrice} DT</span>
-                    <div className="flex items-baseline gap-1">
-                        <span className="text-4xl font-black text-white">{pack.currentPrice}</span>
-                        <span className="text-slate-500 font-bold text-[11px] uppercase">DT</span>
+        <>
+            <div
+                className="flex-none w-[300px] md:w-[380px] rounded-[3rem] p-8 md:p-10 relative overflow-hidden bg-white/[0.01] border border-white/5 backdrop-blur-xl group hover:border-indigo-500/20 select-none shadow-2xl transition-all duration-500"
+            >
+                <div className="flex flex-col items-center text-center space-y-6 mb-10">
+                    <div
+                        className="w-20 h-20 md:w-24 md:h-24 rounded-[2.2rem] flex items-center justify-center text-white mb-2 shadow-xl relative"
+                        style={{ backgroundColor: color }}
+                    >
+                        <div className="absolute inset-0 bg-white/10 blur-xl rounded-full scale-125" />
+                        {pack.name.includes('Math') ? <Brain className="w-10 h-10 relative z-10" /> :
+                            pack.name.includes('Physique') ? <Zap className="w-10 h-10 relative z-10" /> :
+                                <Rocket className="w-10 h-10 relative z-10" />}
+                    </div>
+                    <div className="space-y-2">
+                        <span className="text-[9px] font-black uppercase tracking-[0.5em] text-indigo-400 mb-1 block">Elite Curriculum</span>
+                        <h2 className="text-2xl md:text-3xl font-black text-white tracking-tight group-hover:text-amber-400 transition-colors line-clamp-1 italic">{pack.name}</h2>
                     </div>
                 </div>
-                <button
-                    onClick={(e) => { e.stopPropagation(); window.location.href = '/signup'; }}
-                    className="flex-grow max-w-[140px] py-4 rounded-2xl text-slate-900 font-black text-[11px] uppercase tracking-widest transition-all hover:scale-105 active:scale-95 shadow-xl shadow-amber-500/20"
-                    style={{ backgroundColor: accent }}
-                >
-                    S'inscrire
-                </button>
+
+                <div className="flex justify-center mb-8">
+                    <div className="bg-indigo-500/10 text-indigo-200 px-6 py-2 rounded-2xl text-[10px] font-black uppercase tracking-widest border border-white/5">
+                        {pack.hours} Heures d'apprentissage
+                    </div>
+                </div>
+
+                <p className="text-sm text-slate-400 font-medium text-center leading-relaxed mb-12 min-h-[60px] px-2 opacity-80">
+                    {pack.description}
+                </p>
+
+                <div className="flex items-center justify-between gap-6 pt-8 border-t border-white/5">
+                    <div className="flex flex-col">
+                        <span className="text-slate-600 line-through text-[10px] font-bold tracking-[0.2em]">{pack.originalPrice} DT</span>
+                        <div className="flex items-baseline gap-1">
+                            <span className="text-4xl font-black text-white">{pack.currentPrice}</span>
+                            <span className="text-slate-500 font-bold text-[11px] uppercase">DT</span>
+                        </div>
+                    </div>
+                    <button
+                        onClick={handleAction}
+                        className="flex-grow max-w-[140px] py-4 rounded-2xl text-slate-900 font-black text-[11px] uppercase tracking-widest transition-all hover:scale-105 active:scale-95 shadow-xl shadow-amber-500/20"
+                        style={{ backgroundColor: accent }}
+                    >
+                        S'inscrire
+                    </button>
+                </div>
+                <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/[0.03] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
             </div>
-            <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/[0.03] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
-        </div>
+
+            <SubscriptionModal
+                isOpen={isSubModalOpen}
+                onClose={() => setIsSubModalOpen(false)}
+                pack={pack}
+                onSuccess={() => navigate('/student-dashboard')}
+            />
+        </>
     );
 };
 

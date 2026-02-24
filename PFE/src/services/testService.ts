@@ -26,10 +26,26 @@ export const testService = {
         const response = await api.delete(`/tests/questions/${id}`);
         return response.data;
     },
+    updateQuestion: async (id: number, data: any) => {
+        const response = await api.put(`/tests/questions/${id}`, data);
+        return response.data;
+    },
+    importQuestions: async (testId: number, file: File) => {
+        const formData = new FormData();
+        formData.append('file', file);
+        const response = await api.post(`/tests/import/${testId}`, formData, {
+            headers: { 'Content-Type': 'multipart/form-data' }
+        });
+        return response.data;
+    },
 
     // Student
     getActiveTest: async (language?: string) => {
         const response = await api.get('/tests/active', { params: { language } });
+        return response.data;
+    },
+    getAvailability: async () => {
+        const response = await api.get('/tests/availability');
         return response.data;
     },
     submitTest: async (data: { testId: number, answers: any }) => {

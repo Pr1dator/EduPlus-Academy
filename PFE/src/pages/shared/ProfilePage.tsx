@@ -221,9 +221,9 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
                 <div className="lg:col-span-2 space-y-10">
                     <form onSubmit={handleGeneralSubmit} className="bg-white/5 border border-white/10 rounded-[3rem] p-10 space-y-10">
-                        <div className="flex items-center justify-between">
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 sm:gap-2">
                             <h3 className="text-2xl font-black text-white flex items-center gap-4">
-                                <div className={`w-10 h-10 rounded-xl bg-${themeColor}/10 flex items-center justify-center text-${themeColor}`}>
+                                <div className={`w-10 h-10 rounded-xl bg-${themeColor}/10 flex items-center justify-center  text-${themeColor}`}>
                                     <Edit3 size={20} />
                                 </div>
                                 Informations du Compte
@@ -231,7 +231,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
                             <button
                                 type="submit"
                                 disabled={loading}
-                                className={`px-8 py-3 rounded-2xl bg-${themeColor} ${isStudent ? 'text-white' : 'text-black'} font-black uppercase tracking-widest text-[11px] hover:scale-105 active:scale-95 transition-all shadow-xl shadow-${themeColor}/20 disabled:opacity-50 flex items-center gap-2`}
+                                className={`px-8 py-3 rounded-2xl w-auto max-w-xs sm:max-w-none self-start bg-${themeColor} ${isStudent ? 'text-white' : 'text-black'} font-black uppercase tracking-widest text-[11px] hover:scale-105 active:scale-95 transition-all shadow-xl shadow-${themeColor}/20 disabled:opacity-50 flex items-center gap-2`}
                             >
                                 {loading ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
                                 {loading ? 'Enregistrement...' : 'Enregistrer'}
@@ -273,7 +273,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
                                 <div className="space-y-3">
                                     <label className="text-[10px] font-black uppercase text-slate-500 tracking-[0.2em] ml-2">Niveau Académique</label>
                                     <div className="w-full bg-white/[0.02] border border-white/5 rounded-2xl px-6 py-4 text-logo-blue font-bold opacity-70">
-                                        {user?.academicLevel?.replace(/_/g, ' ') || "Non spécifié"}
+                                        {user?.class?.name || user?.academicLevel?.replace(/_/g, ' ') || "Non spécifié"}
                                     </div>
                                 </div>
                             )}

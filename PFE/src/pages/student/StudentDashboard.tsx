@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import DashboardLayout from '../../components/dashboard/DashboardLayout';
 import { motion, AnimatePresence } from 'framer-motion';
 import CourseConsultation from './CourseConsultation';
@@ -10,10 +10,17 @@ import SubscriptionsPage from './SubscriptionsPage';
 import { useAuth } from '../../context/AuthContext';
 import VerificationGate from '../../components/dashboard/VerificationGate';
 import LanguageTest from '../shared/LanguageTest';
+import { Zap } from 'lucide-react';
 
 const StudentDashboard: React.FC = () => {
-    const { user } = useAuth();
+    const { user, refreshUser } = useAuth();
     const [activeItem, setActiveItem] = useState('dashboard');
+
+    useEffect(() => {
+        refreshUser();
+    }, []);
+
+    const activeSubscription = user?.subscriptions?.find((sub: any) => sub.status === 'ACTIVE');
 
     const renderContent = () => {
         switch (activeItem) {
@@ -24,16 +31,30 @@ const StudentDashboard: React.FC = () => {
                         <motion.div
                             initial={{ opacity: 0, y: 20 }}
                             animate={{ opacity: 1, y: 0 }}
-                            className="relative p-8 rounded-[2.5rem] bg-gradient-to-br from-logo-blue/20 to-transparent border border-white/10 overflow-hidden"
+                            className="relative p-8 rounded-[2.5rem] bg-gradient-to-br from-logo-blue/20 to-transparent border border-white/10 overflow-hidden group"
                         >
-                            <div className="relative z-10">
-                                <h2 className="text-4xl font-black mb-2">Bonjour, {user?.fullName.split(' ')[0]} ! 👋</h2>
-                                <p className="text-slate-400 font-medium font-outfit uppercase tracking-widest text-xs">
-                                    Niveau: <span className="text-logo-blue">{user?.academicLevel?.replace(/_/g, ' ')}</span>
-                                </p>
+                            <div className="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+                                <div>
+                                    <h2 className="text-4xl font-black mb-2 text-white">Bonjour, {user?.fullName.split(' ')[0]} ! 👋</h2>
+                                    <p className="text-slate-400 font-medium font-outfit uppercase tracking-widest text-xs">
+                                        Niveau: <span className="text-logo-blue">{user?.class?.name || user?.academicLevel?.replace(/_/g, ' ')}</span>
+                                    </p>
+                                </div>
+
+                                {activeSubscription && (
+                                    <div className="flex items-center gap-4 p-4 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-sm">
+                                        <div className="w-10 h-10 rounded-xl bg-logo-blue/20 flex items-center justify-center text-logo-blue">
+                                            <Zap size={20} className="fill-current" />
+                                        </div>
+                                        <div>
+                                            <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest leading-none mb-1">Pack Actif</p>
+                                            <h4 className="text-sm font-black text-white">{activeSubscription.pack?.name}</h4>
+                                        </div>
+                                    </div>
+                                )}
                             </div>
                             {/* Ambient decoration */}
-                            <div className="absolute top-0 right-0 w-64 h-64 bg-logo-blue/10 blur-[60px] rounded-full -mr-20 -mt-20" />
+                            <div className="absolute top-0 right-0 w-64 h-64 bg-logo-blue/10 blur-[60px] rounded-full -mr-20 -mt-20 group-hover:bg-logo-blue/20 transition-all duration-700" />
                         </motion.div>
 
                         {/* Grid Stats / Highlights */}

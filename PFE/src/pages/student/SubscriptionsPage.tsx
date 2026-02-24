@@ -12,10 +12,16 @@ import {
     User
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import PacksDiscoveryModal from '../../components/dashboard/PacksDiscoveryModal';
 
 const SubscriptionsPage: React.FC = () => {
-    const { user } = useAuth();
+    const { user, refreshUser } = useAuth();
     const subscriptions = user?.subscriptions || [];
+    const [isDiscoveryOpen, setIsDiscoveryOpen] = React.useState(false);
+
+    React.useEffect(() => {
+        refreshUser();
+    }, []);
 
     const containerVariants = {
         hidden: { opacity: 0 },
@@ -51,13 +57,15 @@ const SubscriptionsPage: React.FC = () => {
                             Gérez vos accès premium, consultez vos packs actifs et suivez l'état de votre admission EduPlus Academy.
                         </p>
                     </div>
-                    <button
-                        onClick={() => window.location.href = '/#packs'}
-                        className="px-8 py-4 rounded-2xl bg-logo-yellow text-black font-black uppercase tracking-widest text-[11px] hover:scale-105 active:scale-95 transition-all shadow-xl shadow-logo-yellow/20 flex items-center gap-2 h-fit"
-                    >
-                        <Zap size={16} />
-                        Voir tous les packs
-                    </button>
+                    {subscriptions.length > 0 && (
+                        <button
+                            onClick={() => setIsDiscoveryOpen(true)}
+                            className="px-8 py-4 rounded-2xl bg-logo-yellow text-black font-black uppercase tracking-widest text-[11px] hover:scale-105 active:scale-95 transition-all shadow-xl shadow-logo-yellow/20 flex items-center gap-2 h-fit"
+                        >
+                            <Zap size={16} />
+                            S'abonner à d'autres packs
+                        </button>
+                    )}
                 </div>
             </div>
 
@@ -131,11 +139,17 @@ const SubscriptionsPage: React.FC = () => {
                     <p className="text-slate-500 mb-8 max-w-sm mx-auto">
                         Vous n'avez pas encore souscrit à des packs premium. Explorez nos offres pour booster votre apprentissage.
                     </p>
-                    <button className="px-8 py-4 rounded-2xl bg-logo-yellow text-black font-black uppercase tracking-widest text-[11px] hover:scale-105 active:scale-95 transition-all shadow-xl shadow-logo-yellow/20">
+                    <button
+                        onClick={() => setIsDiscoveryOpen(true)}
+                        className="px-8 py-4 rounded-2xl bg-logo-yellow text-black font-black uppercase tracking-widest text-[11px] hover:scale-105 active:scale-95 transition-all shadow-xl shadow-logo-yellow/20"
+                    >
                         Découvrir les Packs
                     </button>
                 </div>
             )}
+
+            {/* Modal for Pack Discovery */}
+            <PacksDiscoveryModal isOpen={isDiscoveryOpen} onClose={() => setIsDiscoveryOpen(false)} />
 
             {/* Help Card */}
             <div className="p-8 rounded-[3rem] bg-gradient-to-br from-logo-blue/10 to-transparent border border-white/10 flex flex-col md:flex-row items-center gap-8 justify-between">

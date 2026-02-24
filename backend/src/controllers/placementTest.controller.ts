@@ -81,6 +81,48 @@ export const deleteQuestion = async (req: Request, res: Response) => {
     }
 };
 
+export const updateQuestion = async (req: Request, res: Response) => {
+    try {
+        const { id } = req.params;
+        const { questionText, options, correctOption, order } = req.body;
+        const question = await prisma.placementTestQuestion.update({
+            where: { id: parseInt(id as string) },
+            data: {
+                questionText,
+                options,
+                correctOption,
+                order: order !== undefined ? order : undefined
+            }
+        });
+        res.status(200).json({ status: 'success', data: question });
+    } catch (error) {
+        res.status(500).json({ status: 'error', message: 'Failed to update question' });
+    }
+};
+
+export const importQuestions = async (req: Request, res: Response) => {
+    try {
+        const { testId } = req.params;
+        const file = req.file;
+
+        if (!file) {
+            return res.status(400).json({ status: 'error', message: 'No file uploaded' });
+        }
+
+        // TODO: Future AI integration would process the file here.
+        // For now, we just acknowledge receipt.
+        console.log(`File received for test ${testId}: ${file.originalname}`);
+
+        res.status(200).json({
+            status: 'success',
+            message: 'File uploaded successfully. AI processing will be integrated soon.',
+            data: { filename: file.originalname, size: file.size }
+        });
+    } catch (error) {
+        res.status(500).json({ status: 'error', message: 'Failed to import questions' });
+    }
+};
+
 export const getActiveTest = async (req: Request, res: Response) => {
     try {
         const { language } = req.query;
@@ -97,6 +139,26 @@ export const getActiveTest = async (req: Request, res: Response) => {
         res.status(200).json({ status: 'success', data: test });
     } catch (error) {
         res.status(500).json({ status: 'error', message: 'Failed to fetch active test' });
+    }
+};
+
+export const getAvailability = async (req: Request, res: Response) => {
+    try {
+        const availability = await prisma.placementTest.findMany({
+            where: { isPublished: true },
+            select: { language: true }
+        });
+
+        const languages = availability.map(t => t.language);
+        res.status(200).json({
+            status: 'success',
+            data: {
+                FRENCH: languages.includes('FRENCH'),
+                ENGLISH: languages.includes('ENGLISH')
+            }
+        });
+    } catch (error) {
+        res.status(500).json({ status: 'error', message: 'Failed to check availability' });
     }
 };
 
@@ -124,13 +186,12 @@ export const submitTest = async (req: Request, res: Response) => {
         if (percentage >= 80) assignedLevel = 'ADVANCED';
         else if (percentage >= 50) assignedLevel = 'INTERMEDIATE';
 
-        // Update user's language level
+        // Update user's language level and set as verified
         await prisma.user.update({
             where: { id: userId },
             data: {
                 languageLevel: assignedLevel as any,
-                // Don't auto-verify yet if that's a separate step, 
-                // but usually the test is part of the verification flow.
+                isVerified: true
             }
         });
 
