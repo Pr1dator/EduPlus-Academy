@@ -345,7 +345,7 @@ const PackSelection: React.FC<PackSelectionProps> = ({ onComplete, onBack }) => 
                                     <p className="text-[13px] text-slate-500 font-black uppercase tracking-[0.2em]">
                                         DÉJÀ UN COMPTE ?
                                         <button
-                                            onClick={() => window.location.href = '/'}
+                                            onClick={() => window.location.href = '/?login=true'}
                                             className="text-indigo-400 ml-2 hover:text-indigo-300 transition-colors"
                                         >
                                             SE CONNECTER

@@ -1,208 +1,272 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-    Languages,
-    ChevronRight,
     ArrowRight,
     Loader2,
-    ShieldCheck,
-    Download,
-    UploadCloud,
-    FileText
+    CheckCircle2,
+    Clock,
+    AlertCircle
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import api from '../../lib/api';
+import { testService } from '../../services/testService';
 
 const LanguageTest: React.FC = () => {
     const { refreshUser } = useAuth();
-    const [step, setStep] = useState<'INTRO' | 'UPLOAD' | 'RESULT'>('INTRO');
-    const [loading, setLoading] = useState(false);
-    const [selectedFile, setSelectedFile] = useState<File | null>(null);
-    const fileInputRef = useRef<HTMLInputElement>(null);
+    const [status, setStatus] = useState<'LOADING' | 'WAITING' | 'TEST' | 'RESULT'>('LOADING');
+    const [test, setTest] = useState<any>(null);
+    const [currentQuestionIdx, setCurrentQuestionIdx] = useState(0);
+    const [answers, setAnswers] = useState<Record<number, number>>({});
+    const [submitting, setSubmitting] = useState(false);
+    const [result, setResult] = useState<any>(null);
 
-    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        if (e.target.files && e.target.files.length > 0) {
-            setSelectedFile(e.target.files[0]);
+    useEffect(() => {
+        fetchActiveTest();
+    }, []);
+
+    const fetchActiveTest = async () => {
+        try {
+            setStatus('LOADING');
+            const res = await testService.getActiveTest('FRENCH');
+            if (res.data) {
+                setTest(res.data);
+                setStatus('TEST');
+            } else {
+                setStatus('WAITING');
+            }
+        } catch (error) {
+            console.error('Failed to fetch test:', error);
+            setStatus('WAITING');
         }
     };
 
-    const handleUploadClick = () => {
-        fileInputRef.current?.click();
+    const handleAnswerSelect = (optionIdx: number) => {
+        const questionId = test.questions[currentQuestionIdx].id;
+        setAnswers({ ...answers, [questionId]: optionIdx });
     };
 
-    const handleSubmit = async () => {
-        if (!selectedFile) return;
-        setLoading(true);
-        // Simulate file upload and evaluation
-        setTimeout(async () => {
-            try {
-                await api.patch('/users/profile', {
-                    languageLevel: 'ADVANCED',
-                    isVerified: true
-                });
-                await refreshUser();
-                setStep('RESULT');
-            } catch (error) {
-                console.error('Test submission failed', error);
-            } finally {
-                setLoading(false);
-            }
-        }, 3000);
+    const nextQuestion = () => {
+        if (currentQuestionIdx < test.questions.length - 1) {
+            setCurrentQuestionIdx(currentQuestionIdx + 1);
+        }
     };
 
-    return (
-        <div className="min-h-screen bg-riot-obsidian flex flex-col items-center justify-center p-6 relative overflow-hidden">
-            <div className="absolute inset-x-0 top-0 h-96 bg-gradient-to-b from-logo-blue/10 to-transparent pointer-events-none" />
+    const prevQuestion = () => {
+        if (currentQuestionIdx > 0) {
+            setCurrentQuestionIdx(currentQuestionIdx - 1);
+        }
+    };
 
-            <motion.div
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                className="w-full max-w-2xl bg-white/[0.03] border border-white/10 rounded-[3rem] overflow-hidden shadow-2xl backdrop-blur-md"
-            >
-                <div className="p-10 md:p-14">
+    const handleSubmitTest = async () => {
+        try {
+            setSubmitting(true);
+            const res = await testService.submitTest({
+                testId: test.id,
+                answers: answers
+            });
+            setResult(res.data);
+            await refreshUser();
+            setStatus('RESULT');
+        } catch (error) {
+            console.error('Submission failed:', error);
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    if (status === 'LOADING') {
+        return (
+            <div className="min-h-screen bg-riot-obsidian flex items-center justify-center">
+                <Loader2 className="w-12 h-12 text-logo-blue animate-spin" />
+            </div>
+        );
+    }
+
+    if (status === 'WAITING') {
+        return (
+            <div className="min-h-screen bg-riot-obsidian flex flex-col items-center justify-center p-6 text-center">
+                <motion.div
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    className="max-w-md space-y-8"
+                >
+                    <div className="w-24 h-24 rounded-[2.5rem] bg-logo-yellow/10 flex items-center justify-center mx-auto mb-6">
+                        <Clock className="w-12 h-12 text-logo-yellow" />
+                    </div>
+                    <div className="space-y-4">
+                        <h1 className="text-4xl font-black text-white uppercase tracking-tighter">Test non disponible</h1>
+                        <p className="text-slate-400 font-medium leading-relaxed">
+                            L'administration n'a pas encore publié de test pour votre niveau.
+                            Veuillez patienter, cette page s'ouvrira dès que le test sera activé.
+                        </p>
+                    </div>
+                    <div className="p-6 rounded-3xl bg-white/5 border border-white/10 flex items-center gap-4 text-left">
+                        <AlertCircle className="text-logo-blue flex-shrink-0" />
+                        <p className="text-xs text-slate-500 font-bold uppercase tracking-widest">
+                            Vous recevrez une notification dès que le test sera prêt.
+                        </p>
+                    </div>
+                    <button
+                        onClick={() => window.location.href = '/student-dashboard'}
+                        className="text-logo-blue font-black uppercase text-sm hover:underline"
+                    >
+                        Retour au tableau de bord
+                    </button>
+                    <button
+                        onClick={fetchActiveTest}
+                        className="block mx-auto mt-4 text-slate-600 text-[10px] font-black uppercase tracking-[0.3em] hover:text-white transition-colors"
+                    >
+                        Rafraîchir
+                    </button>
+                </motion.div>
+            </div>
+        );
+    }
+
+    if (status === 'TEST') {
+        const currentQuestion = test.questions[currentQuestionIdx];
+        const isLastQuestion = currentQuestionIdx === test.questions.length - 1;
+        const progress = ((currentQuestionIdx + 1) / test.questions.length) * 100;
+
+        return (
+            <div className="min-h-screen bg-riot-obsidian flex flex-col p-6 lg:p-12 relative overflow-hidden">
+                <div className="max-w-4xl mx-auto w-full flex-1 flex flex-col">
+                    <div className="flex justify-between items-center mb-12">
+                        <div className="flex items-center gap-4">
+                            <div className="w-12 h-12 rounded-2xl bg-logo-blue/20 flex items-center justify-center text-logo-blue font-black">
+                                {test.language === 'FRENCH' ? 'FR' : 'EN'}
+                            </div>
+                            <div>
+                                <h2 className="text-xl font-black text-white uppercase tracking-tighter">{test.title}</h2>
+                                <p className="text-[10px] text-slate-500 font-black uppercase tracking-widest leading-none">
+                                    Question {currentQuestionIdx + 1} sur {test.questions.length}
+                                </p>
+                            </div>
+                        </div>
+                        <div className="w-48 h-2 bg-white/10 rounded-full overflow-hidden">
+                            <motion.div
+                                className="h-full bg-logo-blue"
+                                initial={{ width: 0 }}
+                                animate={{ width: `${progress}%` }}
+                            />
+                        </div>
+                    </div>
+
                     <AnimatePresence mode="wait">
-                        {step === 'INTRO' && (
-                            <motion.div
-                                key="intro"
-                                initial={{ opacity: 0 }}
-                                animate={{ opacity: 1 }}
-                                exit={{ opacity: 0 }}
-                                className="text-center space-y-8"
-                            >
-                                <div className="w-24 h-24 rounded-[2rem] bg-logo-blue/20 flex items-center justify-center mx-auto mb-4">
-                                    <Languages className="w-12 h-12 text-logo-blue" />
-                                </div>
-                                <div className="space-y-3">
-                                    <h1 className="text-4xl font-black text-white">Test de Niveau</h1>
-                                    <p className="text-slate-400 font-medium leading-relaxed">
-                                        Ce test nous permettra d'évaluer vos compétences linguistiques.
-                                        Le test est fourni par l'administration. Veuillez le télécharger, le remplir, puis l'importer pour que nous puissions analyser votre niveau.
-                                    </p>
-                                </div>
-                                <div className="flex items-center justify-center gap-6 text-slate-500 font-bold text-[10px] uppercase tracking-widest">
-                                    <div className="flex items-center gap-2"><FileText className="w-4 h-4" /> Analyse Documentaire</div>
-                                </div>
-                                <button
-                                    onClick={() => setStep('UPLOAD')}
-                                    className="w-full py-5 rounded-2xl bg-logo-blue text-white font-black text-xl shadow-xl shadow-logo-blue/30"
-                                >
-                                    Continuer
-                                </button>
-                            </motion.div>
-                        )}
+                        <motion.div
+                            key={currentQuestion.id}
+                            initial={{ opacity: 0, x: 20 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            exit={{ opacity: 0, x: -20 }}
+                            className="bg-white/[0.03] border border-white/10 rounded-[3rem] p-10 md:p-16 flex-1 flex flex-col justify-center"
+                        >
+                            <h3 className="text-3xl md:text-4xl font-black text-white mb-12 leading-tight">
+                                {currentQuestion.questionText}
+                            </h3>
 
-                        {step === 'UPLOAD' && (
-                            <motion.div
-                                key="upload"
-                                initial={{ opacity: 0, x: 20 }}
-                                animate={{ opacity: 1, x: 0 }}
-                                className="space-y-10"
-                            >
-                                <div className="text-center space-y-3">
-                                    <h2 className="text-2xl font-black text-white">Soumettre Votre Test</h2>
-                                    <p className="text-slate-400 font-medium text-sm">
-                                        Téléchargez le fichier du test, complétez-le, puis importez vos réponses cidessous.
-                                    </p>
-                                </div>
-
-                                <div className="grid md:grid-cols-2 gap-4">
-                                    <div className="p-6 rounded-[2rem] bg-white/5 border border-white/10 text-center space-y-4 flex flex-col items-center justify-center">
-                                        <div className="w-14 h-14 rounded-2xl bg-white/5 flex items-center justify-center text-slate-300">
-                                            <Download className="w-6 h-6" />
-                                        </div>
-                                        <div>
-                                            <h3 className="text-white font-bold text-sm">Test de l'Administration</h3>
-                                            <p className="text-xs text-slate-500 font-medium mt-1">Format PDF</p>
-                                        </div>
-                                        <button className="px-6 py-2.5 rounded-full bg-white/10 text-white font-bold text-xs hover:bg-white/20 transition-colors">
-                                            Télécharger le Sujet
-                                        </button>
-                                    </div>
-
-                                    <div
-                                        onClick={handleUploadClick}
-                                        className={`p-6 rounded-[2rem] border-2 border-dashed transition-all cursor-pointer text-center space-y-4 flex flex-col items-center justify-center
-                                            ${selectedFile
-                                                ? 'bg-logo-blue/10 border-logo-blue/50'
-                                                : 'bg-white/5 border-white/10 hover:border-white/20'}`}
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                {currentQuestion.options.map((option: string, idx: number) => (
+                                    <button
+                                        key={idx}
+                                        onClick={() => handleAnswerSelect(idx)}
+                                        className={`p-6 rounded-3xl border-2 text-left transition-all duration-300 group ${answers[currentQuestion.id] === idx
+                                                ? 'bg-logo-blue/20 border-logo-blue text-white shadow-xl shadow-logo-blue/20'
+                                                : 'bg-white/5 border-white/5 text-slate-400 hover:border-white/20 hover:text-white'
+                                            }`}
                                     >
-                                        <input
-                                            type="file"
-                                            className="hidden"
-                                            ref={fileInputRef}
-                                            onChange={handleFileChange}
-                                            accept=".pdf,.doc,.docx,.jpg,.png"
-                                        />
-                                        <div className={`w-14 h-14 rounded-2xl flex items-center justify-center ${selectedFile ? 'bg-logo-blue/20 text-logo-blue' : 'bg-white/5 text-slate-300'}`}>
-                                            {selectedFile ? <FileText className="w-6 h-6" /> : <UploadCloud className="w-6 h-6" />}
+                                        <div className="flex items-center gap-4">
+                                            <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-black transition-colors ${answers[currentQuestion.id] === idx ? 'bg-logo-blue text-white' : 'bg-white/5 text-slate-500 group-hover:bg-white/10'
+                                                }`}>
+                                                {String.fromCharCode(65 + idx)}
+                                            </div>
+                                            <span className="font-bold text-lg">{option}</span>
                                         </div>
-                                        <div>
-                                            <h3 className={`font-bold text-sm ${selectedFile ? 'text-logo-blue' : 'text-white'}`}>
-                                                {selectedFile ? 'Fichier Prêt' : 'Importer vos réponses'}
-                                            </h3>
-                                            <p className="text-xs text-slate-500 font-medium mt-1">
-                                                {selectedFile ? selectedFile.name : 'Cliquez pour sélectionner'}
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <button
-                                    onClick={handleSubmit}
-                                    disabled={!selectedFile || loading}
-                                    className="w-full py-5 rounded-2xl bg-logo-blue text-white font-black text-xl flex items-center justify-center gap-3 disabled:opacity-30 disabled:cursor-not-allowed"
-                                >
-                                    {loading ? <Loader2 className="w-6 h-6 animate-spin" /> : "Soumettre pour Évaluation"}
-                                    {!loading && <ChevronRight className="w-6 h-6" />}
-                                </button>
-                            </motion.div>
-                        )}
-
-                        {step === 'RESULT' && (
-                            <motion.div
-                                key="result"
-                                initial={{ opacity: 0, scale: 0.9 }}
-                                animate={{ opacity: 1, scale: 1 }}
-                                className="text-center space-y-8"
-                            >
-                                <div className="w-32 h-32 rounded-full border-4 border-emerald-500/30 flex items-center justify-center mx-auto mb-10 p-2">
-                                    <div className="w-full h-full rounded-full bg-emerald-500 flex flex-col items-center justify-center shadow-2xl shadow-emerald-500/50">
-                                        <span className="text-[10px] uppercase font-black text-emerald-100">STATUT</span>
-                                        <span className="text-xl font-black text-white mt-1">VALIDÉ</span>
-                                    </div>
-                                </div>
-
-                                <div className="space-y-3">
-                                    <h2 className="text-4xl font-black text-white">Test Soumis !</h2>
-                                    <p className="text-slate-400 font-medium">
-                                        Vos réponses ont été reçues. Pour l'instant, vous avez un accès initial avec le niveau <span className="text-emerald-500 font-bold uppercase tracking-widest text-sm">C2</span> (Évaluation simulée). Vous avez maintenant accès à l'intégralité de la plateforme.
-                                    </p>
-                                </div>
-
-                                <div className="p-8 rounded-[2rem] bg-white/[0.03] border border-white/10 flex items-center gap-6">
-                                    <div className="w-14 h-14 rounded-2xl bg-logo-blue/10 flex items-center justify-center text-logo-blue">
-                                        <ShieldCheck className="w-8 h-8" />
-                                    </div>
-                                    <div className="text-left">
-                                        <div className="text-white font-bold">Dossier Complet</div>
-                                        <div className="text-xs text-slate-500 font-medium">Compte vérifié avec succès</div>
-                                    </div>
-                                </div>
-
-                                <button
-                                    onClick={() => window.location.href = '/student-dashboard'}
-                                    className="w-full py-5 rounded-2xl bg-logo-blue text-white font-black text-xl flex items-center justify-center gap-3"
-                                >
-                                    Accéder au Dashboard
-                                    <ArrowRight className="w-6 h-6" />
-                                </button>
-                            </motion.div>
-                        )}
+                                    </button>
+                                ))}
+                            </div>
+                        </motion.div>
                     </AnimatePresence>
+
+                    <div className="flex justify-between items-center mt-12 mb-8">
+                        <button
+                            onClick={prevQuestion}
+                            disabled={currentQuestionIdx === 0}
+                            className="px-8 py-4 rounded-2xl bg-white/5 text-slate-400 font-black uppercase text-xs border border-white/5 hover:bg-white/10 hover:text-white transition-all disabled:opacity-0"
+                        >
+                            Précédent
+                        </button>
+
+                        <div className="flex gap-4">
+                            {isLastQuestion ? (
+                                <button
+                                    onClick={handleSubmitTest}
+                                    disabled={submitting || answers[currentQuestion.id] === undefined}
+                                    className="px-12 py-4 rounded-2xl bg-emerald-500 text-white font-black uppercase text-xs shadow-xl shadow-emerald-500/20 hover:scale-105 transition-all flex items-center gap-2 disabled:opacity-50"
+                                >
+                                    {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : "Terminer le Test"}
+                                </button>
+                            ) : (
+                                <button
+                                    onClick={nextQuestion}
+                                    disabled={answers[currentQuestion.id] === undefined}
+                                    className="px-12 py-4 rounded-2xl bg-logo-blue text-white font-black uppercase text-xs shadow-xl shadow-logo-blue/30 hover:scale-105 transition-all flex items-center gap-2 disabled:opacity-50"
+                                >
+                                    Suivant
+                                    <ArrowRight className="w-4 h-4" />
+                                </button>
+                            )}
+                        </div>
+                    </div>
                 </div>
-            </motion.div>
-        </div>
-    );
+            </div>
+        );
+    }
+
+    if (status === 'RESULT') {
+        return (
+            <div className="min-h-screen bg-riot-obsidian flex flex-col items-center justify-center p-6 text-center">
+                <motion.div
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    className="max-w-2xl w-full bg-white/[0.03] border border-white/10 rounded-[3rem] p-12 md:p-20 space-y-10 shadow-2xl backdrop-blur-md"
+                >
+                    <div className="w-32 h-32 rounded-full border-4 border-emerald-500/30 flex items-center justify-center mx-auto mb-6 p-2">
+                        <div className="w-full h-full rounded-full bg-emerald-500 flex flex-col items-center justify-center shadow-2xl shadow-emerald-500/50">
+                            <span className="text-[10px] uppercase font-black text-emerald-100">Score</span>
+                            <span className="text-3xl font-black text-white mt-1">{result?.percentage}%</span>
+                        </div>
+                    </div>
+
+                    <div className="space-y-4">
+                        <h1 className="text-4xl font-black text-white uppercase tracking-tighter">Test Terminé !</h1>
+                        <p className="text-slate-400 font-medium leading-relaxed italic font-serif">
+                            Félicitations ! Votre niveau a été évalué avec succès.
+                        </p>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                        <div className="p-8 rounded-[2rem] bg-white/[0.03] border border-white/10 text-center">
+                            <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2">Niveau Assigné</p>
+                            <h4 className="text-4xl font-black text-logo-blue uppercase">{result?.assignedLevel}</h4>
+                        </div>
+                        <div className="p-8 rounded-[2rem] bg-white/[0.03] border border-white/10 text-center flex flex-col items-center justify-center">
+                            <CheckCircle2 className="text-emerald-500 mb-2" size={32} />
+                            <p className="text-xs text-white font-bold">Compte Vérifié</p>
+                        </div>
+                    </div>
+
+                    <button
+                        onClick={() => window.location.href = '/student-dashboard'}
+                        className="w-full py-6 rounded-2xl bg-logo-blue text-white font-black text-xl shadow-xl shadow-logo-blue/30 flex items-center justify-center gap-3 group"
+                    >
+                        Accéder au Dashboard
+                        <ArrowRight className="w-6 h-6 group-hover:translate-x-1 transition-transform" />
+                    </button>
+                </motion.div>
+            </div>
+        );
+    }
+
+    return null;
 };
 
 export default LanguageTest;

@@ -22,7 +22,11 @@ import { useAuth } from '../../context/AuthContext';
 import api from '../../lib/api';
 import { getImageUrl } from '../../lib/utils';
 
-const ProfilePage: React.FC = () => {
+interface ProfilePageProps {
+    onNavigate?: (item: string) => void;
+}
+
+const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
     const { user, refreshUser } = useAuth();
     const role = user?.role || 'STUDENT';
     const isStudent = role === 'STUDENT';
@@ -274,38 +278,6 @@ const ProfilePage: React.FC = () => {
                                 </div>
                             )}
                         </div>
-
-                        {isStudent && user?.subscriptions && user.subscriptions.length > 0 && (
-                            <div className="space-y-6 pt-10 border-t border-white/5">
-                                <h3 className="text-xl font-black text-white flex items-center gap-3">
-                                    <Layers size={18} className="text-logo-blue" />
-                                    Mes Packs & Abonnements
-                                </h3>
-                                <div className="grid grid-cols-1 gap-4">
-                                    {user.subscriptions.map((sub: any) => (
-                                        <div key={sub.id} className="p-6 rounded-3xl bg-white/5 border border-white/10 flex items-center justify-between">
-                                            <div className="flex items-center gap-4">
-                                                <div className="w-12 h-12 rounded-xl bg-logo-blue/10 flex items-center justify-center text-logo-blue">
-                                                    <BookOpen size={20} />
-                                                </div>
-                                                <div>
-                                                    <div className="text-white font-bold">{sub.pack?.name || 'Pack Académique'}</div>
-                                                    <div className="text-[10px] font-black uppercase text-slate-500 tracking-widest">Type: {sub.type}</div>
-                                                </div>
-                                            </div>
-                                            <div className="text-right">
-                                                <div className={`px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border ${sub.status === 'ACTIVE' ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-500' : 'bg-logo-yellow/10 border-logo-yellow/20 text-logo-yellow'
-                                                    }`}>
-                                                    {sub.status === 'ACTIVE' ? 'Actif' : 'En attente'}
-                                                </div>
-                                                <div className="text-xs font-bold text-white mt-2">{sub.price} DT</div>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                        )}
-
                         <div className="space-y-3">
                             <label className="text-[10px] font-black uppercase text-slate-500 tracking-[0.2em] ml-2">Biographie / Présentation</label>
                             <textarea
@@ -316,6 +288,58 @@ const ProfilePage: React.FC = () => {
                                 placeholder="Dites-en plus sur vous..."
                             />
                         </div>
+
+                        {/* --- SUBSCRIPTIONS SECTION --- */}
+                        {isStudent && user?.subscriptions && user.subscriptions.length > 0 && (
+                            <div className="space-y-6 pt-10 border-t border-white/5">
+                                <div className="flex items-center justify-between">
+                                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                                        <h3 className="text-xl font-black text-white flex items-center gap-3">
+                                            <Layers size={18} className="text-logo-blue" />
+                                            Mes Packs & Abonnements
+                                        </h3>
+                                        <button
+                                            onClick={() => onNavigate?.('abonnements')}
+                                            className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-logo-blue hover:border-logo-blue/30 transition-all flex items-center gap-2 w-fit"
+                                        >
+                                            <Layers size={14} />
+                                            Voir mes packs
+                                        </button>
+                                    </div>
+                                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">
+                                        {user.subscriptions.length} Pack(s) Actif(s)
+                                    </span>
+                                </div>
+                                <div className="grid grid-cols-1 gap-4">
+                                    {user.subscriptions.map((sub: any) => (
+                                        <div key={sub.id} className="group p-6 rounded-3xl bg-white/[0.03] border border-white/10 hover:border-logo-blue/30 transition-all flex items-center justify-between">
+                                            <div className="flex items-center gap-5">
+                                                <div className="w-14 h-14 rounded-2xl bg-logo-blue/10 flex items-center justify-center text-logo-blue group-hover:scale-110 transition-transform">
+                                                    <BookOpen size={24} />
+                                                </div>
+                                                <div>
+                                                    <div className="text-white font-bold text-lg">{sub.pack?.name || 'Pack Académique'}</div>
+                                                    <div className="flex items-center gap-3 mt-1">
+                                                        <span className="text-[10px] font-black uppercase text-slate-500 tracking-widest">{sub.type}</span>
+                                                        <span className="w-1 h-1 rounded-full bg-white/10" />
+                                                        <span className="text-[10px] font-black uppercase text-logo-blue tracking-widest">{sub.price} DT</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div className="flex flex-col items-end gap-2">
+                                                <div className={`px-4 py-1 rounded-full text-[9px] font-black uppercase tracking-[0.2em] border ${sub.status === 'ACTIVE'
+                                                    ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-500'
+                                                    : 'bg-logo-yellow/10 border-logo-yellow/20 text-logo-yellow'
+                                                    }`}>
+                                                    {sub.status === 'ACTIVE' ? 'Actif' : 'En attente'}
+                                                </div>
+                                                <p className="text-[9px] font-medium text-slate-500 italic">Depuis {new Date(sub.createdAt || Date.now()).toLocaleDateString()}</p>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
 
                         {role !== 'STUDENT' && (
                             <div className="space-y-3">

@@ -23,6 +23,13 @@ export const authMiddleware = (req: AuthRequest, res: Response, next: NextFuncti
         req.user = decoded;
         next();
     } catch (error) {
-        return res.status(401).json({ status: 'error', message: 'Invalid or expired token' });
+        return res.status(401).json({ status: 'error', message: 'Token invalide' });
     }
+};
+
+export const adminMiddleware = (req: AuthRequest, res: Response, next: NextFunction) => {
+    if (req.user?.role !== 'ADMIN') {
+        return res.status(403).json({ status: 'error', message: 'Accès réservé aux administrateurs' });
+    }
+    next();
 };

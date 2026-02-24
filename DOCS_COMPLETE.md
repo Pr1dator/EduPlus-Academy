@@ -53,7 +53,7 @@ EduPlus/
 
 Le schéma Prisma définit les relations clés qui font fonctionner la plateforme :
 
-- **User**: Stocke les profils (Étudiant, Formateur, Admin) avec leurs attributs (niveau académique, classe, statut de vérification).
+- **User**: Stocke les profils (Étudiant, Formateur, Admin) avec leurs attributs (niveau académique, classe, statut de vérification, téléphone, adresse).
 - **Class / AcademicLevel**: Gère les groupes d'étudiants (BAC, 2ème année, etc.) et les classes personnalisées créées dynamiquement.
 - **Pack & Subscription**: Système de vente de contenus. Un Pack contient plusieurs sujets. Un utilisateur s'abonne à un pack (Mode Groupe ou Individuel).
 - **Course, Module, Lesson**: La structure pédagogique. Un cours est divisé en modules, eux-mêmes divisés en leçons (Vidéo, PDF, Texte).
@@ -99,9 +99,15 @@ Basé sur l'état actuel, voici les prochaines étapes recommandées pour finali
 2. **Système de Quiz Interactif** : Développer le moteur de rendu des questions dans `QuizPage.tsx` pour supporter différents types de questions (Vrai/Faux, Choix multiples).
 3. **Tableau de Bord Mobile** : Optimiser les layouts Responsive pour les dashboards complexes.
 
-### Phase C : Administration
+### Phase C : Administration & Audit
 1. **Audit Logs** : Suivre toutes les actions administratives critiques pour plus de transparence.
 2. **Générateur de Rapports** : Permettre aux formateurs d'exporter les statistiques de réussite des étudiants en PDF.
+
+### 🔮 7. Horizon Futur (Futuristic Goals)
+1. **EduAI Assistant** : Intégration d'un tuteur IA basé sur les contenus des cours pour répondre aux questions des étudiants 24/7.
+2. **Mobile App (React Native)** : Développement d'une application native pour une expérience mobile fluide et des notifications push.
+3. **Marketplace de Tutorat** : Système de mise en relation directe entre étudiants et tuteurs pour des sessions de coaching personnalisées.
+4. **Gamification Avancée** : Système de badges, classements et récompenses pour stimuler l'engagement des apprenants.
 
 ---
 *Fin du document d'audit - EduPlus Academy 2026*

@@ -5,7 +5,7 @@ import jwt from 'jsonwebtoken';
 
 export const register = async (req: Request, res: Response) => {
     try {
-        const { email, password, fullName, role, academicLevel, customClassName, selectedPacks } = req.body;
+        const { email, password, fullName, role, academicLevel, customClassName, selectedPacks, phone, address } = req.body;
 
         // Check user exists
         const existingUser = await prisma.user.findUnique({
@@ -59,13 +59,15 @@ export const register = async (req: Request, res: Response) => {
                 email,
                 password: hashedPassword,
                 fullName,
+                phone,
+                address: address || null,
                 role: (role || 'STUDENT') as any,
                 academicLevel: (academicLevel || undefined) as any,
                 classId: classId,
                 subscriptions: role === 'STUDENT' && subscriptionData.length > 0 ? {
                     create: subscriptionData
                 } : undefined
-            },
+            } as any, // Cast to any to bypass potential type issues with Prisma generated types
             include: {
                 subscriptions: {
                     include: {

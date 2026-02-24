@@ -11,6 +11,8 @@ import AdminCalendar from './AdminCalendar';
 import EnrollmentManagement from './Enrollments';
 import AdminProfile from './AdminProfile';
 import AdminNotifications from './Notifications';
+import TestManagement from './TestManagement';
+import { useAuth } from '../../context/AuthContext';
 
 const AdminDashboard: React.FC = () => {
     const [activeItem, setActiveItem] = useState('overview');
@@ -37,6 +39,8 @@ const AdminDashboard: React.FC = () => {
                 return <AdminProfile />;
             case 'notifications':
                 return <AdminNotifications />;
+            case 'level_test':
+                return <TestManagement />;
             default:
                 return (
                     <div className="flex flex-col items-center justify-center h-[60vh] text-slate-500">
@@ -48,12 +52,17 @@ const AdminDashboard: React.FC = () => {
         }
     };
 
+    const { logout } = useAuth();
+
     return (
         <DashboardLayout
             role="admin"
             activeItem={activeItem}
             onItemClick={setActiveItem}
-            onLogout={() => window.location.href = '/'}
+            onLogout={() => {
+                logout();
+                window.location.href = '/';
+            }}
         >
             <AnimatePresence mode="wait">
                 <motion.div

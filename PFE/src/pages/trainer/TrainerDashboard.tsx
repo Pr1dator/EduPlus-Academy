@@ -16,6 +16,7 @@ import MessagesPage from '../shared/MessagesPage';
 import CourseCreator from './CourseCreator';
 import ProfilePage from '../shared/ProfilePage';
 import CourseConsultation from '../student/CourseConsultation';
+import { useAuth } from '../../context/AuthContext';
 
 
 const TrainerDashboard: React.FC = () => {
@@ -168,12 +169,17 @@ const TrainerDashboard: React.FC = () => {
         }
     };
 
+    const { logout } = useAuth();
+
     return (
         <DashboardLayout
             role="trainer"
             activeItem={activeItem}
             onItemClick={setActiveItem}
-            onLogout={() => window.location.href = '/'}
+            onLogout={() => {
+                logout();
+                window.location.href = '/';
+            }}
         >
             <AnimatePresence mode="wait">
                 <motion.div

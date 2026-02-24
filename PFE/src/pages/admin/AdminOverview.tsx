@@ -9,28 +9,55 @@ import {
     ArrowDownRight
 } from 'lucide-react';
 import { motion } from 'framer-motion';
-
-const kpis = [
-    { label: 'Étudiants Inscrits', count: '1,284', icon: Users, color: 'text-blue-500', trend: '+12%', isUp: true },
-    { label: 'Formateurs Actifs', count: '84', icon: GraduationCap, color: 'text-riot-teal', trend: '+5%', isUp: true },
-    { label: 'Cours Publiés', count: '142', icon: BookOpen, color: 'text-logo-yellow', trend: '+3%', isUp: true },
-    { label: 'Chiffre d\'affaires du Mois', count: '42,500 DT', icon: DollarSign, color: 'text-emerald-500', trend: '+22%', isUp: true },
-    { label: 'Taux de Succès', count: '94.2%', icon: Trophy, color: 'text-logo-yellow', trend: '+1.5%', isUp: true },
-    { label: 'Classes Actives', count: '12', icon: Layers, color: 'text-riot-blue', trend: '+2', isUp: true },
-];
+import { useState, useEffect } from 'react';
+import { adminService } from '../../services/adminService';
 
 const AdminOverview = () => {
+    const [stats, setStats] = useState<any>(null);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        const fetchStats = async () => {
+            try {
+                const response = await adminService.getStats();
+                setStats(response.data);
+            } catch (error) {
+                console.error('Failed to fetch stats:', error);
+            } finally {
+                setLoading(false);
+            }
+        };
+        fetchStats();
+    }, []);
+
+    const kpiData = [
+        { label: 'Étudiants Inscrits', count: stats?.students?.toLocaleString() || '0', icon: Users, color: 'text-blue-500', trend: stats?.trends?.students || '+0%', isUp: true },
+        { label: 'Formateurs Actifs', count: stats?.trainers?.toLocaleString() || '0', icon: GraduationCap, color: 'text-riot-teal', trend: stats?.trends?.trainers || '+0%', isUp: true },
+        { label: 'Cours Publiés', count: stats?.courses?.toLocaleString() || '0', icon: BookOpen, color: 'text-logo-yellow', trend: stats?.trends?.courses || '+0%', isUp: true },
+        { label: 'Revenu Total', count: `${stats?.revenue?.toLocaleString() || '0'} DT`, icon: DollarSign, color: 'text-emerald-500', trend: stats?.trends?.revenue || '+0%', isUp: true },
+        { label: 'Classes Actives', count: stats?.classes?.toLocaleString() || '0', icon: Layers, color: 'text-riot-blue', trend: '+1', isUp: true },
+        { label: 'Taux de Succès', count: '94.2%', icon: Trophy, color: 'text-logo-yellow', trend: '+1.5%', isUp: true },
+    ];
+
+    if (loading) {
+        return (
+            <div className="flex items-center justify-center h-[60vh]">
+                <div className="w-12 h-12 border-4 border-riot-teal border-t-transparent rounded-full animate-spin"></div>
+            </div>
+        );
+    }
+
     return (
         <div className="space-y-8 pb-12">
             {/* Welcome Header */}
             <div>
-                <h2 className="text-4xl font-black text-white mb-2">Tableau de Bord </h2>
+                <h2 className="text-4xl font-black text-white mb-2">Tableau de Bord 📊</h2>
                 <p className="text-slate-400 font-medium text-lg">Bienvenue dans votre centre de décision <span className="text-riot-teal font-black">stratégique</span>.</p>
             </div>
 
             {/* KPI Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6">
-                {kpis.map((kpi, idx) => (
+                {kpiData.map((kpi, idx) => (
                     <motion.div
                         key={kpi.label}
                         initial={{ opacity: 0, y: 20 }}

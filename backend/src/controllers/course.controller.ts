@@ -73,6 +73,16 @@ export const getCourses = async (req: Request, res: Response) => {
             });
 
             if (user && user.role === 'STUDENT') {
+                // Get active subscriptions (packs)
+                const activeSubscriptions = await prisma.userSubscription.findMany({
+                    where: {
+                        userId: user.id,
+                        status: 'ACTIVE'
+                    },
+                    select: { packId: true }
+                });
+                const packIds = activeSubscriptions.map(s => s.packId);
+
                 // progressive language access logic
                 const levels = ['BEGINNER'];
                 if (user.languageLevel === 'INTERMEDIATE') levels.push('INTERMEDIATE');
@@ -83,6 +93,10 @@ export const getCourses = async (req: Request, res: Response) => {
                     {
                         type: 'CLASS',
                         classId: user.classId || undefined
+                    },
+                    // Pack-based courses for subscribed packs
+                    {
+                        packId: { in: packIds }
                     },
                     // Language courses up to student's level
                     {

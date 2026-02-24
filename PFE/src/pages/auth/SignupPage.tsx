@@ -9,7 +9,10 @@ import {
     ChevronLeft,
     ShieldCheck,
     Loader2,
-    CheckCircle2
+    CheckCircle2,
+    Phone,
+    MapPin,
+    AlertCircle
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import PackSelection from './PackSelection';
@@ -24,13 +27,20 @@ const SignupPage: React.FC = () => {
     // Form State
     const [fullName, setFullName] = useState('');
     const [email, setEmail] = useState('');
+    const [phone, setPhone] = useState('');
+    const [address, setAddress] = useState('');
     const [password, setPassword] = useState('');
+    const [confirmPassword, setConfirmPassword] = useState('');
 
     const handleInfoSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         setError(null);
-        if (!fullName || !email || !password) {
-            setError('Veuillez remplir tous les champs.');
+        if (!fullName || !email || !password || !confirmPassword || !phone || !address) {
+            setError('Veuillez remplir tous les champs obligatoires.');
+            return;
+        }
+        if (password !== confirmPassword) {
+            setError('Les mots de passe ne correspondent pas.');
             return;
         }
         setStep('PACK');
@@ -52,7 +62,9 @@ const SignupPage: React.FC = () => {
                 'STUDENT',
                 selection.academicLevel,
                 selection.customClassName,
-                selection.selectedPacks
+                selection.selectedPacks,
+                phone,
+                address
             );
             setStep('SUCCESS');
         } catch (err: any) {
@@ -98,7 +110,7 @@ const SignupPage: React.FC = () => {
                             initial={{ opacity: 0, x: 20 }}
                             animate={{ opacity: 1, x: 0 }}
                             exit={{ opacity: 0, x: -20 }}
-                            className="max-w-md mx-auto bg-white/[0.03] border border-white/10 rounded-[3rem] p-10 md:p-14 shadow-2xl backdrop-blur-md"
+                            className="max-w-2xl mx-auto bg-white/[0.03] border border-white/10 rounded-[3rem] p-10 md:p-14 shadow-2xl backdrop-blur-md"
                         >
                             <form onSubmit={handleInfoSubmit} className="space-y-6">
                                 <div className="space-y-2">
@@ -131,18 +143,70 @@ const SignupPage: React.FC = () => {
                                     </div>
                                 </div>
 
-                                <div className="space-y-2">
-                                    <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 ml-4">Mot de passe</label>
-                                    <div className="relative">
-                                        <input
-                                            type="password"
-                                            value={password}
-                                            onChange={(e) => setPassword(e.target.value)}
-                                            placeholder="••••••••"
-                                            className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:border-logo-blue transition-colors pl-14"
-                                            required
-                                        />
-                                        <Lock className="absolute left-6 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500" />
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div className="space-y-2">
+                                        <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 ml-4">Téléphone</label>
+                                        <div className="relative">
+                                            <input
+                                                type="tel"
+                                                value={phone}
+                                                onChange={(e) => setPhone(e.target.value)}
+                                                placeholder="+216 -- --- ---"
+                                                className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:border-logo-blue transition-colors pl-14"
+                                                required
+                                            />
+                                            <Phone className="absolute left-6 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500" />
+                                        </div>
+                                    </div>
+
+                                    <div className="space-y-2">
+                                        <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 ml-4">Adresse</label>
+                                        <div className="relative">
+                                            <input
+                                                type="text"
+                                                value={address}
+                                                onChange={(e) => setAddress(e.target.value)}
+                                                placeholder="Sousse, Tunisie"
+                                                className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:border-logo-blue transition-colors pl-14"
+                                                required
+                                            />
+                                            <MapPin className="absolute left-6 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500" />
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div className="space-y-2">
+                                        <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 ml-4">Mot de passe</label>
+                                        <div className="relative">
+                                            <input
+                                                type="password"
+                                                value={password}
+                                                onChange={(e) => setPassword(e.target.value)}
+                                                placeholder="••••••••"
+                                                className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:border-logo-blue transition-colors pl-14"
+                                                required
+                                            />
+                                            <Lock className="absolute left-6 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500" />
+                                        </div>
+                                    </div>
+
+                                    <div className="space-y-2">
+                                        <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 ml-4">Confirmation</label>
+                                        <div className="relative">
+                                            <input
+                                                type="password"
+                                                value={confirmPassword}
+                                                onChange={(e) => setConfirmPassword(e.target.value)}
+                                                placeholder="••••••••"
+                                                className={`w-full bg-white/5 border ${password && confirmPassword && password !== confirmPassword ? 'border-red-500/50' : 'border-white/10'} rounded-2xl px-6 py-4 text-white focus:border-logo-blue transition-colors pl-14`}
+                                                required
+                                            />
+                                            <Lock className="absolute left-6 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500" />
+                                            {password && confirmPassword && password !== confirmPassword && (
+                                                <AlertCircle className="absolute right-6 top-1/2 -translate-y-1/2 w-4 h-4 text-red-500" />
+                                            )}
+                                        </div>
                                     </div>
                                 </div>
 
@@ -176,7 +240,7 @@ const SignupPage: React.FC = () => {
                                             DÉJÀ UN COMPTE ?
                                             <button
                                                 type="button"
-                                                onClick={() => navigate('/')}
+                                                onClick={() => navigate('/?login=true')}
                                                 className="text-indigo-400 ml-2 hover:text-indigo-300 transition-colors"
                                             >
                                                 SE CONNECTER

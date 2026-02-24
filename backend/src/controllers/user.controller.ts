@@ -15,6 +15,11 @@ export const getProfile = async (req: AuthRequest, res: Response) => {
             include: {
                 class: true,
                 taughtClasses: true,
+                subscriptions: {
+                    include: {
+                        pack: true
+                    }
+                }
             },
         });
 
@@ -60,6 +65,11 @@ export const updateProfile = async (req: AuthRequest, res: Response) => {
             include: {
                 class: true,
                 taughtClasses: true,
+                subscriptions: {
+                    include: {
+                        pack: true
+                    }
+                }
             },
         });
 
@@ -144,5 +154,65 @@ export const changePassword = async (req: AuthRequest, res: Response) => {
     } catch (error) {
         console.error('Change password error:', error);
         res.status(500).json({ status: 'error', message: 'Échec du changement de mot de passe' });
+    }
+};
+
+// Admin functions
+export const getAllUsers = async (req: AuthRequest, res: Response) => {
+    try {
+        const users = await prisma.user.findMany({
+            select: {
+                id: true,
+                fullName: true,
+                email: true,
+                role: true,
+                createdAt: true,
+                isVerified: true,
+                phone: true
+            },
+            orderBy: { createdAt: 'desc' }
+        });
+
+        res.status(200).json({ status: 'success', data: users });
+    } catch (error) {
+        console.error('Get all users error:', error);
+        res.status(500).json({ status: 'error', message: 'Failed to fetch users' });
+    }
+};
+
+export const adminUpdateUser = async (req: AuthRequest, res: Response) => {
+    try {
+        const { id } = req.params;
+        const { role, fullName, email } = req.body;
+
+        const user = await prisma.user.update({
+            where: { id: parseInt(id as string) },
+            data: { role: role as any, fullName, email },
+            select: {
+                id: true,
+                fullName: true,
+                email: true,
+                role: true
+            }
+        });
+
+        res.status(200).json({ status: 'success', data: user });
+    } catch (error) {
+        console.error('Admin update user error:', error);
+        res.status(500).json({ status: 'error', message: 'Failed to update user' });
+    }
+};
+
+export const adminDeleteUser = async (req: AuthRequest, res: Response) => {
+    try {
+        const { id } = req.params;
+        await prisma.user.delete({
+            where: { id: parseInt(id as string) }
+        });
+
+        res.status(200).json({ status: 'success', message: 'User deleted successfully' });
+    } catch (error) {
+        console.error('Admin delete user error:', error);
+        res.status(500).json({ status: 'error', message: 'Failed to delete user' });
     }
 };

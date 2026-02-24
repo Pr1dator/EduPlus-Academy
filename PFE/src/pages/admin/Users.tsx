@@ -14,13 +14,9 @@ import {
     Lock
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { adminService } from '../../services/adminService';
 
-const initialUsers = [
-    { id: 1, name: 'Alex Smith', email: 'alex@student.com', role: 'STUDENT', status: 'Actif', date: '2024-01-15' },
-    { id: 2, name: 'Jean Dupont', email: 'jean.dupont@eduplus.com', role: 'TRAINER', status: 'Actif', date: '2023-11-20' },
-    { id: 3, name: 'Admin One', email: 'admin@eduplus.com', role: 'ADMIN', status: 'Actif', date: '2023-01-01' },
-    { id: 4, name: 'Marie Curie', email: 'marie@student.com', role: 'STUDENT', status: 'Inactif', date: '2024-02-10' },
-];
+// --- Sub-components ---
 
 const Dropdown = ({ options, value, onChange, placeholder }: { options: any[], value: string, onChange: (v: string) => void, placeholder: string }) => {
     const [isOpen, setIsOpen] = useState(false);
@@ -40,7 +36,7 @@ const Dropdown = ({ options, value, onChange, placeholder }: { options: any[], v
         <div className="relative" ref={ref}>
             <button
                 onClick={() => setIsOpen(!isOpen)}
-                className="flex items-center justify-between w-full min-w-[180px] bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white/70 hover:bg-white/10 transition-all"
+                className="flex items-center justify-between w-full min-w-[180px] bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white/70 hover:bg-white/10 transition-all font-bold"
             >
                 <span>{selected ? selected.label : placeholder}</span>
                 <ChevronDown size={16} className={`ml-2 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
@@ -62,7 +58,7 @@ const Dropdown = ({ options, value, onChange, placeholder }: { options: any[], v
                                         onChange(opt.value);
                                         setIsOpen(false);
                                     }}
-                                    className={`w-full text-left px-3 py-2.5 text-sm rounded-lg transition-colors hover:bg-white/5 ${value === opt.value ? 'text-riot-teal bg-riot-teal/10' : 'text-slate-400 hover:text-white'}`}
+                                    className={`w-full text-left px-3 py-2.5 text-sm rounded-lg transition-colors hover:bg-white/5 font-bold ${value === opt.value ? 'text-riot-teal bg-riot-teal/10' : 'text-slate-400 hover:text-white'}`}
                                 >
                                     {opt.label}
                                 </button>
@@ -77,7 +73,7 @@ const Dropdown = ({ options, value, onChange, placeholder }: { options: any[], v
 
 const AddUserModal = ({ onClose, onAdd, initialData }: { onClose: () => void, onAdd: (user: any) => void, initialData?: any }) => {
     const [formData, setFormData] = useState(initialData || {
-        name: '',
+        fullName: '',
         email: '',
         role: 'STUDENT',
         password: ''
@@ -126,9 +122,9 @@ const AddUserModal = ({ onClose, onAdd, initialData }: { onClose: () => void, on
                                 required
                                 type="text"
                                 placeholder="Nom complet"
-                                value={formData.name}
-                                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                                className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 pl-12 pr-4 text-sm text-white focus:outline-none focus:border-white/30 transition-all"
+                                value={formData.fullName}
+                                onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
+                                className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 pl-12 pr-4 text-sm text-white focus:outline-none focus:border-white/30 transition-all font-bold"
                             />
                         </div>
 
@@ -140,7 +136,7 @@ const AddUserModal = ({ onClose, onAdd, initialData }: { onClose: () => void, on
                                 placeholder="Adresse e-mail"
                                 value={formData.email}
                                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                                className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 pl-12 pr-4 text-sm text-white focus:outline-none focus:border-white/30 transition-all"
+                                className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 pl-12 pr-4 text-sm text-white focus:outline-none focus:border-white/30 transition-all font-bold"
                             />
                         </div>
 
@@ -153,7 +149,7 @@ const AddUserModal = ({ onClose, onAdd, initialData }: { onClose: () => void, on
                                     placeholder="Mot de passe temporaire"
                                     value={formData.password}
                                     onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                                    className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 pl-12 pr-4 text-sm text-white focus:outline-none focus:border-white/30 transition-all"
+                                    className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 pl-12 pr-4 text-sm text-white focus:outline-none focus:border-white/30 transition-all font-bold"
                                 />
                             </div>
                         )}
@@ -196,26 +192,61 @@ const AddUserModal = ({ onClose, onAdd, initialData }: { onClose: () => void, on
     );
 };
 
+// --- Main Component ---
+
 const UserManagement = () => {
-    const [users, setUsers] = useState(initialUsers);
+    const [users, setUsers] = useState<any[]>([]);
+    const [loading, setLoading] = useState(true);
     const [selectedRole, setSelectedRole] = useState("");
     const [searchQuery, setSearchQuery] = useState("");
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
     const [editingUser, setEditingUser] = useState<any>(null);
 
-    const handleDeleteUser = (id: number) => {
-        if (window.confirm('Voulez-vous vraiment supprimer cet utilisateur ?')) {
-            setUsers(users.filter(u => u.id !== id));
+    const fetchUsers = async () => {
+        try {
+            setLoading(true);
+            const response = await adminService.getUsers();
+            setUsers(response.data);
+        } catch (error) {
+            console.error('Failed to fetch users:', error);
+        } finally {
+            setLoading(false);
         }
     };
 
-    const handleToggleStatus = (id: number) => {
-        setUsers(users.map(u => u.id === id ? { ...u, status: u.status === 'Actif' ? 'Inactif' : 'Actif' } : u));
+    useEffect(() => {
+        fetchUsers();
+    }, []);
+
+    const handleDeleteUser = async (id: number) => {
+        if (window.confirm('Voulez-vous vraiment supprimer cet utilisateur ?')) {
+            try {
+                await adminService.deleteUser(id);
+                setUsers(users.filter(u => u.id !== id));
+            } catch (error) {
+                alert('Erreur lors de la suppression');
+            }
+        }
     };
 
-    const handleUpdateUser = (updatedData: any) => {
-        setUsers(users.map(u => u.id === editingUser.id ? { ...u, ...updatedData } : u));
-        setEditingUser(null);
+    const handleToggleStatus = async (user: any) => {
+        try {
+            const newStatus = !user.isVerified;
+            await adminService.updateUser(user.id, { isVerified: newStatus });
+            setUsers(users.map(u => u.id === user.id ? { ...u, isVerified: newStatus } : u));
+        } catch (error) {
+            alert('Erreur lors de la mise à jour du statut');
+        }
+    };
+
+    const handleUpdateUser = async (updatedData: any) => {
+        try {
+            const response = await adminService.updateUser(editingUser.id, updatedData);
+            setUsers(users.map(u => u.id === editingUser.id ? { ...u, ...response.data } : u));
+            setEditingUser(null);
+        } catch (error) {
+            alert('Erreur lors de la mise à jour');
+        }
     };
 
     const roleOptions = [
@@ -227,10 +258,18 @@ const UserManagement = () => {
 
     const filteredUsers = users.filter(user => {
         const matchesRole = !selectedRole || user.role === selectedRole;
-        const matchesSearch = user.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        const matchesSearch = user.fullName.toLowerCase().includes(searchQuery.toLowerCase()) ||
             user.email.toLowerCase().includes(searchQuery.toLowerCase());
         return matchesRole && matchesSearch;
     });
+
+    if (loading) {
+        return (
+            <div className="flex items-center justify-center h-[60vh]">
+                <div className="w-12 h-12 border-4 border-riot-teal border-t-transparent rounded-full animate-spin"></div>
+            </div>
+        );
+    }
 
     return (
         <div className="space-y-8 pb-12">
@@ -250,12 +289,8 @@ const UserManagement = () => {
                     onClick={() => setIsAddModalOpen(true)}
                     className="group relative flex items-center justify-center gap-4 bg-logo-yellow text-black font-black py-5 px-10 rounded-2xl transition-all duration-500 overflow-hidden border border-white/10 shadow-lg shadow-black/20"
                 >
-                    {/* Subtle Internal Glow */}
                     <div className="absolute inset-0 bg-gradient-to-tr from-white/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none" />
-
-                    {/* Sophisticated Shimmer */}
                     <div className="absolute inset-0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-[1500ms] bg-gradient-to-r from-transparent via-white/20 to-transparent skew-x-[-20deg] pointer-events-none" />
-
                     <UserPlus size={20} className="relative z-10 text-black group-hover:scale-110 transition-transform duration-500" />
                     <span className="relative z-10 uppercase tracking-[0.2em] text-xs font-black text-black">Ajouter un utilisateur</span>
                 </motion.button>
@@ -269,14 +304,12 @@ const UserManagement = () => {
                             setIsAddModalOpen(false);
                             setEditingUser(null);
                         }}
-                        onAdd={(newUser) => {
+                        onAdd={(newData) => {
                             if (editingUser) {
-                                handleUpdateUser(newUser);
+                                handleUpdateUser(newData);
                             } else {
-                                setUsers([
-                                    { ...newUser, id: users.length + 1, date: new Date().toISOString().split('T')[0], status: 'Actif' },
-                                    ...users
-                                ]);
+                                // For now, we don't have direct create but could call a custom endpoint
+                                alert('Fonctionnalité en cours de déploiement: utilisez le formulaire public pour l\'instant.');
                                 setIsAddModalOpen(false);
                             }
                         }}
@@ -294,7 +327,7 @@ const UserManagement = () => {
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             placeholder="Rechercher par nom, email..."
-                            className="w-full bg-white/5 border border-white/10 rounded-xl py-3 pl-12 pr-4 text-sm text-white focus:outline-none focus:border-white/30 transition-all placeholder:text-white/20"
+                            className="w-full bg-white/5 border border-white/10 rounded-xl py-3 pl-12 pr-4 text-sm text-white focus:outline-none focus:border-white/30 transition-all placeholder:text-white/20 font-bold"
                         />
                     </div>
                     <div className="flex items-center gap-4 w-full lg:w-auto">
@@ -304,7 +337,7 @@ const UserManagement = () => {
                             onChange={setSelectedRole}
                             placeholder="Filtrer par rôle"
                         />
-                        <button className="flex items-center space-x-2 bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white/70 hover:bg-white/10 transition-all whitespace-nowrap">
+                        <button className="flex items-center space-x-2 bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white/70 hover:bg-white/10 transition-all whitespace-nowrap font-bold">
                             <Filter size={18} />
                             <span>Plus de filtres</span>
                         </button>
@@ -330,10 +363,10 @@ const UserManagement = () => {
                                     <td className="py-5 px-6">
                                         <div className="flex items-center gap-4">
                                             <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-riot-teal/20 to-riot-blue/20 flex items-center justify-center border border-white/5 group-hover:scale-110 transition-transform shadow-lg shadow-black/20">
-                                                <span className="text-riot-teal font-black text-lg">{user.name.split(' ').map(n => n[0]).join('')}</span>
+                                                <span className="text-riot-teal font-black text-lg">{user.fullName.split(' ').map((n: string) => n[0]).join('')}</span>
                                             </div>
                                             <div>
-                                                <p className="font-bold text-white text-lg group-hover:text-riot-teal transition-colors tracking-tight">{user.name}</p>
+                                                <p className="font-bold text-white text-lg group-hover:text-riot-teal transition-colors tracking-tight">{user.fullName}</p>
                                                 <p className="text-[10px] text-white/30 uppercase tracking-[0.1em] mt-0.5">{user.email}</p>
                                             </div>
                                         </div>
@@ -347,19 +380,19 @@ const UserManagement = () => {
                                                 {user.role}
                                             </span>
                                             <div className="flex items-center">
-                                                <div className={`w-1.5 h-1.5 rounded-full mr-2 ${user.status === 'Actif' ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.6)]' : 'bg-riot-red shadow-[0_0_8px_rgba(239,68,68,0.6)]'}`} />
-                                                <span className="text-[10px] font-bold text-white/50 uppercase tracking-tighter">{user.status}</span>
+                                                <div className={`w-1.5 h-1.5 rounded-full mr-2 ${user.isVerified ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.6)]' : 'bg-riot-red shadow-[0_0_8px_rgba(239,68,68,0.6)]'}`} />
+                                                <span className="text-[10px] font-bold text-white/50 uppercase tracking-tighter">{user.isVerified ? 'Vérifié' : 'Non Vérifié'}</span>
                                             </div>
                                         </div>
                                     </td>
                                     <td className="py-5 px-6">
-                                        <span className="text-xs font-black text-white/30 tracking-widest">{user.date}</span>
+                                        <span className="text-xs font-black text-white/30 tracking-widest">{new Date(user.createdAt).toLocaleDateString()}</span>
                                     </td>
                                     <td className="py-5 px-6 text-right">
                                         <div className="flex items-center justify-end gap-2 text-glow-yellow">
                                             {[
                                                 { icon: Edit2, color: 'hover:text-riot-teal', label: 'Modifier', action: () => setEditingUser(user) },
-                                                { icon: user.status === 'Actif' ? ShieldCheck : ShieldAlert, color: user.status === 'Actif' ? 'hover:text-emerald-500' : 'hover:text-riot-red', label: 'Statut', action: () => handleToggleStatus(user.id) },
+                                                { icon: user.isVerified ? ShieldCheck : ShieldAlert, color: user.isVerified ? 'hover:text-emerald-500' : 'hover:text-riot-red', label: 'Statut', action: () => handleToggleStatus(user) },
                                                 { icon: Trash2, color: 'hover:text-riot-red', label: 'Supprimer', action: () => handleDeleteUser(user.id) }
                                             ].map((btn, idx) => (
                                                 <button

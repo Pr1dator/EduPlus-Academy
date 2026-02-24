@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React from 'react';
+import { motion } from 'framer-motion';
 import {
     BookOpen,
     MessageSquare,
@@ -13,8 +13,7 @@ import {
     Video,
     Calendar,
     TrendingUp,
-    FileText,
-    AlertTriangle
+    FileText
 } from 'lucide-react';
 
 interface SidebarItem {
@@ -33,15 +32,13 @@ interface SidebarProps {
 }
 
 const Sidebar: React.FC<SidebarProps> = ({ role, activeItem, onItemClick, onLogout, onClose }) => {
-    const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
-
     const studentItems: SidebarItem[] = [
         { label: 'Tableau de bord', icon: LayoutDashboard, id: 'dashboard' },
         { label: 'Mes Cours', icon: BookOpen, id: 'courses' },
+        { label: 'Mes Directs', icon: Video, id: 'live' },
         { label: 'Ma Progression', icon: TrendingUp, id: 'progress' },
-        { label: 'Examens', icon: FileText, id: 'exams' },
+        { label: 'Examen de Niveau', icon: FileText, id: 'level_test' },
         { label: 'Messagerie', icon: MessageSquare, id: 'messages' },
-        { label: 'Profil', icon: Users, id: 'profile' },
     ];
 
     const trainerItems: SidebarItem[] = [
@@ -64,6 +61,7 @@ const Sidebar: React.FC<SidebarProps> = ({ role, activeItem, onItemClick, onLogo
         { label: 'Analytics (BI)', icon: TrendingUp, id: 'bi' },
         { label: 'Inscriptions', icon: FileText, id: 'enrollments' },
         { label: 'Finances', icon: TrendingUp, id: 'payments' },
+        { label: 'Test de Niveau', icon: FileText, id: 'level_test' },
     ];
 
     const items = role === 'student' ? studentItems : role === 'trainer' ? trainerItems : adminItems;
@@ -127,7 +125,7 @@ const Sidebar: React.FC<SidebarProps> = ({ role, activeItem, onItemClick, onLogo
                         Paramètres
                     </button>
                     <button
-                        onClick={() => setShowLogoutConfirm(true)}
+                        onClick={onLogout}
                         className="w-full flex items-center gap-4 p-4 rounded-2xl text-red-400 hover:bg-red-400/10 transition-all text-sm font-bold"
                     >
                         <LogOut className="w-5 h-5" />
@@ -135,66 +133,9 @@ const Sidebar: React.FC<SidebarProps> = ({ role, activeItem, onItemClick, onLogo
                     </button>
                 </div>
 
-                {/* Ambient background decoration */}
                 <div className={`absolute -bottom-20 -left-20 w-40 h-40 blur-[80px] rounded-full pointer-events-none opacity-20 ${role === 'student' ? 'bg-logo-blue' : role === 'trainer' ? 'bg-logo-yellow' : 'bg-riot-teal'
                     }`} />
             </aside>
-
-            {/* Logout Confirmation Modal */}
-            <AnimatePresence>
-                {showLogoutConfirm && (
-                    <div className="fixed inset-0 z-[100] flex items-center justify-center p-6">
-                        <motion.div
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            onClick={() => setShowLogoutConfirm(false)}
-                            className="absolute inset-0 bg-black/80 backdrop-blur-md"
-                        />
-                        <motion.div
-                            initial={{ scale: 0.9, opacity: 0, y: 20 }}
-                            animate={{ scale: 1, opacity: 1, y: 0 }}
-                            exit={{ scale: 0.9, opacity: 0, y: 20 }}
-                            className="relative w-full max-w-sm bg-riot-obsidian border border-white/10 rounded-[2rem] p-8 overflow-hidden shadow-2xl"
-                        >
-                            {/* Role-based glow */}
-                            <div className={`absolute top-0 right-0 w-48 h-48 blur-[60px] rounded-full -mr-24 -mt-24 opacity-20 ${role === 'student' ? 'bg-logo-blue' : role === 'trainer' ? 'bg-logo-yellow' : 'bg-riot-teal'}`} />
-
-                            <div className="relative z-10 text-center">
-                                <div className={`w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4 ${role === 'student' ? 'bg-logo-blue/10 text-logo-blue' : role === 'trainer' ? 'bg-logo-yellow/10 text-logo-yellow' : 'bg-riot-teal/10 text-riot-teal'}`}>
-                                    <AlertTriangle size={32} />
-                                </div>
-
-                                <h3 className="text-2xl font-black text-white mb-2 tracking-tight">
-                                    Déconnexion
-                                </h3>
-                                <p className="text-slate-400 text-sm font-medium mb-8">
-                                    Êtes-vous sûr de vouloir vous déconnecter ?
-                                </p>
-
-                                <div className="space-y-3">
-                                    <motion.button
-                                        whileHover={{ scale: 1.02 }}
-                                        whileTap={{ scale: 0.98 }}
-                                        onClick={onLogout}
-                                        className="w-full py-4 bg-red-500 text-white rounded-xl font-black uppercase tracking-[0.2em] text-[10px] transition-all shadow-xl shadow-red-500/10"
-                                    >
-                                        Déconnexion
-                                    </motion.button>
-                                    <motion.button
-                                        whileHover={{ backgroundColor: "rgba(255, 255, 255, 0.05)" }}
-                                        whileTap={{ scale: 0.98 }}
-                                        onClick={() => setShowLogoutConfirm(false)}
-                                        className="w-full py-4 bg-transparent border border-white/10 text-white rounded-xl font-black uppercase tracking-[0.2em] text-[10px] transition-all"
-                                    >
-                                        Annuler
-                                    </motion.button>
-                                </div>
-                            </div>
-                        </motion.div>
-                    </div>
-                )}
-            </AnimatePresence>
         </>
     );
 };

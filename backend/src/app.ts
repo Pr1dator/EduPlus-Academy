@@ -10,8 +10,10 @@ import chatRoutes from './routes/chat.routes';
 import courseRoutes from './routes/course.routes';
 import uploadRoutes from './routes/upload.routes';
 import packRoutes from './routes/pack.routes';
-
-
+import adminRoutes from './routes/admin.routes';
+import subscriptionRoutes from './routes/subscription.routes';
+import placementTestRoutes from './routes/placementTest.routes';
+import { PrismaClient } from '@prisma/client';
 
 
 const app: Application = express();
@@ -50,6 +52,9 @@ app.use('/api/chat', chatRoutes);
 app.use('/api/courses', courseRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/packs', packRoutes);
+app.use('/api/admin', adminRoutes);
+app.use('/api/subscriptions', subscriptionRoutes);
+app.use('/api/tests', placementTestRoutes);
 
 
 app.get('/api/health', (req: Request, res: Response) => {

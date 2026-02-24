@@ -15,7 +15,9 @@ interface AuthContextType {
         role: 'STUDENT' | 'TRAINER',
         academicLevel?: string,
         customClassName?: string,
-        selectedPacks?: { packId: number, type: 'INDIVIDUAL' | 'GROUP' }[]
+        selectedPacks?: { packId: number, type: 'INDIVIDUAL' | 'GROUP' }[],
+        phone?: string,
+        address?: string
     ) => Promise<void>;
     logout: () => void;
     refreshUser: () => Promise<void>;
@@ -70,7 +72,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         role: 'STUDENT' | 'TRAINER',
         academicLevel?: string,
         customClassName?: string,
-        selectedPacks?: { packId: number, type: 'INDIVIDUAL' | 'GROUP' }[]
+        selectedPacks?: { packId: number, type: 'INDIVIDUAL' | 'GROUP' }[],
+        phone?: string,
+        address?: string
     ) => {
         try {
             const response = await api.post<AuthResponse>('/auth/register', {
@@ -80,7 +84,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                 role,
                 academicLevel,
                 customClassName,
-                selectedPacks
+                selectedPacks,
+                phone,
+                address
             });
             const { user, token } = response.data.data;
 

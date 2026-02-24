@@ -6,8 +6,10 @@ import MessagesPage from '../shared/MessagesPage';
 import ProgressionPage from './ProgressionPage';
 import QuizPage from './QuizPage';
 import ProfilePage from '../shared/ProfilePage';
+import SubscriptionsPage from './SubscriptionsPage';
 import { useAuth } from '../../context/AuthContext';
 import VerificationGate from '../../components/dashboard/VerificationGate';
+import LanguageTest from '../shared/LanguageTest';
 
 const StudentDashboard: React.FC = () => {
     const { user } = useAuth();
@@ -87,14 +89,26 @@ const StudentDashboard: React.FC = () => {
                 );
             case 'courses':
                 return <CourseConsultation />;
+            case 'abonnements':
+                return <SubscriptionsPage />;
+            case 'live':
+                return (
+                    <div className="flex flex-col items-center justify-center h-[60vh] text-slate-500">
+                        <span className="text-4xl mb-4">🎥</span>
+                        <h3 className="text-xl font-bold italic uppercase tracking-widest text-logo-blue">Séances en Direct</h3>
+                        <p className="text-sm">Consultez votre emploi du temps pour les lives à venir.</p>
+                    </div>
+                );
             case 'messages':
                 return <MessagesPage />;
             case 'progress':
                 return <ProgressionPage />;
             case 'exams':
                 return <QuizPage />;
+            case 'level_test':
+                return <LanguageTest />;
             case 'profile':
-                return <ProfilePage />;
+                return <ProfilePage onNavigate={setActiveItem} />;
             default:
                 return (
                     <div className="flex flex-col items-center justify-center h-[60vh] text-slate-500">
@@ -106,12 +120,17 @@ const StudentDashboard: React.FC = () => {
         }
     };
 
+    const { logout } = useAuth();
+
     return (
         <DashboardLayout
             role="student"
             activeItem={activeItem}
             onItemClick={setActiveItem}
-            onLogout={() => window.location.href = '/'}
+            onLogout={() => {
+                logout();
+                window.location.href = '/';
+            }}
         >
             <VerificationGate>
                 <AnimatePresence mode="wait">
