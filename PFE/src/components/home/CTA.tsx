@@ -41,8 +41,9 @@ const CTA = ({ onStartClicked }: { onStartClicked: () => void }) => {
                                 Commencer Maintenant
                                 <div className="absolute inset-0 rounded-2xl bg-white opacity-0 group-hover:opacity-20 transition-opacity" />
                             </button>
-                            <button className="px-10 py-5 bg-white/5 backdrop-blur-md text-white border border-white/20 rounded-2xl font-bold text-xl hover:bg-white/10 hover:border-logo-blue/50 transition-all duration-300">
-                                Voir les Cours
+                            <button className="px-10 py-5 bg-white/5 backdrop-blur-md text-white border border-white/20 rounded-2xl font-bold text-xl hover:bg-white/10 hover:border-logo-blue/50 transition-all duration-300"
+                                onClick={() => window.location.href = '#packs'}>
+                                Voir les Packs
                             </button>
                         </div>
                     </div>
