@@ -93,7 +93,7 @@ enum SubscriptionType {
 model UserSubscription {
   id          Int              @id @default(autoincrement())
   userId      Int
-  user        User             @relation(fields: [userId], references: [id])
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   packId      Int
   pack        Pack             @relation(fields: [packId], references: [id])
   type        SubscriptionType @default(GROUP)
@@ -105,7 +105,7 @@ model UserSubscription {
 model LanguageTestResult {
   id            Int      @id @default(autoincrement())
   userId        Int
-  user          User     @relation(fields: [userId], references: [id])
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   language      String   // "ENGLISH" or "FRENCH"
   score         Int?
   assignedLevel String?  // "A1", "A2", "B1", "B2", "C1", "C2"
@@ -161,7 +161,7 @@ model Course {
   updatedAt   DateTime @updatedAt
 
   authorId    Int
-  author      User     @relation(fields: [authorId], references: [id])
+  author      User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
   
   classId     Int?
   class       Class?   @relation(fields: [classId], references: [id])
@@ -235,7 +235,7 @@ model Conversation {
 model ConversationParticipant {
   id             Int          @id @default(autoincrement())
   userId         Int
-  user           User         @relation(fields: [userId], references: [id])
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   conversationId Int
   conversation   Conversation @relation(fields: [conversationId], references: [id])
   joinedAt       DateTime     @default(now())
@@ -249,7 +249,7 @@ model Message {
   createdAt      DateTime     @default(now())
   
   senderId       Int
-  sender         User         @relation(fields: [senderId], references: [id])
+  sender         User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
   
   conversationId Int
   conversation   Conversation @relation(fields: [conversationId], references: [id])
@@ -261,7 +261,7 @@ model Enrollment {
   courseId  Int
   enrolledAt DateTime @default(now())
 
-  user      User     @relation(fields: [userId], references: [id])
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   course    Course   @relation(fields: [courseId], references: [id])
 
   @@unique([userId, courseId])

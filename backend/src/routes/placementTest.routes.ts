@@ -7,6 +7,7 @@ import {
     addQuestion,
     updateQuestion,
     deleteQuestion,
+    deleteTest,
     importQuestions,
     getAvailability,
     getActiveTest,
@@ -29,6 +30,7 @@ router.patch('/:id', authMiddleware, adminMiddleware, updateTest);
 router.post('/:testId/questions', authMiddleware, adminMiddleware, addQuestion);
 router.put('/questions/:id', authMiddleware, adminMiddleware, updateQuestion);
 router.delete('/questions/:id', authMiddleware, adminMiddleware, deleteQuestion);
+router.delete('/:id', authMiddleware, adminMiddleware, deleteTest);
 router.post('/import/:testId', authMiddleware, adminMiddleware, importQuestions);
 
 export default router;

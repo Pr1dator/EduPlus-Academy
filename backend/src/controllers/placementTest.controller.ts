@@ -52,6 +52,18 @@ export const updateTest = async (req: Request, res: Response) => {
     }
 };
 
+export const deleteTest = async (req: Request, res: Response) => {
+    try {
+        const { id } = req.params;
+        await prisma.placementTest.delete({
+            where: { id: parseInt(id as string) }
+        });
+        res.status(200).json({ status: 'success', message: 'Test deleted successfully' });
+    } catch (error) {
+        res.status(500).json({ status: 'error', message: 'Failed to delete test' });
+    }
+};
+
 export const addQuestion = async (req: Request, res: Response) => {
     try {
         const { testId } = req.params;
@@ -154,7 +166,10 @@ export const getAvailability = async (req: Request, res: Response) => {
             status: 'success',
             data: {
                 FRENCH: languages.includes('FRENCH'),
-                ENGLISH: languages.includes('ENGLISH')
+                ENGLISH: languages.includes('ENGLISH'),
+                ITALIAN: languages.includes('ITALIAN'),
+                SPANISH: languages.includes('SPANISH'),
+                GERMAN: languages.includes('GERMAN')
             }
         });
     } catch (error) {

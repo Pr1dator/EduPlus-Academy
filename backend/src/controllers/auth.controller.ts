@@ -67,13 +67,15 @@ export const register = async (req: Request, res: Response) => {
                 subscriptions: role === 'STUDENT' && subscriptionData.length > 0 ? {
                     create: subscriptionData
                 } : undefined
-            } as any, // Cast to any to bypass potential type issues with Prisma generated types
+            } as any,
             include: {
                 subscriptions: {
                     include: {
                         pack: true
                     }
-                }
+                },
+                testResults: true,
+                class: true
             }
         });
 
@@ -88,14 +90,7 @@ export const register = async (req: Request, res: Response) => {
             status: 'success',
             message: 'User created successfully',
             data: {
-                user: {
-                    id: newUser.id,
-                    email: newUser.email,
-                    fullName: newUser.fullName,
-                    role: newUser.role,
-                    isVerified: newUser.isVerified,
-                    isPaymentVerified: newUser.isPaymentVerified,
-                },
+                user: newUser,
                 token,
             },
         });
@@ -112,6 +107,15 @@ export const login = async (req: Request, res: Response) => {
         // Find user
         const user = await prisma.user.findUnique({
             where: { email },
+            include: {
+                subscriptions: {
+                    include: {
+                        pack: true
+                    }
+                },
+                testResults: true,
+                class: true
+            }
         });
 
         if (!user) {
@@ -136,15 +140,7 @@ export const login = async (req: Request, res: Response) => {
             status: 'success',
             message: 'Login successful',
             data: {
-                user: {
-                    id: user.id,
-                    email: user.email,
-                    fullName: user.fullName,
-                    role: user.role,
-                    classId: user.classId,
-                    isVerified: user.isVerified,
-                    isPaymentVerified: user.isPaymentVerified,
-                },
+                user,
                 token,
             },
         });

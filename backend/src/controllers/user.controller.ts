@@ -19,7 +19,8 @@ export const getProfile = async (req: AuthRequest, res: Response) => {
                     include: {
                         pack: true
                     }
-                }
+                },
+                testResults: true
             },
         });
 
@@ -69,7 +70,8 @@ export const updateProfile = async (req: AuthRequest, res: Response) => {
                     include: {
                         pack: true
                     }
-                }
+                },
+                testResults: true
             },
         });
 
