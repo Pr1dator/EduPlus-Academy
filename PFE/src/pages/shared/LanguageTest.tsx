@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     ArrowRight,
@@ -8,19 +8,51 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { testService } from '../../services/testService';
 
-const LanguageTest: React.FC = () => {
-    const { refreshUser } = useAuth();
+interface LanguageTestProps {
+    initialLanguage?: 'FRENCH' | 'ENGLISH' | 'ITALIAN' | 'SPANISH' | 'GERMAN';
+    allowedLanguages?: ('FRENCH' | 'ENGLISH' | 'ITALIAN' | 'SPANISH' | 'GERMAN')[];
+    onComplete?: (result: any) => void;
+}
+
+const LanguageTest: React.FC<LanguageTestProps> = ({ initialLanguage, allowedLanguages, onComplete }) => {
+    const { user, refreshUser } = useAuth();
     const [status, setStatus] = useState<'LOADING' | 'SELECT' | 'TEST' | 'RESULT'>('LOADING');
-    const [availability, setAvailability] = useState<{ FRENCH: boolean, ENGLISH: boolean }>({ FRENCH: false, ENGLISH: false });
+    const [availability, setAvailability] = useState<Record<string, boolean>>({});
     const [test, setTest] = useState<any>(null);
     const [currentQuestionIdx, setCurrentQuestionIdx] = useState(0);
     const [answers, setAnswers] = useState<Record<number, number>>({});
     const [submitting, setSubmitting] = useState(false);
     const [result, setResult] = useState<any>(null);
 
+    // Self-populate allowedLanguages if not provided via props (e.g. direct route access)
+    const effectiveAllowedLanguages = useMemo(() => {
+        if (allowedLanguages) return allowedLanguages;
+        if (!user?.subscriptions) return undefined;
+
+        return user.subscriptions
+            .filter((sub: any) => {
+                const cat = sub.pack?.category;
+                return cat === 'Language' || cat === 'Langues';
+            })
+            .map((sub: any) => {
+                const name = sub.pack?.name || '';
+                if (name.includes('Anglais') || name.includes('English')) return 'ENGLISH';
+                if (name.includes('Français') || name.includes('French')) return 'FRENCH';
+                if (name.includes('Italien') || name.includes('Italian')) return 'ITALIAN';
+                if (name.includes('Espagnol') || name.includes('Spanish')) return 'SPANISH';
+                if (name.includes('Allemand') || name.includes('German')) return 'GERMAN';
+                return null;
+            })
+            .filter((lang): lang is ('FRENCH' | 'ENGLISH' | 'ITALIAN' | 'SPANISH' | 'GERMAN') => lang !== null);
+    }, [allowedLanguages, user?.subscriptions]);
+
     useEffect(() => {
-        fetchAvailability();
-    }, []);
+        if (initialLanguage) {
+            startTest(initialLanguage);
+        } else {
+            fetchAvailability();
+        }
+    }, [initialLanguage]);
 
     const fetchAvailability = async () => {
         try {
@@ -34,20 +66,37 @@ const LanguageTest: React.FC = () => {
         }
     };
 
-    const startTest = async (lang: 'FRENCH' | 'ENGLISH') => {
+    const startTest = async (lang: 'FRENCH' | 'ENGLISH' | 'ITALIAN' | 'SPANISH' | 'GERMAN') => {
+        const langMap: Record<string, string> = {
+            'FRENCH': 'le Français',
+            'ENGLISH': "l'Anglais",
+            'ITALIAN': "l'Italien",
+            'SPANISH': "l'Espagnol",
+            'GERMAN': "l'Allemand"
+        };
         try {
             setStatus('LOADING');
             const res = await testService.getActiveTest(lang);
             if (res.data) {
+                if (!res.data.questions || res.data.questions.length === 0) {
+                    alert(`Le test pour ${langMap[lang]} a été publié mais il ne contient aucune question. Contactez un administrateur.`);
+                    setStatus('SELECT');
+                    return;
+                }
                 setTest(res.data);
                 setStatus('TEST');
             } else {
-                alert(`Aucun test disponible pour ${lang === 'FRENCH' ? 'le Français' : "l'Anglais"}.`);
-                setStatus('SELECT');
+                alert(`Aucun test disponible pour ${langMap[lang]}.`);
+                if (onComplete) {
+                    onComplete(null);
+                } else {
+                    setStatus('SELECT');
+                }
             }
         } catch (error) {
             console.error('Failed to start test:', error);
-            setStatus('SELECT');
+            if (onComplete) onComplete(null);
+            else setStatus('SELECT');
         }
     };
 
@@ -75,7 +124,8 @@ const LanguageTest: React.FC = () => {
                 testId: test.id,
                 answers: answers
             });
-            setResult(res.data);
+            const resultWithLang = { ...res.data, language: test.language };
+            setResult(resultWithLang);
             await refreshUser();
             setStatus('RESULT');
         } catch (error) {
@@ -108,51 +158,61 @@ const LanguageTest: React.FC = () => {
                         </p>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                         {[
                             { id: 'FRENCH', label: 'Français', sub: 'Évaluation Initial', icon: 'FR' },
-                            { id: 'ENGLISH', label: 'Anglais', sub: 'Placement Test', icon: 'EN' }
-                        ].map((lang) => (
-                            <motion.button
-                                key={lang.id}
-                                whileHover={{ scale: 1.02, y: -5 }}
-                                whileTap={{ scale: 0.98 }}
-                                onClick={() => availability[lang.id as keyof typeof availability] && startTest(lang.id as any)}
-                                className={`relative p-10 rounded-[3rem] border-2 text-left transition-all overflow-hidden ${availability[lang.id as keyof typeof availability]
-                                    ? 'bg-white/5 border-white/10 hover:border-logo-blue/50 group'
-                                    : 'bg-white/[0.02] border-white/5 opacity-60 cursor-not-allowed'
-                                    }`}
-                            >
-                                <div className="flex justify-between items-start mb-12">
-                                    <div className={`w-16 h-16 rounded-2xl flex items-center justify-center text-2xl font-black ${availability[lang.id as keyof typeof availability] ? 'bg-logo-blue/20 text-logo-blue' : 'bg-white/5 text-slate-700'
-                                        }`}>
-                                        {lang.icon}
+                            { id: 'ENGLISH', label: 'Anglais', sub: 'Placement Test', icon: 'EN' },
+                            { id: 'ITALIAN', label: 'Italien', sub: 'Placement Test', icon: 'IT' },
+                            { id: 'SPANISH', label: 'Espagnol', sub: 'Placement Test', icon: 'ES' },
+                            { id: 'GERMAN', label: 'Allemand', sub: 'Placement Test', icon: 'DE' }
+                        ]
+                            .filter(lang => {
+                                if (!effectiveAllowedLanguages || effectiveAllowedLanguages.length === 0) return true;
+                                return effectiveAllowedLanguages.includes(lang.id as any);
+                            })
+                            .map((lang) => (
+                                <motion.button
+                                    key={lang.id}
+                                    whileHover={{ scale: 1.02, y: -5 }}
+                                    whileTap={{ scale: 0.98 }}
+                                    onClick={() => availability[lang.id] && startTest(lang.id as any)}
+                                    className={`relative p-10 rounded-[3rem] border-2 text-left transition-all overflow-hidden ${availability[lang.id]
+                                        ? 'bg-white/5 border-white/10 hover:border-logo-blue/50 group'
+                                        : 'bg-white/[0.02] border-white/5 opacity-60 cursor-not-allowed'
+                                        }`}
+                                >
+                                    <div className="flex justify-between items-start mb-12">
+                                        <div className={`w-16 h-16 rounded-2xl flex items-center justify-center text-2xl font-black ${availability[lang.id] ? 'bg-logo-blue/20 text-logo-blue' : 'bg-white/5 text-slate-700'
+                                            }`}>
+                                            {lang.icon}
+                                        </div>
+                                        <span className={`px-4 py-1.5 rounded-full text-[9px] font-black uppercase tracking-widest ${availability[lang.id]
+                                            ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20'
+                                            : 'bg-riot-red/10 text-riot-red border border-riot-red/20'
+                                            }`}>
+                                            {availability[lang.id] ? '• Disponible' : '• Indisponible'}
+                                        </span>
                                     </div>
-                                    <span className={`px-4 py-1.5 rounded-full text-[9px] font-black uppercase tracking-widest ${availability[lang.id as keyof typeof availability]
-                                        ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20'
-                                        : 'bg-riot-red/10 text-riot-red border border-riot-red/20'
-                                        }`}>
-                                        {availability[lang.id as keyof typeof availability] ? '• Disponible' : '• Indisponible'}
-                                    </span>
-                                </div>
-                                <div className="space-y-2 relative z-10">
-                                    <h3 className="text-3xl font-black text-white italic group-hover:text-logo-blue transition-colors">{lang.label}</h3>
-                                    <p className="text-slate-500 text-xs font-black uppercase tracking-widest">{lang.sub}</p>
-                                </div>
+                                    <div className="space-y-2 relative z-10">
+                                        <h3 className="text-3xl font-black text-white italic group-hover:text-logo-blue transition-colors">{lang.label}</h3>
+                                        <p className="text-slate-500 text-xs font-black uppercase tracking-widest">{lang.sub}</p>
+                                    </div>
 
-                                {availability[lang.id as keyof typeof availability] && (
-                                    <ArrowRight className="absolute bottom-10 right-10 w-8 h-8 text-logo-blue opacity-0 -translate-x-4 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
-                                )}
-                            </motion.button>
-                        ))}
+                                    {availability[lang.id] && (
+                                        <ArrowRight className="absolute bottom-10 right-10 w-8 h-8 text-logo-blue opacity-0 -translate-x-4 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
+                                    )}
+                                </motion.button>
+                            ))}
                     </div>
 
-                    <button
-                        onClick={() => window.location.href = '/student-dashboard'}
-                        className="text-slate-500 font-black uppercase text-xs tracking-[0.3em] hover:text-white transition-colors"
-                    >
-                        Retour au Dashboard
-                    </button>
+                    {!onComplete && (
+                        <button
+                            onClick={() => window.location.href = '/student-dashboard'}
+                            className="text-slate-500 font-black uppercase text-xs tracking-[0.3em] hover:text-white transition-colors"
+                        >
+                            Retour au Dashboard
+                        </button>
+                    )}
                     <button
                         onClick={fetchAvailability}
                         className="block mx-auto text-[9px] font-black text-slate-700 uppercase tracking-widest hover:text-slate-400 transition-colors"
@@ -175,7 +235,11 @@ const LanguageTest: React.FC = () => {
                     <div className="flex justify-between items-center mb-12">
                         <div className="flex items-center gap-4">
                             <div className="w-12 h-12 rounded-2xl bg-logo-blue/20 flex items-center justify-center text-logo-blue font-black">
-                                {test.language === 'FRENCH' ? 'FR' : 'EN'}
+                                {test.language === 'FRENCH' ? 'FR' :
+                                    test.language === 'ENGLISH' ? 'EN' :
+                                        test.language === 'ITALIAN' ? 'IT' :
+                                            test.language === 'SPANISH' ? 'ES' :
+                                                test.language === 'GERMAN' ? 'DE' : '??'}
                             </div>
                             <div>
                                 <h2 className="text-xl font-black text-white uppercase tracking-tighter">{test.title}</h2>
@@ -297,10 +361,16 @@ const LanguageTest: React.FC = () => {
                     </div>
 
                     <button
-                        onClick={() => window.location.href = '/student-dashboard'}
+                        onClick={() => {
+                            if (onComplete) {
+                                onComplete(result);
+                            } else {
+                                window.location.href = '/student-dashboard';
+                            }
+                        }}
                         className="w-full py-6 rounded-2xl bg-logo-blue text-white font-black text-xl shadow-xl shadow-logo-blue/30 flex items-center justify-center gap-3 group"
                     >
-                        Accéder au Dashboard
+                        {onComplete ? 'Continuer' : 'Accéder au Dashboard'}
                         <ArrowRight className="w-6 h-6 group-hover:translate-x-1 transition-transform" />
                     </button>
                 </motion.div>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { motion, AnimatePresence, useMotionValue, useAnimationFrame, animate } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
     Zap,
     Users,
@@ -13,7 +13,7 @@ import {
     ShieldCheck,
     Check,
     ArrowRight,
-    MoveHorizontal
+    Languages
 } from 'lucide-react';
 import api from '../../lib/api';
 
@@ -36,12 +36,12 @@ interface PackSelectionProps {
         academicLevel: string;
         customClassName?: string;
         selectedPacks: { packId: number, type: 'INDIVIDUAL' | 'GROUP' }[];
+        selectedLanguages: ('FRENCH' | 'ENGLISH' | 'ITALIAN' | 'SPANISH' | 'GERMAN')[];
     }) => void;
     onBack: () => void;
 }
 
 const PackSelection: React.FC<PackSelectionProps> = ({ onComplete, onBack }) => {
-    // No longer using internal navigate to /signup, using onBack prop instead
     const [packs, setPacks] = useState<Pack[]>([]);
     const [availableClasses, setAvailableClasses] = useState<{ id: number, name: string }[]>([]);
     const [loading, setLoading] = useState(true);
@@ -72,92 +72,79 @@ const PackSelection: React.FC<PackSelectionProps> = ({ onComplete, onBack }) => 
     const [selectedPackIds, setSelectedPackIds] = useState<number[]>([]);
     const [packConfigs, setPackConfigs] = useState<Record<number, 'INDIVIDUAL' | 'GROUP'>>({});
 
+    const [activeCategory, setActiveCategory] = useState<'Scientifique' | 'Informatique' | 'Langues'>('Scientifique');
     const scrollRef = useRef<HTMLDivElement>(null);
-    const x = useMotionValue(0);
-    const isDragging = useRef(false);
-    const dragStartX = useRef(0);
-    const currentIndex = useRef(0);
+    const [dragStartX, setDragStartX] = useState(0);
+    const [scrollLeft, setScrollLeft] = useState(0);
+    const [isDragging, setIsDragging] = useState(false);
+    const dragDistance = useRef(0);
 
-    const cardWidth = 440;
-    const packsCount = packs.length;
-    const cycleWidth = packsCount * cardWidth;
-    const CONTAINER_PADDING = 128; // px-32
+    const categories = [
+        { id: 'Scientifique', label: 'Scientifique', icon: Brain, color: '#4F46E5' },
+        { id: 'Informatique', label: 'Informatique', icon: Rocket, color: '#4338CA' },
+        { id: 'Langues', label: 'Langues', icon: Languages, color: '#059669' },
+    ];
 
-    // Massive buffer for high-speed drag safety (11x)
-    const loopedPacks = useMemo(() => {
-        if (packs.length === 0) return [];
-        return [
-            ...packs, ...packs, ...packs, ...packs, ...packs,
-            ...packs, // Set 5 (Target center)
-            ...packs, ...packs, ...packs, ...packs, ...packs
-        ];
-    }, [packs]);
+    const filteredPacks = useMemo(() => {
+        return packs.filter(p => {
+            if (activeCategory === 'Langues') return p.category === 'Language' || ['Anglais', 'Français', 'Italien', 'Espagnol', 'Allemand'].some(l => p.name.includes(l));
+            if (activeCategory === 'Scientifique') return p.category === 'Scientific' || ['Math', 'Physique', 'Sciences', 'Technique'].some(s => p.name.includes(s));
+            if (activeCategory === 'Informatique') return p.category === 'Computing' || ['React', 'Node', 'Java', 'Python'].some(i => p.name.includes(i));
+            return true;
+        });
+    }, [packs, activeCategory]);
 
-    const getBaseCenterX = useCallback(() => {
-        return (window.innerWidth / 2) - (cardWidth / 2) - CONTAINER_PADDING;
-    }, [cardWidth]);
+    const handleMouseDown = (e: React.MouseEvent) => {
+        if (!scrollRef.current) return;
+        setIsDragging(true);
+        dragDistance.current = 0;
+        setDragStartX(e.pageX - scrollRef.current.offsetLeft);
+        setScrollLeft(scrollRef.current.scrollLeft);
+    };
 
-    useEffect(() => {
-        if (packsCount > 0) {
-            const initialX = getBaseCenterX() - (packsCount * 5 * cardWidth);
-            x.set(initialX);
-            currentIndex.current = packsCount * 5;
-        }
-    }, [packsCount, cardWidth, getBaseCenterX, x]);
+    const handleMouseLeave = () => setIsDragging(false);
+    const handleMouseUp = () => setIsDragging(false);
 
-    useAnimationFrame(() => {
-        if (step !== 'PACK' || packsCount === 0) return;
-        const latest = x.get();
-        const centerX = getBaseCenterX() - (packsCount * 5 * cardWidth);
-        const threshold = cycleWidth * 2;
+    const handleMouseMove = (e: React.MouseEvent) => {
+        if (!isDragging || !scrollRef.current) return;
+        e.preventDefault();
+        const xPos = e.pageX - scrollRef.current.offsetLeft;
+        const walk = (xPos - dragStartX) * 2;
+        dragDistance.current = Math.abs(xPos - dragStartX);
+        scrollRef.current.scrollLeft = scrollLeft - walk;
+    };
 
-        if (latest <= centerX - threshold) {
-            x.set(latest + cycleWidth);
-            currentIndex.current -= packsCount;
-        } else if (latest >= centerX + threshold) {
-            x.set(latest - cycleWidth);
-            currentIndex.current += packsCount;
-        }
-    });
+    const scrollNav = useCallback((direction: 'left' | 'right') => {
+        if (!scrollRef.current) return;
+        const container = scrollRef.current;
+        const scrollAmount = window.innerWidth < 768 ? 350 : 480;
+        container.scrollBy({
+            left: direction === 'left' ? -scrollAmount : scrollAmount,
+            behavior: 'smooth'
+        });
+    }, []);
 
-    const togglePack = (packId: number) => {
+    const togglePack = (packId: number, element?: HTMLElement) => {
+        if (dragDistance.current > 10) return; // Prevent selection during drag
+
+        const isSelecting = !selectedPackIds.includes(packId);
+
         setSelectedPackIds(prev =>
             prev.includes(packId)
                 ? prev.filter(id => id !== packId)
                 : [...prev, packId]
         );
-        if (!packConfigs[packId]) {
-            setPackConfigs(prev => ({ ...prev, [packId]: 'GROUP' }));
+
+        if (isSelecting) {
+            if (!packConfigs[packId]) {
+                setPackConfigs(prev => ({ ...prev, [packId]: 'GROUP' }));
+            }
+            // Auto-center the selected pack
+            if (element) {
+                element.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+            }
         }
     };
-
-    const centerCard = useCallback((index: number) => {
-        if (!scrollRef.current) return;
-        const rect = scrollRef.current.getBoundingClientRect();
-        const viewportCenter = rect.width / 2;
-        const targetX = viewportCenter - (cardWidth / 2) - CONTAINER_PADDING - (index * cardWidth);
-
-        animate(x, targetX, {
-            type: "spring", stiffness: 100, damping: 20, mass: 1
-        });
-        currentIndex.current = index;
-    }, [cardWidth, x]);
-
-    const handlePointerDown = (e: React.PointerEvent) => {
-        isDragging.current = false;
-        dragStartX.current = e.clientX;
-    };
-
-    const handlePointerUp = (e: React.PointerEvent, index: number, packId: number) => {
-        const delta = Math.abs(e.clientX - dragStartX.current);
-        if (delta < 5) {
-            centerCard(index);
-            togglePack(packId);
-        }
-    };
-
-    const scrollNext = () => centerCard(currentIndex.current + 1);
-    const scrollPrev = () => centerCard(currentIndex.current - 1);
 
     useEffect(() => {
         const fetchData = async () => {
@@ -201,10 +188,25 @@ const PackSelection: React.FC<PackSelectionProps> = ({ onComplete, onBack }) => 
                 packId: id,
                 type: packConfigs[id] || 'GROUP'
             }));
+
+            // Detect selected languages
+            const languageCodes: ('FRENCH' | 'ENGLISH' | 'ITALIAN' | 'SPANISH' | 'GERMAN')[] = [];
+            selectedPackIds.forEach(id => {
+                const pack = packs.find(p => p.id === id);
+                if (pack) {
+                    if (pack.name.includes('Anglais')) languageCodes.push('ENGLISH');
+                    if (pack.name.includes('Français')) languageCodes.push('FRENCH');
+                    if (pack.name.includes('Italien')) languageCodes.push('ITALIAN');
+                    if (pack.name.includes('Espagnol')) languageCodes.push('SPANISH');
+                    if (pack.name.includes('Allemand')) languageCodes.push('GERMAN');
+                }
+            });
+
             onComplete({
                 academicLevel: selectedLevel,
                 customClassName: selectedLevel === 'AUTRE' ? customClassName : undefined,
-                selectedPacks
+                selectedPacks,
+                selectedLanguages: Array.from(new Set(languageCodes))
             });
         }
     };
@@ -358,80 +360,125 @@ const PackSelection: React.FC<PackSelectionProps> = ({ onComplete, onBack }) => 
                 )}
 
                 {step === 'PACK' && (
-                    <motion.div key="pack" initial={{ opacity: 0, x: 50 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -50 }} className="space-y-16">
-                        <div className="text-center space-y-6">
+                    <motion.div key="pack" initial={{ opacity: 0, x: 50 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -50 }} className="space-y-12">
+                        <div className="text-center space-y-6 mb-12">
                             <span className="text-amber-500 font-black text-[11px] uppercase tracking-[0.4em]">Elite Curriculum</span>
                             <h2 className="text-5xl md:text-7xl font-black text-white tracking-tight">Nos <span className="text-indigo-400">Modules Premium</span></h2>
-                            <div className="flex items-center justify-center gap-4 text-slate-500 text-[10px] font-black uppercase tracking-[0.4em] mt-4">
-                                <MoveHorizontal className="w-4 h-4 animate-pulse text-indigo-500" /> Touchez pour Centrer et Sélectionner
+
+                            {/* Category Filter */}
+                            <div className="flex flex-wrap justify-center gap-4 mt-12 bg-white/[0.03] p-3 rounded-[2.5rem] border border-white/5 max-w-fit mx-auto backdrop-blur-xl">
+                                {categories.map((cat) => (
+                                    <button
+                                        key={cat.id}
+                                        onClick={() => setActiveCategory(cat.id as any)}
+                                        className={`flex items-center gap-3 px-8 py-4 rounded-[2rem] transition-all duration-500 font-black text-[11px] uppercase tracking-widest ${activeCategory === cat.id ? 'bg-indigo-600 text-white shadow-2xl shadow-indigo-600/30 ring-2 ring-indigo-400/20' : 'text-slate-500 hover:text-white hover:bg-white/5'}`}
+                                    >
+                                        <cat.icon className={`w-4 h-4 ${activeCategory === cat.id ? 'text-white' : 'text-indigo-400/60'}`} />
+                                        {cat.label}
+                                    </button>
+                                ))}
                             </div>
                         </div>
 
-                        <div className="relative group/carousel px-10">
+                        <div className="relative group/carousel px-4 md:px-10">
+                            {/* Navigation Buttons */}
                             <button
-                                onClick={scrollPrev}
-                                className="absolute left-0 top-1/2 -translate-y-1/2 w-14 h-14 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-white backdrop-blur-xl z-40 transition-all hover:bg-indigo-600 hover:border-indigo-400 opacity-0 group-hover/carousel:opacity-100 -translate-x-4 group-hover/carousel:translate-x-0 active:scale-95"
+                                onClick={() => scrollNav('left')}
+                                className="absolute left-0 top-1/2 -translate-y-1/2 w-14 h-14 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-white backdrop-blur-xl z-40 transition-all hover:bg-indigo-600 hover:border-indigo-400 opacity-0 group-hover/carousel:opacity-100 -translate-x-4 group-hover/carousel:translate-x-0 active:scale-95 shadow-2xl"
                             >
                                 <ChevronLeft className="w-6 h-6" />
                             </button>
                             <button
-                                onClick={scrollNext}
-                                className="absolute right-0 top-1/2 -translate-y-1/2 w-14 h-14 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-white backdrop-blur-xl z-40 transition-all hover:bg-indigo-600 hover:border-indigo-400 opacity-0 group-hover/carousel:opacity-100 translate-x-4 group-hover/carousel:translate-x-0 active:scale-95"
+                                onClick={() => scrollNav('right')}
+                                className="absolute right-0 top-1/2 -translate-y-1/2 w-14 h-14 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-white backdrop-blur-xl z-40 transition-all hover:bg-indigo-600 hover:border-indigo-400 opacity-0 group-hover/carousel:opacity-100 translate-x-4 group-hover/carousel:translate-x-0 active:scale-95 shadow-2xl"
                             >
                                 <ChevronRight className="w-6 h-6" />
                             </button>
 
                             <div
                                 ref={scrollRef}
-                                className="relative overflow-visible cursor-grab active:cursor-grabbing pb-20 px-32"
+                                onMouseDown={handleMouseDown}
+                                onMouseLeave={handleMouseLeave}
+                                onMouseUp={handleMouseUp}
+                                onMouseMove={handleMouseMove}
+                                className={`flex gap-10 md:gap-14 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-24 pt-4 px-[5%] md:px-[8%] scroll-smooth cursor-grab active:cursor-grabbing`}
                                 style={{
                                     maskImage: 'linear-gradient(to right, transparent, black 15%, black 85%, transparent)',
                                     WebkitMaskImage: 'linear-gradient(to right, transparent, black 15%, black 85%, transparent)'
                                 }}
                             >
-                                <motion.div
-                                    style={{ x, willChange: 'transform' }}
-                                    drag="x"
-                                    dragElastic={0.05}
-                                    dragConstraints={{ left: -cycleWidth * 10, right: cycleWidth * 10 }}
-                                    onDragStart={() => { isDragging.current = true; }}
-                                    className="flex gap-10"
-                                >
-                                    {loopedPacks.map((pack, idx) => (
+                                {filteredPacks.map((pack) => {
+                                    const isSelected = selectedPackIds.includes(pack.id);
+                                    const cardColor = pack.category === 'Language' ? '#059669' :
+                                        pack.category === 'Scientific' ? '#4F46E5' : '#4338CA';
+
+                                    return (
                                         <motion.div
-                                            key={`${pack.id}-${idx}`}
-                                            whileHover={{ y: -8 }}
-                                            onPointerDown={handlePointerDown}
-                                            onPointerUp={(e) => handlePointerUp(e, idx, pack.id)}
-                                            className={`flex-none w-[360px] md:w-[400px] rounded-[4rem] p-12 transition-all duration-500 border-2 cursor-pointer select-none relative overflow-hidden ${selectedPackIds.includes(pack.id) ? 'bg-indigo-600 border-indigo-400 shadow-[0_40px_80px_-20px_rgba(79,70,229,0.4)]' : 'bg-white/[0.02] border-white/5 hover:bg-white/[0.04] hover:border-white/10'}`}
+                                            key={pack.id}
+                                            onClick={(e) => togglePack(pack.id, e.currentTarget)}
+                                            className={`flex-none w-[340px] md:w-[460px] snap-center rounded-[3.5rem] p-8 md:p-14 transition-all duration-500 border relative overflow-hidden group select-none cursor-pointer ${isSelected
+                                                ? 'bg-indigo-600/20 border-indigo-500 shadow-[0_0_60px_rgba(79,70,229,0.3)]'
+                                                : 'bg-white/[0.03] border-white/10 hover:border-indigo-500/40 hover:bg-white/[0.05]'
+                                                }`}
                                         >
-                                            <div className="h-full flex flex-col justify-between min-h-[360px] relative z-10">
-                                                <div className="space-y-10">
-                                                    <div className="w-20 h-20 rounded-[2rem] bg-indigo-500/10 text-indigo-400 flex items-center justify-center shadow-inner relative">
-                                                        <div className="absolute inset-0 bg-indigo-500/5 blur-2xl rounded-full" />
-                                                        {pack.name.includes('Math') ? <Brain className="w-10 h-10 relative z-10" /> : pack.name.includes('Physique') ? <Zap className="w-10 h-10 relative z-10" /> : <Rocket className="w-10 h-10 relative z-10" />}
-                                                    </div>
-                                                    <div className="space-y-4">
-                                                        <div className="flex justify-between items-start">
-                                                            <h3 className="text-3xl font-black text-white leading-[0.9] italic translate-y-2">{pack.name}</h3>
-                                                            <span className="bg-white/5 text-indigo-300 px-3 py-1.5 rounded-2xl text-[9px] font-black uppercase border border-white/5">{pack.hours}H</span>
-                                                        </div>
-                                                        <p className="text-lg font-medium text-slate-400 leading-relaxed opacity-80">{pack.description}</p>
-                                                    </div>
+                                            <div className="flex flex-col items-center text-center space-y-8 mb-12 relative z-10">
+                                                <div
+                                                    className={`w-20 h-20 md:w-28 md:h-28 rounded-[2.5rem] flex items-center justify-center text-white mb-2 shadow-2xl relative transition-transform duration-500 group-hover:scale-110 ${isSelected ? 'scale-110' : ''}`}
+                                                    style={{ backgroundColor: isSelected ? '#4F46E5' : cardColor }}
+                                                >
+                                                    <div className="absolute inset-0 bg-white/20 blur-2xl rounded-full scale-110 opacity-0 group-hover:opacity-100 transition-opacity" />
+                                                    {pack.name.includes('Math') ? <Brain className="w-10 h-10 md:w-12 md:h-12 relative z-10" /> :
+                                                        pack.name.includes('Physique') ? <Zap className="w-10 h-10 md:w-12 md:h-12 relative z-10" /> :
+                                                            pack.category === 'Language' ? <Languages className="w-10 h-10 md:w-12 md:h-12 relative z-10" /> :
+                                                                <Rocket className="w-10 h-10 md:w-12 md:h-12 relative z-10" />}
                                                 </div>
-                                                <div className={`flex items-center justify-between pt-10 border-t ${selectedPackIds.includes(pack.id) ? 'border-white/20' : 'border-white/5'}`}>
-                                                    <div className="flex flex-col">
-                                                        <span className="text-[10px] text-slate-500 font-black uppercase tracking-widest">Investissement</span>
-                                                        <span className="text-4xl font-black text-white">150 <span className="text-sm opacity-50">DT</span></span>
-                                                    </div>
-                                                    <div className={`w-14 h-14 rounded-[1.8rem] flex items-center justify-center transition-all duration-500 ${selectedPackIds.includes(pack.id) ? 'bg-white text-indigo-600 scale-110 shadow-2xl' : 'bg-white/5 text-white/30'}`}>
-                                                        {selectedPackIds.includes(pack.id) ? <Check className="w-8 h-8 stroke-[4]" /> : <ArrowRight className="w-8 h-8" />}
-                                                    </div>
+                                                <div className="space-y-3">
+                                                    <span className="text-[10px] font-black uppercase tracking-[0.6em] text-indigo-400/80 mb-2 block">
+                                                        {isSelected ? 'Sélectionné' : 'Premium Track'}
+                                                    </span>
+                                                    <h2 className="text-3xl md:text-4xl font-black text-white tracking-tight group-hover:text-amber-400 transition-colors line-clamp-1 italic">{pack.name}</h2>
                                                 </div>
                                             </div>
+
+                                            <div className="flex justify-center mb-10 relative z-10">
+                                                <div className="bg-white/5 text-indigo-200 px-8 py-3 rounded-2xl text-[11px] font-black uppercase tracking-[0.2em] border border-white/10 backdrop-blur-md">
+                                                    {pack.hours} Heures d'apprentissage
+                                                </div>
+                                            </div>
+
+                                            <p className="text-sm md:text-base text-slate-400 font-medium text-center leading-relaxed mb-16 min-h-[60px] px-4 opacity-70 group-hover:opacity-90 transition-opacity relative z-10">
+                                                {pack.description}
+                                            </p>
+
+                                            <div className={`flex items-center justify-between gap-8 pt-10 border-t relative z-10 ${isSelected ? 'border-indigo-500/50' : 'border-white/10'}`}>
+                                                <div className="flex flex-col">
+                                                    <span className="text-slate-600 line-through text-[11px] font-bold tracking-[0.2em] mb-1">200 DT</span>
+                                                    <div className="flex items-baseline gap-1">
+                                                        <span className="text-5xl font-black text-white">150</span>
+                                                        <span className="text-slate-500 font-bold text-[12px] uppercase">DT</span>
+                                                    </div>
+                                                </div>
+                                                <div
+                                                    className={`w-14 h-14 md:w-16 md:h-16 rounded-[1.5rem] flex items-center justify-center transition-all duration-500 ${isSelected
+                                                        ? 'bg-white text-indigo-600 scale-110 shadow-2xl shadow-white/20'
+                                                        : 'bg-indigo-600 text-white group-hover:bg-indigo-500'
+                                                        }`}
+                                                >
+                                                    {isSelected ? <Check className="w-8 h-8 stroke-[4]" /> : <ArrowRight className="w-8 h-8" />}
+                                                </div>
+                                            </div>
+
+                                            {/* Visual Polish */}
+                                            <div className={`absolute inset-0 bg-gradient-to-br from-indigo-500/[0.05] via-transparent to-amber-500/[0.02] transition-opacity duration-700 pointer-events-none ${isSelected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`} />
+                                            {isSelected && (
+                                                <div className="absolute top-4 right-4 text-indigo-400 animate-pulse">
+                                                    <Sparkles className="w-6 h-6" />
+                                                </div>
+                                            )}
+                                            <div className="absolute -bottom-24 -right-24 w-48 h-48 bg-indigo-500/5 blur-[80px] rounded-full group-hover:bg-indigo-500/10 transition-colors" />
                                         </motion.div>
-                                    ))}
-                                </motion.div>
+                                    );
+                                })}
                             </div>
                         </div>
 

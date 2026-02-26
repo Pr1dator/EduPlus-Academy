@@ -18,6 +18,10 @@ export const testService = {
         const response = await api.patch(`/tests/${id}`, data);
         return response.data;
     },
+    deleteTest: async (id: number) => {
+        const response = await api.delete(`/tests/${id}`);
+        return response.data;
+    },
     addQuestion: async (testId: number, data: any) => {
         const response = await api.post(`/tests/${testId}/questions`, data);
         return response.data;

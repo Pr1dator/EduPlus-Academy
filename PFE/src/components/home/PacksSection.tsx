@@ -8,7 +8,8 @@ import {
     Zap,
     ChevronLeft,
     ChevronRight,
-    ArrowRight
+    ArrowRight,
+    Languages
 } from 'lucide-react';
 
 const categories = [
@@ -35,6 +36,19 @@ const categories = [
             { id: 7, name: 'Java', hours: 40, description: 'Introduction à la programmation orientée objet avec Java.', originalPrice: '250', currentPrice: '180' },
             { id: 8, name: 'Python', hours: 40, description: 'Apprenez la data science et l\'IA avec Python.', originalPrice: '250', currentPrice: '180' },
         ]
+    },
+    {
+        title: 'Langues',
+        icon: Languages,
+        color: '#059669',
+        accent: '#F59E0B',
+        packs: [
+            { id: 9, name: 'Anglais', hours: 40, description: 'Maîtrisez la langue de Shakespeare avec nos experts.', originalPrice: '180', currentPrice: '120' },
+            { id: 10, name: 'Français', hours: 40, description: 'Perfectionnez votre français académique et professionnel.', originalPrice: '180', currentPrice: '120' },
+            { id: 11, name: 'Italien', hours: 40, description: 'Immergez-vous dans la langue et la culture italienne.', originalPrice: '180', currentPrice: '120' },
+            { id: 12, name: 'Espagnol', hours: 40, description: 'Apprenez l\'espagnol pour voyager ou travailler.', originalPrice: '180', currentPrice: '120' },
+            { id: 13, name: 'Allemand', hours: 40, description: 'Maîtrisez l\'allemand pour vos études ou votre carrière.', originalPrice: '180', currentPrice: '120' },
+        ]
     }
 ];
 
@@ -54,7 +68,8 @@ const PackCard = memo(({ pack, color, onClick }: { pack: any, color: string, onC
                     <div className="absolute inset-0 bg-white/20 blur-2xl rounded-full scale-110 opacity-0 group-hover:opacity-100 transition-opacity" />
                     {pack.name.includes('Math') ? <Brain className="w-10 h-10 md:w-12 md:h-12 relative z-10" /> :
                         pack.name.includes('Physique') ? <Zap className="w-10 h-10 md:w-12 md:h-12 relative z-10" /> :
-                            <Rocket className="w-10 h-10 md:w-12 md:h-12 relative z-10" />}
+                            ['Anglais', 'Français', 'Italien', 'Espagnol', 'Allemand'].some(lang => pack.name.includes(lang)) ? <Languages className="w-10 h-10 md:w-12 md:h-12 relative z-10" /> :
+                                <Rocket className="w-10 h-10 md:w-12 md:h-12 relative z-10" />}
                 </div>
                 <div className="space-y-3">
                     <span className="text-[10px] font-black uppercase tracking-[0.6em] text-indigo-400/80 mb-2 block">Premium Track</span>

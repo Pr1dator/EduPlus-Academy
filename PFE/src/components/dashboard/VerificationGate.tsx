@@ -19,9 +19,16 @@ const VerificationGate: React.FC<VerificationGateProps> = ({ children }) => {
     const [step, setStep] = useState<'CHOICE' | 'PAYMENT' | 'TEST'>('CHOICE');
     const [loading, setLoading] = useState(false);
 
+    const hasLanguagePack = user?.subscriptions?.some(s => s.pack.category === 'Language');
+
     // If user is already verified and has payment verified, show content
-    if (user?.isVerified && user?.isPaymentVerified) {
-        return <>{children}</>;
+    if (user?.isVerified && (user?.isPaymentVerified && (hasLanguagePack ? user?.isVerified : true))) {
+        // This is a bit complex, let's simplify:
+        // Case 1: All verified -> show content
+        if (user?.isVerified && user?.isPaymentVerified) return <>{children}</>;
+
+        // Case 2: Payment verified and NOT a language pack -> show content (mark as verified)
+        if (user?.isPaymentVerified && !hasLanguagePack) return <>{children}</>;
     }
 
     const handlePaymentComplete = async () => {
@@ -29,8 +36,16 @@ const VerificationGate: React.FC<VerificationGateProps> = ({ children }) => {
         setTimeout(async () => {
             try {
                 await api.patch('/users/profile', { isPaymentVerified: true });
+                if (!hasLanguagePack) {
+                    // Automatically verify if no language pack
+                    await api.patch('/users/profile', { isVerified: true });
+                }
                 await refreshUser();
-                setStep('TEST');
+
+                if (hasLanguagePack) {
+                    setStep('TEST');
+                }
+                // If no language pack, the refreshUser will trigger the re-render and Case 2 will handle it
             } catch (error) {
                 console.error('Payment verification failed', error);
             } finally {
@@ -66,17 +81,19 @@ const VerificationGate: React.FC<VerificationGateProps> = ({ children }) => {
                                     </p>
                                 </div>
 
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4">
+                                <div className={`grid grid-cols-1 ${hasLanguagePack ? 'md:grid-cols-2' : ''} gap-4 pt-4`}>
                                     <div className="p-6 rounded-3xl bg-white/5 border border-white/10 text-left space-y-3">
                                         <CreditCard className="text-logo-yellow" />
                                         <div className="text-white font-bold">1. Paiement</div>
                                         <p className="text-xs text-slate-500">Vérification de la carte bancaire pour les frais d'inscription.</p>
                                     </div>
-                                    <div className="p-6 rounded-3xl bg-white/5 border border-white/10 text-left space-y-3">
-                                        <Languages className="text-logo-blue" />
-                                        <div className="text-white font-bold">2. Test de Niveau</div>
-                                        <p className="text-xs text-slate-500">Évaluation QCM pour déterminer votre groupe linguistique.</p>
-                                    </div>
+                                    {hasLanguagePack && (
+                                        <div className="p-6 rounded-3xl bg-white/5 border border-white/10 text-left space-y-3">
+                                            <Languages className="text-logo-blue" />
+                                            <div className="text-white font-bold">2. Test de Niveau</div>
+                                            <p className="text-xs text-slate-500">Évaluation QCM pour déterminer votre groupe linguistique.</p>
+                                        </div>
+                                    )}
                                 </div>
 
                                 <button

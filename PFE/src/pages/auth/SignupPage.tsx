@@ -66,10 +66,11 @@ const SignupPage: React.FC = () => {
                 phone,
                 address
             );
+
             setStep('SUCCESS');
         } catch (err: any) {
             setError(err.response?.data?.message || 'L\'inscription a échoué. Veuillez réessayer.');
-            setStep('INFO'); // Go back to start on error
+            setStep('INFO');
         } finally {
             setLoading(false);
         }
@@ -116,62 +117,58 @@ const SignupPage: React.FC = () => {
                                 <div className="space-y-2">
                                     <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 ml-4">Nom Complet</label>
                                     <div className="relative">
+                                        <User className="absolute left-6 top-1/2 -translate-y-1/2 w-5 h-5 text-logo-blue" />
                                         <input
                                             type="text"
                                             value={fullName}
                                             onChange={(e) => setFullName(e.target.value)}
-                                            placeholder="Ex: Ahmed Ben Salem"
-                                            className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:border-logo-blue transition-colors pl-14"
-                                            required
+                                            className="w-full bg-white/5 border border-white/10 rounded-2xl py-5 pl-16 pr-6 text-white placeholder:text-slate-600 focus:outline-none focus:border-logo-blue/50 transition-all font-medium"
+                                            placeholder="John Doe"
                                         />
-                                        <User className="absolute left-6 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500" />
-                                    </div>
-                                </div>
-
-                                <div className="space-y-2">
-                                    <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 ml-4">Email Académique</label>
-                                    <div className="relative">
-                                        <input
-                                            type="email"
-                                            value={email}
-                                            onChange={(e) => setEmail(e.target.value)}
-                                            placeholder="etudiant@eduplus.tn"
-                                            className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:border-logo-blue transition-colors pl-14"
-                                            required
-                                        />
-                                        <Mail className="absolute left-6 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500" />
                                     </div>
                                 </div>
 
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                     <div className="space-y-2">
-                                        <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 ml-4">Téléphone</label>
+                                        <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 ml-4">Email</label>
                                         <div className="relative">
+                                            <Mail className="absolute left-6 top-1/2 -translate-y-1/2 w-5 h-5 text-logo-blue" />
                                             <input
-                                                type="tel"
-                                                value={phone}
-                                                onChange={(e) => setPhone(e.target.value)}
-                                                placeholder="+216 -- --- ---"
-                                                className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:border-logo-blue transition-colors pl-14"
-                                                required
+                                                type="email"
+                                                value={email}
+                                                onChange={(e) => setEmail(e.target.value)}
+                                                className="w-full bg-white/5 border border-white/10 rounded-2xl py-5 pl-16 pr-6 text-white placeholder:text-slate-600 focus:outline-none focus:border-logo-blue/50 transition-all font-medium"
+                                                placeholder="john@example.com"
                                             />
-                                            <Phone className="absolute left-6 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500" />
                                         </div>
                                     </div>
 
                                     <div className="space-y-2">
-                                        <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 ml-4">Adresse</label>
+                                        <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 ml-4">Téléphone</label>
                                         <div className="relative">
+                                            <Phone className="absolute left-6 top-1/2 -translate-y-1/2 w-5 h-5 text-logo-blue" />
                                             <input
-                                                type="text"
-                                                value={address}
-                                                onChange={(e) => setAddress(e.target.value)}
-                                                placeholder="Sousse, Tunisie"
-                                                className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:border-logo-blue transition-colors pl-14"
-                                                required
+                                                type="tel"
+                                                value={phone}
+                                                onChange={(e) => setPhone(e.target.value)}
+                                                className="w-full bg-white/5 border border-white/10 rounded-2xl py-5 pl-16 pr-6 text-white placeholder:text-slate-600 focus:outline-none focus:border-logo-blue/50 transition-all font-medium"
+                                                placeholder="+216 22 123 456"
                                             />
-                                            <MapPin className="absolute left-6 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500" />
                                         </div>
+                                    </div>
+                                </div>
+
+                                <div className="space-y-2">
+                                    <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 ml-4">Adresse</label>
+                                    <div className="relative">
+                                        <MapPin className="absolute left-6 top-1/2 -translate-y-1/2 w-5 h-5 text-logo-blue" />
+                                        <input
+                                            type="text"
+                                            value={address}
+                                            onChange={(e) => setAddress(e.target.value)}
+                                            className="w-full bg-white/5 border border-white/10 rounded-2xl py-5 pl-16 pr-6 text-white placeholder:text-slate-600 focus:outline-none focus:border-logo-blue/50 transition-all font-medium"
+                                            placeholder="Tunis, Tunisie"
+                                        />
                                     </div>
                                 </div>
 
@@ -179,74 +176,59 @@ const SignupPage: React.FC = () => {
                                     <div className="space-y-2">
                                         <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 ml-4">Mot de passe</label>
                                         <div className="relative">
+                                            <Lock className="absolute left-6 top-1/2 -translate-y-1/2 w-5 h-5 text-logo-blue" />
                                             <input
                                                 type="password"
                                                 value={password}
                                                 onChange={(e) => setPassword(e.target.value)}
+                                                className="w-full bg-white/5 border border-white/10 rounded-2xl py-5 pl-16 pr-6 text-white placeholder:text-slate-600 focus:outline-none focus:border-logo-blue/50 transition-all font-medium"
                                                 placeholder="••••••••"
-                                                className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:border-logo-blue transition-colors pl-14"
-                                                required
                                             />
-                                            <Lock className="absolute left-6 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500" />
                                         </div>
                                     </div>
 
                                     <div className="space-y-2">
-                                        <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 ml-4">Confirmation</label>
+                                        <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 ml-4">Confirmer</label>
                                         <div className="relative">
+                                            <Lock className="absolute left-6 top-1/2 -translate-y-1/2 w-5 h-5 text-logo-blue" />
                                             <input
                                                 type="password"
                                                 value={confirmPassword}
                                                 onChange={(e) => setConfirmPassword(e.target.value)}
+                                                className="w-full bg-white/5 border border-white/10 rounded-2xl py-5 pl-16 pr-6 text-white placeholder:text-slate-600 focus:outline-none focus:border-logo-blue/50 transition-all font-medium"
                                                 placeholder="••••••••"
-                                                className={`w-full bg-white/5 border ${password && confirmPassword && password !== confirmPassword ? 'border-red-500/50' : 'border-white/10'} rounded-2xl px-6 py-4 text-white focus:border-logo-blue transition-colors pl-14`}
-                                                required
                                             />
-                                            <Lock className="absolute left-6 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500" />
-                                            {password && confirmPassword && password !== confirmPassword && (
-                                                <AlertCircle className="absolute right-6 top-1/2 -translate-y-1/2 w-4 h-4 text-red-500" />
-                                            )}
                                         </div>
                                     </div>
                                 </div>
 
                                 {error && (
-                                    <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-500 text-xs font-bold flex items-center gap-3">
-                                        <CheckCircle2 className="w-4 h-4 rotate-180" />
+                                    <motion.div
+                                        initial={{ opacity: 0, y: -10 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        className="p-4 rounded-2xl bg-riot-red/10 border border-riot-red/20 flex items-center gap-3 text-riot-red text-sm font-bold"
+                                    >
+                                        <AlertCircle className="w-5 h-5" />
                                         {error}
-                                    </div>
+                                    </motion.div>
                                 )}
 
                                 <button
                                     type="submit"
-                                    className="w-full py-5 rounded-2xl bg-logo-blue text-white font-black text-xl shadow-xl shadow-logo-blue/20 flex items-center justify-center gap-3 group"
+                                    className="w-full bg-logo-blue text-white rounded-2xl py-5 font-black text-xl hover:bg-logo-blue/80 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-3 group"
                                 >
                                     Suivant
                                     <ArrowRight className="w-6 h-6 group-hover:translate-x-1 transition-transform" />
                                 </button>
 
-                                <div className="text-center space-y-6 pt-4">
+                                <div className="text-center">
                                     <button
                                         type="button"
-                                        onClick={() => navigate('/')}
-                                        className="text-slate-500 hover:text-white transition-colors text-[11px] font-black uppercase tracking-[0.2em] flex items-center justify-center gap-2 mx-auto"
+                                        onClick={() => navigate('/?login=true')}
+                                        className="text-slate-500 hover:text-white text-xs font-black uppercase tracking-widest transition-colors"
                                     >
-                                        <ChevronLeft className="w-4 h-4" />
-                                        Retour à l'accueil
+                                        Déjà un compte ? Se connecter
                                     </button>
-
-                                    <div className="pt-8 border-t border-white/5 w-full text-center">
-                                        <p className="text-[13px] text-slate-500 font-black uppercase tracking-[0.2em]">
-                                            DÉJÀ UN COMPTE ?
-                                            <button
-                                                type="button"
-                                                onClick={() => navigate('/?login=true')}
-                                                className="text-indigo-400 ml-2 hover:text-indigo-300 transition-colors"
-                                            >
-                                                SE CONNECTER
-                                            </button>
-                                        </p>
-                                    </div>
                                 </div>
                             </form>
                         </motion.div>

@@ -81,6 +81,20 @@ const TestManagement: React.FC = () => {
         }
     };
 
+    const handleDeleteTest = async (testId: number) => {
+        if (!window.confirm('Êtes-vous sûr de vouloir supprimer ce test ? Cette action est irréversible.')) return;
+        try {
+            await testService.deleteTest(testId);
+            if (selectedTest?.id === testId) {
+                setSelectedTest(null);
+            }
+            fetchTests();
+        } catch (error) {
+            console.error(error);
+            alert('Échec de la suppression du test.');
+        }
+    };
+
     const handleAddQuestion = async () => {
         if (!selectedTest) return;
         const newQuestion = {
@@ -182,21 +196,37 @@ const TestManagement: React.FC = () => {
                             >
                                 <div className="flex justify-between items-start mb-4">
                                     <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-riot-teal font-black">
-                                        {test.language === 'FRENCH' ? 'FR' : 'EN'}
+                                        {test.language === 'FRENCH' ? 'FR' :
+                                            test.language === 'ENGLISH' ? 'EN' :
+                                                test.language === 'ITALIAN' ? 'IT' :
+                                                    test.language === 'SPANISH' ? 'ES' :
+                                                        test.language === 'GERMAN' ? 'DE' : '??'}
                                     </div>
-                                    <button
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            handleTogglePublish(test.id, test.isPublished);
-                                        }}
-                                        className={`px-3 py-1 rounded-full text-[9px] font-black uppercase flex items-center gap-1 border ${test.isPublished
-                                            ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
-                                            : 'bg-riot-red/10 text-riot-red border-riot-red/20'
-                                            }`}
-                                    >
-                                        <div className={`w-1.5 h-1.5 rounded-full ${test.isPublished ? 'bg-emerald-500' : 'bg-riot-red'}`} />
-                                        {test.isPublished ? 'Publié' : 'Brouillon'}
-                                    </button>
+                                    <div className="flex items-center gap-2">
+                                        <button
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                handleTogglePublish(test.id, test.isPublished);
+                                            }}
+                                            className={`px-3 py-1 rounded-full text-[9px] font-black uppercase flex items-center gap-1 border ${test.isPublished
+                                                ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
+                                                : 'bg-riot-red/10 text-riot-red border-riot-red/20'
+                                                }`}
+                                        >
+                                            <div className={`w-1.5 h-1.5 rounded-full ${test.isPublished ? 'bg-emerald-500' : 'bg-riot-red'}`} />
+                                            {test.isPublished ? 'Publié' : 'Brouillon'}
+                                        </button>
+                                        <button
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                handleDeleteTest(test.id);
+                                            }}
+                                            className="p-1.5 rounded-lg bg-red-500/10 text-red-500 hover:bg-red-500/20 transition-all border border-red-500/20"
+                                            title="Supprimer"
+                                        >
+                                            <Trash2 size={12} />
+                                        </button>
+                                    </div>
                                 </div>
                                 <h4 className="font-bold text-white mb-1">{test.title}</h4>
                                 <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest leading-relaxed">
@@ -215,7 +245,11 @@ const TestManagement: React.FC = () => {
                                 <div>
                                     <h3 className="text-2xl font-black text-white tracking-tighter mb-1 uppercase italic">{selectedTest.title}</h3>
                                     <p className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">
-                                        {selectedTest.language === 'FRENCH' ? 'Français' : 'Anglais'} • Placement Evaluation
+                                        {selectedTest.language === 'FRENCH' ? 'Français' :
+                                            selectedTest.language === 'ENGLISH' ? 'Anglais' :
+                                                selectedTest.language === 'ITALIAN' ? 'Italien' :
+                                                    selectedTest.language === 'SPANISH' ? 'Espagnol' :
+                                                        selectedTest.language === 'GERMAN' ? 'Allemand' : selectedTest.language} • Placement Evaluation
                                     </p>
                                 </div>
                                 <div className="flex flex-wrap gap-3">
@@ -224,6 +258,16 @@ const TestManagement: React.FC = () => {
                                         {importLoading ? 'Importation...' : 'Importer (PDF/DOC)'}
                                         <input type="file" className="hidden" onChange={handleFileUpload} accept=".pdf,.doc,.docx" disabled={importLoading} />
                                     </label>
+                                    <button
+                                        onClick={() => handleTogglePublish(selectedTest.id, selectedTest.isPublished)}
+                                        className={`flex items-center gap-2 font-black py-2.5 px-6 rounded-xl transition-all text-[10px] uppercase tracking-tighter border ${selectedTest.isPublished
+                                            ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-500 hover:bg-emerald-500/20'
+                                            : 'bg-riot-red/10 border-riot-red/30 text-riot-red hover:bg-riot-red/20'
+                                            }`}
+                                    >
+                                        <div className={`w-1.5 h-1.5 rounded-full ${selectedTest.isPublished ? 'bg-emerald-500' : 'bg-riot-red'}`} />
+                                        {selectedTest.isPublished ? 'Dépublier' : 'Publier le Test'}
+                                    </button>
                                     <button
                                         onClick={handleAddQuestion}
                                         className="flex items-center gap-2 bg-white/5 border border-white/10 text-white font-black py-2.5 px-6 rounded-xl hover:bg-white/10 transition-all text-[10px] uppercase tracking-tighter"
@@ -370,6 +414,9 @@ const TestManagement: React.FC = () => {
                                     >
                                         <option value="FRENCH" className="text-black">Français</option>
                                         <option value="ENGLISH" className="text-black">Anglais</option>
+                                        <option value="ITALIAN" className="text-black">Italien</option>
+                                        <option value="SPANISH" className="text-black">Espagnol</option>
+                                        <option value="GERMAN" className="text-black">Allemand</option>
                                     </select>
                                 </div>
                                 <div className="flex gap-4 pt-4">

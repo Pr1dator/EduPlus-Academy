@@ -19,9 +19,15 @@ export interface User {
         id: number;
         pack: {
             name: string;
+            category: string;
         };
         type: 'INDIVIDUAL' | 'GROUP';
         status: string;
+    }>;
+    testResults?: Array<{
+        language: 'FRENCH' | 'ENGLISH' | 'ITALIAN' | 'SPANISH' | 'GERMAN';
+        score: number;
+        assignedLevel: string;
     }>;
 }
 

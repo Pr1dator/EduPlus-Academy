@@ -13,7 +13,7 @@ import LanguageTest from '../shared/LanguageTest';
 import { Zap } from 'lucide-react';
 
 const StudentDashboard: React.FC = () => {
-    const { user, refreshUser } = useAuth();
+    const { user, refreshUser, logout } = useAuth();
     const [activeItem, setActiveItem] = useState('dashboard');
 
     useEffect(() => {
@@ -21,6 +21,34 @@ const StudentDashboard: React.FC = () => {
     }, []);
 
     const activeSubscription = user?.subscriptions?.find((sub: any) => sub.status === 'ACTIVE');
+
+    // Detect required languages from subscriptions
+    const requiredLanguages = React.useMemo(() => {
+        if (!user?.subscriptions) return [];
+        return user.subscriptions
+            .filter((sub: any) => {
+                const cat = sub.pack?.category;
+                return cat === 'Language' || cat === 'Langues';
+            })
+            .map((sub: any) => {
+                const name = sub.pack?.name || '';
+                if (name.includes('Anglais') || name.includes('English')) return 'ENGLISH';
+                if (name.includes('Français') || name.includes('French')) return 'FRENCH';
+                if (name.includes('Italien') || name.includes('Italian')) return 'ITALIAN';
+                if (name.includes('Espagnol') || name.includes('Spanish')) return 'SPANISH';
+                if (name.includes('Allemand') || name.includes('German')) return 'GERMAN';
+                return null;
+            })
+            .filter((lang): lang is ('FRENCH' | 'ENGLISH' | 'ITALIAN' | 'SPANISH' | 'GERMAN') => lang !== null);
+    }, [user?.subscriptions]);
+
+    // Filter out languages already tested
+    const remainingLanguages = React.useMemo(() => {
+        const testedLanguages = user?.testResults?.map((r: any) => r.language) || [];
+        return Array.from(new Set(requiredLanguages.filter(lang => !testedLanguages.includes(lang as any))));
+    }, [requiredLanguages, user?.testResults]);
+
+    const showPlacementPrompt = user?.isPaymentVerified && remainingLanguages.length > 0;
 
     const renderContent = () => {
         switch (activeItem) {
@@ -56,6 +84,28 @@ const StudentDashboard: React.FC = () => {
                             {/* Ambient decoration */}
                             <div className="absolute top-0 right-0 w-64 h-64 bg-logo-blue/10 blur-[60px] rounded-full -mr-20 -mt-20 group-hover:bg-logo-blue/20 transition-all duration-700" />
                         </motion.div>
+
+                        {/* Placement Test Call to Action */}
+                        {showPlacementPrompt && (
+                            <motion.div
+                                initial={{ opacity: 0, x: -20 }}
+                                animate={{ opacity: 1, x: 0 }}
+                                className="p-8 rounded-[2.5rem] bg-riot-red/10 border border-riot-red/20 flex flex-col md:flex-row justify-between items-center gap-6 shadow-2xl shadow-riot-red/5"
+                            >
+                                <div className="space-y-2">
+                                    <h3 className="text-2xl font-black text-white">Test de Niveau Requis</h3>
+                                    <p className="text-slate-400 font-medium max-w-xl">
+                                        Votre paiement est vérifié ! Veuillez passer vos tests de placement pour les langues sélectionnées ({remainingLanguages.join(', ')}) afin de commencer vos cours.
+                                    </p>
+                                </div>
+                                <button
+                                    onClick={() => setActiveItem('level_test')}
+                                    className="px-8 py-4 rounded-2xl bg-white text-riot-obsidian font-black uppercase tracking-widest text-xs hover:bg-logo-blue hover:text-white transition-all whitespace-nowrap"
+                                >
+                                    Passer le test
+                                </button>
+                            </motion.div>
+                        )}
 
                         {/* Grid Stats / Highlights */}
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -127,7 +177,15 @@ const StudentDashboard: React.FC = () => {
             case 'exams':
                 return <QuizPage />;
             case 'level_test':
-                return <LanguageTest />;
+                return (
+                    <LanguageTest
+                        allowedLanguages={remainingLanguages}
+                        onComplete={() => {
+                            refreshUser();
+                            setActiveItem('dashboard');
+                        }}
+                    />
+                );
             case 'profile':
                 return <ProfilePage onNavigate={setActiveItem} />;
             default:
@@ -141,17 +199,17 @@ const StudentDashboard: React.FC = () => {
         }
     };
 
-    const { logout } = useAuth();
+    const handleLogout = () => {
+        logout();
+        window.location.href = '/';
+    };
 
     return (
         <DashboardLayout
             role="student"
             activeItem={activeItem}
             onItemClick={setActiveItem}
-            onLogout={() => {
-                logout();
-                window.location.href = '/';
-            }}
+            onLogout={handleLogout}
         >
             <VerificationGate>
                 <AnimatePresence mode="wait">
