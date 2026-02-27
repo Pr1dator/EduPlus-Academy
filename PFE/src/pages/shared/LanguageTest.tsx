@@ -16,7 +16,7 @@ interface LanguageTestProps {
 
 const LanguageTest: React.FC<LanguageTestProps> = ({ initialLanguage, allowedLanguages, onComplete }) => {
     const { user, refreshUser } = useAuth();
-    const [status, setStatus] = useState<'LOADING' | 'SELECT' | 'TEST' | 'RESULT'>('LOADING');
+    const [status, setStatus] = useState<'LOADING' | 'DASHBOARD' | 'SELECT' | 'TEST' | 'RESULT'>('LOADING');
     const [availability, setAvailability] = useState<Record<string, boolean>>({});
     const [test, setTest] = useState<any>(null);
     const [currentQuestionIdx, setCurrentQuestionIdx] = useState(0);
@@ -31,16 +31,16 @@ const LanguageTest: React.FC<LanguageTestProps> = ({ initialLanguage, allowedLan
 
         return user.subscriptions
             .filter((sub: any) => {
-                const cat = sub.pack?.category;
-                return cat === 'Language' || cat === 'Langues';
+                const cat = sub.pack?.category?.toLowerCase();
+                return cat === 'language' || cat === 'langues' || cat === 'langue';
             })
             .map((sub: any) => {
-                const name = sub.pack?.name || '';
-                if (name.includes('Anglais') || name.includes('English')) return 'ENGLISH';
-                if (name.includes('Français') || name.includes('French')) return 'FRENCH';
-                if (name.includes('Italien') || name.includes('Italian')) return 'ITALIAN';
-                if (name.includes('Espagnol') || name.includes('Spanish')) return 'SPANISH';
-                if (name.includes('Allemand') || name.includes('German')) return 'GERMAN';
+                const name = (sub.pack?.name || '').toLowerCase();
+                if (name.includes('anglais') || name.includes('english')) return 'ENGLISH';
+                if (name.includes('français') || name.includes('french')) return 'FRENCH';
+                if (name.includes('italien') || name.includes('italian')) return 'ITALIAN';
+                if (name.includes('espagnol') || name.includes('spanish')) return 'SPANISH';
+                if (name.includes('allemand') || name.includes('german')) return 'GERMAN';
                 return null;
             })
             .filter((lang): lang is ('FRENCH' | 'ENGLISH' | 'ITALIAN' | 'SPANISH' | 'GERMAN') => lang !== null);
@@ -49,20 +49,22 @@ const LanguageTest: React.FC<LanguageTestProps> = ({ initialLanguage, allowedLan
     useEffect(() => {
         if (initialLanguage) {
             startTest(initialLanguage);
+        } else if (user?.testResults && user.testResults.length > 0) {
+            setStatus('DASHBOARD');
+            fetchAvailability();
         } else {
             fetchAvailability();
         }
-    }, [initialLanguage]);
+    }, [initialLanguage, user]);
 
     const fetchAvailability = async () => {
         try {
-            setStatus('LOADING');
             const res = await testService.getAvailability();
             setAvailability(res.data);
-            setStatus('SELECT');
+            setStatus(current => current === 'LOADING' ? 'SELECT' : current);
         } catch (error) {
             console.error('Failed to fetch availability:', error);
-            setStatus('SELECT');
+            setStatus(current => current === 'LOADING' ? 'SELECT' : current);
         }
     };
 
@@ -139,6 +141,84 @@ const LanguageTest: React.FC<LanguageTestProps> = ({ initialLanguage, allowedLan
         return (
             <div className="min-h-screen bg-riot-obsidian flex items-center justify-center">
                 <Loader2 className="w-12 h-12 text-logo-blue animate-spin" />
+            </div>
+        );
+    }
+
+    if (status === 'DASHBOARD') {
+        return (
+            <div className="min-h-screen bg-riot-obsidian p-6 md:p-12">
+                <div className="max-w-6xl mx-auto space-y-12">
+                    <div className="space-y-4">
+                        <h2 className="text-4xl md:text-5xl font-black text-white tracking-tighter">Mes Résultats <span className="text-logo-blue">de Niveau</span></h2>
+                        <p className="text-slate-400 font-medium text-lg max-w-2xl">
+                            Voici le récapitulatif de vos tests de placement. Vos cours sont débloqués en fonction de ces niveaux.
+                        </p>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {(effectiveAllowedLanguages || []).map(lang => {
+                            const result = user?.testResults?.find((r: any) => r.language === lang);
+                            const isAvailable = availability[lang];
+                            const langNames: Record<string, string> = {
+                                'FRENCH': 'Français', 'ENGLISH': 'Anglais', 'ITALIAN': 'Italien', 'SPANISH': 'Espagnol', 'GERMAN': 'Allemand'
+                            };
+
+                            return (
+                                <div key={lang} className="p-8 rounded-[2.5rem] bg-white/[0.03] border border-white/10 flex flex-col justify-between min-h-[250px] relative overflow-hidden group">
+                                    <div className="relative z-10 space-y-6">
+                                        <div className="flex justify-between items-start">
+                                            <div className={`w-14 h-14 rounded-2xl flex items-center justify-center font-black text-xl ${result ? 'bg-logo-blue text-white shadow-lg shadow-logo-blue/20' : 'bg-white/5 text-slate-500'}`}>
+                                                {lang.substring(0, 2)}
+                                            </div>
+                                            {result && (
+                                                <div className="px-4 py-1.5 rounded-full bg-green-500/10 border border-green-500/20 text-green-400 text-[10px] font-black uppercase tracking-widest">
+                                                    Complété
+                                                </div>
+                                            )}
+                                        </div>
+                                        <div>
+                                            <h3 className="text-2xl font-black text-white">{langNames[lang]}</h3>
+                                            {result ? (
+                                                <div className="mt-2 space-y-1">
+                                                    <p className="text-slate-400 font-bold uppercase text-[11px] tracking-widest">Niveau Assigné</p>
+                                                    <p className="text-3xl font-black text-logo-blue">{result.assignedLevel}</p>
+                                                    <p className="text-slate-500 text-xs font-medium">Score: {result.score} pts</p>
+                                                </div>
+                                            ) : (
+                                                <p className="text-slate-500 font-medium mt-2">Test non effectué</p>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    <div className="mt-8 relative z-10">
+                                        {result ? (
+                                            <div className="w-full py-4 bg-white/5 text-slate-500 rounded-2xl font-black text-xs text-center uppercase tracking-widest flex items-center justify-center gap-2">
+                                                <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                                                Score Validé
+                                            </div>
+                                        ) : isAvailable ? (
+                                            <button
+                                                onClick={() => startTest(lang as any)}
+                                                className="w-full py-4 rounded-2xl font-black text-sm transition-all flex items-center justify-center gap-2 bg-logo-blue text-white hover:scale-105 shadow-xl shadow-logo-blue/20"
+                                            >
+                                                Commencer le test
+                                                <ArrowRight className="w-4 h-4" />
+                                            </button>
+                                        ) : (
+                                            <div className="w-full py-4 bg-white/5 text-slate-600 rounded-2xl font-black text-sm text-center">
+                                                Indisponible
+                                            </div>
+                                        )}
+                                    </div>
+                                    <div className="absolute -bottom-10 -right-10 w-32 h-32 bg-logo-blue/5 rounded-full blur-3xl group-hover:bg-logo-blue/10 transition-all" />
+                                </div>
+                            );
+                        })}
+                    </div>
+
+                    {/* Removed bottom button to see other tests */}
+                </div>
             </div>
         );
     }
@@ -338,7 +418,8 @@ const LanguageTest: React.FC<LanguageTestProps> = ({ initialLanguage, allowedLan
                     <div className="w-32 h-32 rounded-full border-4 border-emerald-500/30 flex items-center justify-center mx-auto mb-6 p-2">
                         <div className="w-full h-full rounded-full bg-emerald-500 flex flex-col items-center justify-center shadow-2xl shadow-emerald-500/50">
                             <span className="text-[10px] uppercase font-black text-emerald-100">Score</span>
-                            <span className="text-3xl font-black text-white mt-1">{result?.percentage}%</span>
+                            <span className="text-2xl font-black text-white mt-1 leading-none">{result?.score} / {result?.totalQuestions}</span>
+                            <span className="text-[10px] font-bold text-emerald-100/60 mt-1">{result?.percentage}%</span>
                         </div>
                     </div>
 

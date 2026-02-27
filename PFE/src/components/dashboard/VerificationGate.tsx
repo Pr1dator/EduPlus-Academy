@@ -21,14 +21,14 @@ const VerificationGate: React.FC<VerificationGateProps> = ({ children }) => {
 
     const hasLanguagePack = user?.subscriptions?.some(s => s.pack.category === 'Language');
 
-    // If user is already verified and has payment verified, show content
-    if (user?.isVerified && (user?.isPaymentVerified && (hasLanguagePack ? user?.isVerified : true))) {
-        // This is a bit complex, let's simplify:
-        // Case 1: All verified -> show content
-        if (user?.isVerified && user?.isPaymentVerified) return <>{children}</>;
+    // If user has passed placement test and has payment verified, show content
+    if (user?.hasPassedPlacementTest && user?.isPaymentVerified) {
+        return <>{children}</>;
+    }
 
-        // Case 2: Payment verified and NOT a language pack -> show content (mark as verified)
-        if (user?.isPaymentVerified && !hasLanguagePack) return <>{children}</>;
+    // Special case: Payment verified but NO language pack needed -> show content
+    if (user?.isPaymentVerified && !hasLanguagePack) {
+        return <>{children}</>;
     }
 
     const handlePaymentComplete = async () => {
@@ -37,8 +37,8 @@ const VerificationGate: React.FC<VerificationGateProps> = ({ children }) => {
             try {
                 await api.patch('/users/profile', { isPaymentVerified: true });
                 if (!hasLanguagePack) {
-                    // Automatically verify if no language pack
-                    await api.patch('/users/profile', { isVerified: true });
+                    // Automatically mark as passed if no language pack needed
+                    await api.patch('/users/profile', { hasPassedPlacementTest: true });
                 }
                 await refreshUser();
 

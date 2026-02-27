@@ -5,7 +5,6 @@ import {
     Image as ImageIcon,
     Clock,
     Search,
-    Filter,
     Loader2,
     SkipBack,
     SkipForward,
@@ -41,6 +40,9 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId }) =>
     const [activeLesson, setActiveLesson] = useState<any>(null);
     const [zoom, setZoom] = useState(1);
     const [isFullscreen, setIsFullscreen] = useState(false);
+    const [searchQuery, setSearchQuery] = useState('');
+    const [categoryFilter, setCategoryFilter] = useState('all');
+    const [languageFilter, setLanguageFilter] = useState('all');
     const playerRef = React.useRef<HTMLDivElement>(null);
 
     React.useEffect(() => {
@@ -99,6 +101,15 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId }) =>
         if (previewId) fetchPreview();
     }, [user, previewId]);
 
+    const filteredCourses = React.useMemo(() => {
+        return courses.filter(course => {
+            const matchesSearch = course.title.toLowerCase().includes(searchQuery.toLowerCase());
+            const matchesCategory = categoryFilter === 'all' || course.category === categoryFilter;
+            const matchesLanguage = languageFilter === 'all' || course.language === languageFilter;
+            return matchesSearch && matchesCategory && matchesLanguage;
+        });
+    }, [courses, searchQuery, categoryFilter, languageFilter]);
+
     const handleCourseClick = async (course: any) => {
         setIsLoading(true);
         try {
@@ -121,24 +132,93 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId }) =>
         <div className="space-y-8 pb-20">
             {/* Header / Filter Section */}
             {view === 'grid' && (
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-                    <div>
-                        <h2 className="text-3xl font-black text-white">Mes Cours</h2>
-                        <p className="text-slate-400 font-medium">Continuez votre apprentissage là où vous vous êtes arrêté.</p>
+                <div className="space-y-6">
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                        <div>
+                            <h2 className="text-4xl font-black text-white tracking-tight">Mes Cours</h2>
+                            <p className="text-slate-400 font-medium">Continuez votre apprentissage là où vous vous êtes arrêté.</p>
+                        </div>
+
+                        <div className="flex items-center gap-4">
+                            <div className="relative group">
+                                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 group-focus-within:text-logo-blue transition-colors" />
+                                <input
+                                    type="text"
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    placeholder="Rechercher un cours..."
+                                    className="bg-white/5 border border-white/10 rounded-2xl pl-12 pr-6 py-3 text-sm text-white placeholder:text-slate-600 focus:outline-none focus:border-logo-blue/50 transition-all w-64"
+                                />
+                            </div>
+                        </div>
                     </div>
 
-                    <div className="flex items-center gap-4">
-                        <div className="relative group">
-                            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 group-focus-within:text-logo-blue transition-colors" />
-                            <input
-                                type="text"
-                                placeholder="Rechercher un cours..."
-                                className="bg-white/5 border border-white/10 rounded-2xl pl-12 pr-6 py-3 text-sm text-white placeholder:text-slate-600 focus:outline-none focus:border-logo-blue/50 transition-all w-64"
-                            />
-                        </div>
-                        <button className="p-3 bg-white/5 border border-white/10 rounded-2xl hover:bg-white/10 transition-colors">
-                            <Filter className="w-5 h-5 text-slate-400" />
+                    {/* Filter Bar */}
+                    <div className="flex flex-wrap items-center gap-3">
+                        <button
+                            onClick={() => { setCategoryFilter('all'); setLanguageFilter('all'); }}
+                            className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${categoryFilter === 'all' ? 'bg-logo-blue text-white shadow-lg shadow-logo-blue/20' : 'bg-white/5 text-slate-500 hover:bg-white/10'}`}
+                        >
+                            Tout
                         </button>
+                        {[
+                            { label: 'Scientifique', value: 'Scientifique' },
+                            { label: 'Informatique', value: 'Informatique' },
+                            { label: 'Langues', value: 'Langues' }
+                        ].map(cat => (
+                            <button
+                                key={cat.value}
+                                onClick={() => { setCategoryFilter(cat.value); setLanguageFilter('all'); }}
+                                className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${categoryFilter === cat.value ? 'bg-logo-blue text-white shadow-lg shadow-logo-blue/20' : 'bg-white/5 text-slate-500 hover:bg-white/10'}`}
+                            >
+                                {cat.label}
+                            </button>
+                        ))}
+
+                        {/* Sub-filters for Scientifique */}
+                        {categoryFilter === 'Scientifique' && (
+                            <div className="flex flex-wrap items-center gap-2 md:gap-3 md:ml-4 md:pl-4 md:border-l border-white/10 w-full md:w-auto pt-4 md:pt-0">
+                                {['MATH', 'PHYSIQUE', 'CHIMIE', 'SVT'].map(subject => (
+                                    <button
+                                        key={subject}
+                                        onClick={() => setLanguageFilter(subject)}
+                                        className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${languageFilter === subject ? 'bg-riot-teal text-white shadow-lg shadow-riot-teal/20' : 'bg-white/5 text-slate-500 hover:bg-white/10'}`}
+                                    >
+                                        {subject === 'MATH' ? 'Mathématiques' : subject}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+
+                        {/* Sub-filters for Informatique */}
+                        {categoryFilter === 'Informatique' && (
+                            <div className="flex flex-wrap items-center gap-2 md:gap-3 md:ml-4 md:pl-4 md:border-l border-white/10 w-full md:w-auto pt-4 md:pt-0">
+                                {['REACT', 'NODE', 'MOBILE', 'AI', 'DESIGN'].map(subject => (
+                                    <button
+                                        key={subject}
+                                        onClick={() => setLanguageFilter(subject)}
+                                        className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${languageFilter === subject ? 'bg-riot-teal text-white shadow-lg shadow-riot-teal/20' : 'bg-white/5 text-slate-500 hover:bg-white/10'}`}
+                                    >
+                                        {subject}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+
+                        {/* Sub-filters for Langues */}
+                        {categoryFilter === 'Langues' && (
+                            <div className="flex flex-wrap items-center gap-2 md:gap-3 md:ml-4 md:pl-4 md:border-l border-white/10 w-full md:w-auto pt-4 md:pt-0">
+                                {['ENGLISH', 'FRENCH', 'ITALIAN', 'SPANISH', 'GERMAN'].map(lang => (
+                                    <button
+                                        key={lang}
+                                        onClick={() => setLanguageFilter(lang)}
+                                        className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${languageFilter === lang ? 'bg-riot-teal text-white shadow-lg shadow-riot-teal/20' : 'bg-white/5 text-slate-500 hover:bg-white/10'}`}
+                                    >
+                                        {lang}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
                     </div>
                 </div>
             )}
@@ -156,11 +236,11 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId }) =>
                             <div className="col-span-full flex justify-center py-20">
                                 <Loader2 className="w-10 h-10 animate-spin text-logo-blue" />
                             </div>
-                        ) : courses.length === 0 ? (
+                        ) : filteredCourses.length === 0 ? (
                             <div className="col-span-full text-center py-20 text-slate-500">
-                                Aucun cours disponible pour votre classe.
+                                Aucun cours ne correspond à votre recherche.
                             </div>
-                        ) : courses.map((course) => (
+                        ) : filteredCourses.map((course) => (
                             <motion.div
                                 key={course.id}
                                 whileHover={{ scale: 1.02 }}
@@ -187,9 +267,21 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId }) =>
 
                                     <div className="flex-1 flex flex-col pt-2">
                                         <div className="flex items-center justify-between mb-2">
-                                            <span className="text-[10px] font-black uppercase tracking-[0.2em] px-3 py-1 bg-logo-blue/10 text-logo-blue rounded-full">
-                                                {course.type || 'COURS'}
-                                            </span>
+                                            <div className="flex items-center gap-2">
+                                                <span className="text-[10px] font-black uppercase tracking-[0.2em] px-3 py-1 bg-logo-blue/10 text-logo-blue rounded-full">
+                                                    {course.category || course.type || 'COURS'}
+                                                </span>
+                                                {course.language && (
+                                                    <span className="text-[10px] font-black uppercase tracking-[0.2em] px-3 py-1 bg-riot-teal/10 text-riot-teal rounded-full">
+                                                        {course.language}
+                                                    </span>
+                                                )}
+                                                {course.class?.name && (
+                                                    <span className="text-[10px] font-black uppercase tracking-[0.2em] px-3 py-1 bg-white/5 text-slate-400 rounded-full border border-white/5">
+                                                        {course.class.name}
+                                                    </span>
+                                                )}
+                                            </div>
                                             <span className="text-slate-500 text-xs font-bold flex items-center gap-1">
                                                 <Clock className="w-3 h-3" /> {course.duration || 'N/A'}
                                             </span>
@@ -241,19 +333,19 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId }) =>
                             {/* Focused Content Area */}
                             <div className="bg-riot-obsidian/50 border border-white/10 rounded-[2.5rem] overflow-hidden shadow-2xl backdrop-blur-md">
                                 {/* Content Header/Breadcrumb */}
-                                <div className="px-8 py-4 border-b border-white/5 flex items-center justify-between bg-white/[0.02]">
-                                    <div className="flex items-center gap-4">
-                                        <div className="w-8 h-8 rounded-xl bg-logo-blue/10 flex items-center justify-center">
+                                <div className="px-4 md:px-8 py-4 border-b border-white/5 flex items-center justify-between bg-white/[0.02] gap-4">
+                                    <div className="flex items-center gap-3 md:gap-4 min-w-0">
+                                        <div className="w-8 h-8 rounded-xl bg-logo-blue/10 flex items-center justify-center shrink-0">
                                             <BookOpen className="w-4 h-4 text-logo-blue" />
                                         </div>
-                                        <div>
+                                        <div className="min-w-0">
                                             <span className="text-[10px] font-black uppercase text-slate-500 tracking-widest">{activeLesson?.type}</span>
-                                            <h2 className="text-sm font-black text-white">{activeLesson?.title}</h2>
+                                            <h2 className="text-sm font-black text-white truncate">{activeLesson?.title}</h2>
                                         </div>
                                     </div>
-                                    <div className="flex items-center gap-3">
+                                    <div className="flex items-center gap-2 md:gap-3 shrink-0">
                                         {activeLesson?.type === 'IMAGE' && (
-                                            <div className="flex items-center bg-white/5 border border-white/10 rounded-xl overflow-hidden p-0.5">
+                                            <div className="hidden sm:flex items-center bg-white/5 border border-white/10 rounded-xl overflow-hidden p-0.5">
                                                 <button onClick={() => handleZoom(0.25)} className="p-2 hover:bg-white/10 text-slate-400 hover:text-white transition-colors"><ZoomIn className="w-4 h-4" /></button>
                                                 <div className="w-px h-4 bg-white/10" />
                                                 <button onClick={() => handleZoom(-0.25)} className="p-2 hover:bg-white/10 text-slate-400 hover:text-white transition-colors"><ZoomOut className="w-4 h-4" /></button>
@@ -265,7 +357,7 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId }) =>
                                         >
                                             {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
                                         </button>
-                                        <div className="w-px h-6 bg-white/5 mx-1" />
+                                        <div className="w-px h-6 bg-white/5 mx-1 hidden sm:block" />
                                         <button
                                             onClick={() => {
                                                 if (!selectedCourse || !activeLesson) return;
@@ -276,7 +368,7 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId }) =>
                                             className="flex items-center gap-2 px-3 py-2 bg-white/5 border border-white/10 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-white hover:bg-white/10 transition-all group"
                                         >
                                             <SkipBack className="w-3 h-3 group-hover:-translate-x-1 transition-transform" />
-                                            Précédent
+                                            <span className="hidden md:inline">Précédent</span>
                                         </button>
                                         <button
                                             onClick={() => {
@@ -287,7 +379,7 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId }) =>
                                             }}
                                             className="px-4 py-2 bg-logo-blue text-black text-[10px] font-black uppercase tracking-widest rounded-xl hover:scale-105 transition-all flex items-center gap-2 group shadow-lg shadow-logo-blue/10"
                                         >
-                                            Suivant <SkipForward className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
+                                            <span className="hidden md:inline">Suivant</span> <SkipForward className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
                                         </button>
                                     </div>
                                 </div>
@@ -300,21 +392,34 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId }) =>
                                     {activeLesson ? (
                                         activeLesson.type === 'VIDEO' || activeLesson.type === 'video' ? (
                                             <div className="w-full h-full">
-                                                {activeLesson.content?.includes('youtube.com') || activeLesson.content?.includes('youtu.be') ? (
-                                                    <iframe
-                                                        src={`https://www.youtube.com/embed/${activeLesson.content.split('v=')[1]?.split('&')[0] || activeLesson.content.split('/').pop()}?autoplay=1&modestbranding=1&rel=0`}
-                                                        className="w-full h-full border-none"
-                                                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                                        allowFullScreen
-                                                    />
-                                                ) : (
-                                                    <video
-                                                        src={getImageUrl(activeLesson.url || activeLesson.content)}
-                                                        className="w-full h-full"
-                                                        controls
-                                                        autoPlay
-                                                    />
-                                                )}
+                                                {(() => {
+                                                    const videoSource = activeLesson.url || activeLesson.content;
+                                                    const isYouTube = videoSource?.includes('youtube.com') || videoSource?.includes('youtu.be');
+
+                                                    if (isYouTube) {
+                                                        const videoId = videoSource.includes('v=')
+                                                            ? videoSource.split('v=')[1]?.split('&')[0]
+                                                            : videoSource.split('/').pop();
+
+                                                        return (
+                                                            <iframe
+                                                                src={`https://www.youtube.com/embed/${videoId}?autoplay=1&modestbranding=1&rel=0`}
+                                                                className="w-full h-full border-none"
+                                                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                                                allowFullScreen
+                                                            />
+                                                        );
+                                                    }
+
+                                                    return (
+                                                        <video
+                                                            src={getImageUrl(videoSource)}
+                                                            className="w-full h-full"
+                                                            controls
+                                                            autoPlay
+                                                        />
+                                                    );
+                                                })()}
                                             </div>
                                         ) : activeLesson.type === 'AUDIO' || activeLesson.type === 'audio' ? (
                                             <div className="w-full h-full flex flex-col items-center justify-center bg-riot-obsidian p-12 relative overflow-hidden">
@@ -411,19 +516,36 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId }) =>
                                 </div>
                             </div>
 
-                            <div className="p-12 rounded-[3.5rem] bg-white/[0.03] border border-white/10 backdrop-blur-3xl shadow-2xl">
-                                <div className="flex items-center justify-between mb-10">
-                                    <div className="space-y-2">
-                                        <h2 className="text-4xl font-black text-white tracking-tight">{selectedCourse?.title}</h2>
-                                        <p className="text-logo-blue font-bold uppercase tracking-widest text-xs">Par {selectedCourse?.author?.fullName}</p>
+                            <div className="p-6 md:p-12 rounded-[2rem] md:rounded-[3.5rem] bg-white/[0.03] border border-white/10 backdrop-blur-3xl shadow-2xl">
+                                <div className="flex flex-col md:flex-row md:items-center justify-between gap-8 mb-10">
+                                    <div className="space-y-4">
+                                        <div className="flex flex-wrap items-center gap-2 md:gap-3">
+                                            <span className="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-[10px] font-black uppercase tracking-widest text-slate-500">
+                                                {selectedCourse?.category}
+                                            </span>
+                                            {selectedCourse?.language && (
+                                                <span className="px-3 py-1 rounded-full bg-riot-teal/10 border border-riot-teal/20 text-[10px] font-black uppercase tracking-widest text-riot-teal">
+                                                    {selectedCourse?.language}
+                                                </span>
+                                            )}
+                                            {selectedCourse?.languageLevel && (
+                                                <span className="px-3 py-1 rounded-full bg-logo-blue/10 border border-logo-blue/20 text-[10px] font-black uppercase tracking-widest text-logo-blue font-outfit">
+                                                    Niveau: {selectedCourse?.languageLevel}
+                                                </span>
+                                            )}
+                                        </div>
+                                        <h2 className="text-3xl md:text-6xl font-black text-white tracking-tighter title-font leading-tight">{selectedCourse?.title}</h2>
+                                        <p className="text-slate-400 font-bold uppercase tracking-[0.3em] text-[10px] md:text-xs">Par {selectedCourse?.author?.fullName}</p>
                                     </div>
-                                    <div className="flex gap-3">
-                                        <button className="px-6 py-3 bg-engagement-green text-black rounded-2xl text-[10px] font-black uppercase tracking-widest hover:scale-105 transition-all shadow-lg shadow-engagement-green/20 flex items-center gap-2">
-                                            <CheckCircle2 className="w-3.5 h-3.5" />
+                                    <div className="flex flex-col sm:flex-row md:flex-col items-start md:items-end gap-3 md:gap-4 shrink-0">
+                                        <button className="w-full sm:w-auto px-6 md:px-10 py-4 md:py-5 bg-logo-blue text-riot-obsidian rounded-2xl text-[10px] md:text-xs font-black uppercase tracking-widest hover:scale-105 transition-all shadow-2xl shadow-logo-blue/30 flex items-center justify-center gap-3 group">
+                                            <CheckCircle2 className="w-4 h-4 md:w-5 md:h-5 group-hover:scale-110 transition-transform" />
                                             Marquer comme terminé
                                         </button>
-                                        <button className="px-6 py-3 bg-white/5 border border-white/10 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-white/10 hover:scale-105 transition-all">Notes</button>
-                                        <button className="px-6 py-3 bg-white/5 border border-white/10 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-white/10 hover:scale-105 transition-all">Ressources</button>
+                                        <div className="flex items-center gap-3 w-full sm:w-auto">
+                                            <button className="flex-1 sm:flex-none px-4 md:px-6 py-2 md:py-3 bg-white/5 border border-white/10 rounded-xl md:rounded-2xl text-[9px] md:text-[10px] font-black uppercase tracking-widest hover:bg-white/10 hover:scale-105 transition-all">Notes</button>
+                                            <button className="flex-1 sm:flex-none px-4 md:px-6 py-2 md:py-3 bg-white/5 border border-white/10 rounded-xl md:rounded-2xl text-[9px] md:text-[10px] font-black uppercase tracking-widest hover:bg-white/10 hover:scale-105 transition-all">Ressources</button>
+                                        </div>
                                     </div>
                                 </div>
                                 <div className="h-px bg-white/5 w-full mb-10" />

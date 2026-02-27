@@ -1,4 +1,4 @@
-import { Send, MessageSquare, Paperclip, Smile, ChevronLeft, MoreVertical, Search, Plus, X, Users as UsersIcon } from 'lucide-react';
+import { Send, MessageSquare, Paperclip, ChevronLeft, MoreVertical, Search, Plus, X, Users as UsersIcon } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../lib/api';

@@ -33,12 +33,20 @@ export const adminService = {
     },
 
     // Courses
-    getCourses: async () => {
-        const response = await api.get('/courses');
+    getCourses: async (params?: any) => {
+        const response = await api.get('/courses', { params });
         return response.data;
     },
     deleteCourse: async (id: number) => {
         const response = await api.delete(`/courses/${id}`);
+        return response.data;
+    },
+    getCourseMetadata: async (category?: string) => {
+        const response = await api.get(`/courses/meta/all${category ? `?category=${category}` : ''}`);
+        return response.data;
+    },
+    getClasses: async () => {
+        const response = await api.get('/classes');
         return response.data;
     }
 };

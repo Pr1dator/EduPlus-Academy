@@ -180,7 +180,7 @@ export const getAvailability = async (req: Request, res: Response) => {
 export const submitTest = async (req: Request, res: Response) => {
     try {
         const { testId, answers } = req.body; // answers: { questionId: selectedOptionIndex }
-        const userId = (req as any).user.id;
+        const userId = (req as any).user.userId;
 
         const test = await prisma.placementTest.findUnique({
             where: { id: testId },
@@ -197,18 +197,10 @@ export const submitTest = async (req: Request, res: Response) => {
         });
 
         const percentage = (score / test.questions.length) * 100;
-        let assignedLevel = 'BEGINNER';
-        if (percentage >= 80) assignedLevel = 'ADVANCED';
-        else if (percentage >= 50) assignedLevel = 'INTERMEDIATE';
 
-        // Update user's language level and set as verified
-        await prisma.user.update({
-            where: { id: userId },
-            data: {
-                languageLevel: assignedLevel as any,
-                isVerified: true
-            }
-        });
+        let assignedLevel = 'BEGINNER';
+        if (percentage > 70) assignedLevel = 'ADVANCED';
+        else if (percentage > 35) assignedLevel = 'INTERMEDIATE';
 
         // Store result
         const result = await prisma.languageTestResult.create({
@@ -220,7 +212,57 @@ export const submitTest = async (req: Request, res: Response) => {
             }
         });
 
-        res.status(201).json({ status: 'success', data: { score, percentage, assignedLevel } });
+        // Smart Check: Does the user have other language tests remaining?
+        const userWithSubs = await prisma.user.findUnique({
+            where: { id: userId },
+            include: {
+                subscriptions: {
+                    where: { status: 'ACTIVE' },
+                    include: { pack: true }
+                },
+                testResults: true
+            }
+        });
+
+        if (userWithSubs) {
+            const requiredLanguages = userWithSubs.subscriptions
+                .filter(sub => {
+                    const cat = sub.pack?.category?.toLowerCase();
+                    return cat === 'language' || cat === 'langues' || cat === 'langue';
+                })
+                .map(sub => {
+                    const name = (sub.pack?.name || '').toLowerCase();
+                    if (name.includes('anglais') || name.includes('english')) return 'ENGLISH';
+                    if (name.includes('français') || name.includes('french')) return 'FRENCH';
+                    if (name.includes('italien') || name.includes('italian')) return 'ITALIAN';
+                    if (name.includes('espagnol') || name.includes('spanish')) return 'SPANISH';
+                    if (name.includes('allemand') || name.includes('german')) return 'GERMAN';
+                    return null;
+                })
+                .filter((l): l is 'FRENCH' | 'ENGLISH' | 'ITALIAN' | 'SPANISH' | 'GERMAN' => l !== null);
+
+            const uniqueRequired = Array.from(new Set(requiredLanguages));
+            const completedLanguages = userWithSubs.testResults.map(r => r.language);
+
+            const allPassed = uniqueRequired.every(lang => completedLanguages.includes(lang));
+
+            if (allPassed) {
+                await prisma.user.update({
+                    where: { id: userId },
+                    data: { hasPassedPlacementTest: true }
+                });
+            }
+        }
+
+        res.status(201).json({
+            status: 'success',
+            data: {
+                score,
+                totalQuestions: test.questions.length,
+                percentage: Math.round(percentage),
+                assignedLevel
+            }
+        });
     } catch (error) {
         console.error('Submit test error:', error);
         res.status(500).json({ status: 'error', message: 'Failed to submit test' });

@@ -3,7 +3,6 @@ import { motion } from 'framer-motion';
 import {
     Plus,
     Search,
-    Filter,
     MoreVertical,
     Video,
     FileText,
@@ -18,20 +17,46 @@ import api from '../../lib/api';
 import { getImageUrl } from '../../lib/utils';
 
 interface CourseManagementProps {
+    initialCourses?: any[];
+    classes?: any[];
+    hasLoadedInitial?: boolean;
+    onUpdateCourses?: (courses: any[]) => void;
     onInitCreate?: () => void;
     onEdit?: (id: number) => void;
     onView?: (id: number) => void;
 }
 
-const CourseManagement: React.FC<CourseManagementProps> = ({ onInitCreate, onEdit, onView }) => {
-    const [courses, setCourses] = useState<any[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
+const CourseManagement: React.FC<CourseManagementProps> = ({
+    initialCourses = [],
+    classes = [],
+    hasLoadedInitial = false,
+    onUpdateCourses,
+    onInitCreate,
+    onEdit,
+    onView
+}) => {
+    const [courses, setCourses] = useState<any[]>(initialCourses);
+    const [isLoading, setIsLoading] = useState(!hasLoadedInitial);
+    const [selectedCategory, setSelectedCategory] = useState("");
+    const [selectedSubFilter, setSelectedSubFilter] = useState("");
+    const [selectedLevel, setSelectedLevel] = useState("");
+    const [selectedClassId, setSelectedClassId] = useState("");
+    const [searchQuery, setSearchQuery] = useState("");
 
     const fetchData = async () => {
         setIsLoading(true);
         try {
-            const coursesRes = await api.get('/courses');
-            setCourses(coursesRes.data.data);
+            const params = new URLSearchParams();
+            if (selectedCategory) params.append('category', selectedCategory);
+            if (selectedSubFilter) params.append('language', selectedSubFilter);
+            if (selectedLevel) params.append('level', selectedLevel);
+            if (selectedClassId) params.append('classId', selectedClassId);
+            if (searchQuery) params.append('title', searchQuery);
+
+            const coursesRes = await api.get(`/courses?${params.toString()}`);
+            const data = coursesRes.data.data;
+            setCourses(data);
+            if (onUpdateCourses) onUpdateCourses(data);
         } catch (error) {
             console.error("Failed to fetch data", error);
         } finally {
@@ -54,8 +79,21 @@ const CourseManagement: React.FC<CourseManagementProps> = ({ onInitCreate, onEdi
     };
 
     React.useEffect(() => {
-        fetchData();
-    }, []);
+        // Only fetch if we haven't loaded yet OR if filters are active
+        if (!hasLoadedInitial || selectedCategory || selectedSubFilter || selectedLevel || selectedClassId) {
+            fetchData();
+        }
+    }, [selectedCategory, selectedSubFilter, selectedLevel, selectedClassId]);
+
+    // Separate effect for search to avoid too many requests
+    React.useEffect(() => {
+        if (!searchQuery && hasLoadedInitial && !selectedCategory && !selectedSubFilter && !selectedLevel && !selectedClassId) return; // Skip initial empty search if already loaded or filters active
+
+        const timer = setTimeout(() => {
+            fetchData();
+        }, 500);
+        return () => clearTimeout(timer);
+    }, [searchQuery]);
 
     return (
         <div className="space-y-8 pb-20">
@@ -75,21 +113,114 @@ const CourseManagement: React.FC<CourseManagementProps> = ({ onInitCreate, onEdi
                 </button>
             </div>
 
-            {/* Filters */}
-            <div className="flex items-center gap-4 bg-white/5 p-2 rounded-[2rem] border border-white/10">
-                <div className="flex-1 relative">
-                    <Search className="absolute left-6 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
-                    <input
-                        type="text"
-                        placeholder="Rechercher par titre..."
-                        className="w-full bg-transparent border-none pl-14 pr-6 py-4 text-sm text-white focus:outline-none"
-                    />
+            {/* Filter Section */}
+            <div className="space-y-6">
+                <div className="flex items-center gap-4 bg-white/5 p-2 rounded-[2rem] border border-white/10">
+                    <div className="flex-1 relative">
+                        <Search className="absolute left-6 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                        <input
+                            type="text"
+                            placeholder="Rechercher par titre..."
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            className="w-full bg-transparent border-none pl-14 pr-6 py-4 text-sm text-white focus:outline-none"
+                        />
+                    </div>
                 </div>
-                <div className="h-8 w-px bg-white/10" />
-                <button className="px-6 py-4 text-sm font-bold text-slate-400 hover:text-white transition-colors flex items-center gap-2">
-                    <Filter className="w-4 h-4" />
-                    Filtres
-                </button>
+
+                <div className="space-y-4">
+                    {/* Category Pills */}
+                    <div className="flex flex-wrap items-center gap-2">
+                        <button
+                            onClick={() => { setSelectedCategory(""); setSelectedSubFilter(""); setSelectedLevel(""); setSelectedClassId(""); }}
+                            className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${!selectedCategory ? 'bg-logo-yellow text-black shadow-lg shadow-logo-yellow/20' : 'bg-white/5 text-slate-500 hover:bg-white/10'}`}
+                        >
+                            Tout
+                        </button>
+                        {['Scientifique', 'Informatique', 'Langues'].map(cat => (
+                            <button
+                                key={cat}
+                                onClick={() => { setSelectedCategory(cat); setSelectedSubFilter(""); setSelectedLevel(""); setSelectedClassId(""); }}
+                                className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${selectedCategory === cat ? 'bg-logo-yellow text-black shadow-lg shadow-logo-yellow/20' : 'bg-white/5 text-slate-500 hover:bg-white/10'}`}
+                            >
+                                {cat}
+                            </button>
+                        ))}
+                    </div>
+
+                    {/* Sub-filters (Matière/Langue) */}
+                    {selectedCategory && (
+                        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-white/5">
+                            <span className="text-[10px] font-black text-slate-600 uppercase tracking-widest mr-2">Matière / Langue:</span>
+                            <button
+                                onClick={() => setSelectedSubFilter("")}
+                                className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all ${!selectedSubFilter ? 'bg-riot-teal text-white' : 'bg-white/5 text-slate-500'}`}
+                            >
+                                Toutes
+                            </button>
+                            {selectedCategory === 'Scientifique' && ['MATH', 'PHYSIQUE', 'CHIMIE', 'SVT'].map(s => (
+                                <button
+                                    key={s}
+                                    onClick={() => setSelectedSubFilter(s)}
+                                    className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all ${selectedSubFilter === s ? 'bg-riot-teal text-white' : 'bg-white/5 text-slate-500'}`}
+                                >
+                                    {s === 'MATH' ? 'Mathématiques' : s}
+                                </button>
+                            ))}
+                            {selectedCategory === 'Informatique' && ['REACT', 'NODE', 'MOBILE', 'AI', 'DESIGN'].map(s => (
+                                <button
+                                    key={s}
+                                    onClick={() => setSelectedSubFilter(s)}
+                                    className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all ${selectedSubFilter === s ? 'bg-riot-teal text-white' : 'bg-white/5 text-slate-500'}`}
+                                >
+                                    {s}
+                                </button>
+                            ))}
+                            {selectedCategory === 'Langues' && ['ENGLISH', 'FRENCH', 'ITALIAN', 'SPANISH', 'GERMAN'].map(s => (
+                                <button
+                                    key={s}
+                                    onClick={() => setSelectedSubFilter(s)}
+                                    className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all ${selectedSubFilter === s ? 'bg-riot-teal text-white' : 'bg-white/5 text-slate-500'}`}
+                                >
+                                    {s}
+                                </button>
+                            ))}
+                        </div>
+                    )}
+
+                    {/* Level Filters */}
+                    {selectedCategory && (
+                        <div className="flex flex-wrap items-center gap-2">
+                            <button
+                                onClick={() => { setSelectedLevel(""); setSelectedClassId(""); }}
+                                className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all ${(!selectedLevel && !selectedClassId) ? 'bg-logo-blue text-white' : 'bg-white/5 text-slate-500'}`}
+                            >
+                                Tous
+                            </button>
+                            {selectedCategory === 'Langues' ? (
+                                ['BEGINNER', 'INTERMEDIATE', 'ADVANCED'].map(l => (
+                                    <button
+                                        key={l}
+                                        onClick={() => { setSelectedLevel(l); setSelectedClassId(""); }}
+                                        className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all ${selectedLevel === l ? 'bg-logo-blue text-white' : 'bg-white/5 text-slate-500'}`}
+                                    >
+                                        {l === 'BEGINNER' ? 'Débutant' : l === 'INTERMEDIATE' ? 'Intermédiaire' : 'Avancé'}
+                                    </button>
+                                ))
+                            ) : (
+                                classes.map(c => (
+                                    <button
+                                        key={c.id}
+                                        onClick={() => { setSelectedClassId(c.id.toString()); setSelectedLevel(""); }}
+                                        className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all ${selectedClassId === c.id.toString() ? 'bg-logo-blue text-white' : 'bg-white/5 text-slate-500'}`}
+                                    >
+                                        {c.name}
+                                    </button>
+                                ))
+                            )}
+                        </div>
+                    )}
+                </div>
             </div>
 
             {/* Course List */}
@@ -128,11 +259,18 @@ const CourseManagement: React.FC<CourseManagementProps> = ({ onInitCreate, onEdi
 
                             {/* Info */}
                             <div className="flex-1 space-y-2">
-                                <div className="flex items-center gap-3">
-                                    <span className={`text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full bg-riot-teal/10 text-riot-teal`}>
-                                        Publié
+                                <div className="flex flex-wrap items-center gap-3">
+                                    <span className="px-3 py-1 rounded-full bg-riot-teal/10 text-riot-teal text-[10px] font-black uppercase tracking-widest border border-riot-teal/20">
+                                        {course.category}
                                     </span>
-                                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">{course.class?.name || 'Général'}</span>
+                                    {course.language && (
+                                        <span className="px-3 py-1 rounded-full bg-logo-yellow/10 text-logo-yellow text-[10px] font-black uppercase tracking-widest border border-logo-yellow/20">
+                                            {course.language}
+                                        </span>
+                                    )}
+                                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">
+                                        {course.class?.name || (course.category === 'Scientifique' ? 'Général' : '')}
+                                    </span>
                                 </div>
                                 <h3 className="text-2xl font-black group-hover:text-logo-yellow transition-colors">{course.title}</h3>
                                 <div className="flex items-center gap-6 text-sm font-medium text-slate-500">

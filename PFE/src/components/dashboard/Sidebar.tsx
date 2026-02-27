@@ -49,7 +49,6 @@ const Sidebar: React.FC<SidebarProps> = ({ role, activeItem, onItemClick, onLogo
         { label: 'Directs', icon: Video, id: 'live_sessions' },
         { label: 'Calendrier', icon: Calendar, id: 'calendar' },
         { label: 'Messagerie', icon: MessageSquare, id: 'messages' },
-        { label: 'Statistiques', icon: TrendingUp, id: 'stats' },
     ];
 
     const adminItems: SidebarItem[] = [

@@ -9,6 +9,7 @@ export interface User {
     bio?: string;
     isVerified: boolean;
     isPaymentVerified: boolean;
+    hasPassedPlacementTest: boolean;
     academicLevel?: string;
     class?: {
         id: number;

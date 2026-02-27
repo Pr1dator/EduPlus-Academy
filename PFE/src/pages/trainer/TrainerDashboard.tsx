@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import DashboardLayout from '../../components/dashboard/DashboardLayout';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -17,12 +17,69 @@ import CourseCreator from './CourseCreator';
 import ProfilePage from '../shared/ProfilePage';
 import CourseConsultation from '../student/CourseConsultation';
 import { useAuth } from '../../context/AuthContext';
+import api from '../../lib/api';
+import { getImageUrl } from '../../lib/utils';
 
+interface DashboardStats {
+    studentCount: number;
+    activeCoursesCount: number;
+    recentCourses: Array<{
+        id: number;
+        title: string;
+        thumbnailUrl?: string;
+        category?: string;
+        language?: string;
+        studentCount: number;
+        updatedAt: string;
+    }>;
+    totalRevenue: string;
+}
 
 const TrainerDashboard: React.FC = () => {
     const [activeItem, setActiveItem] = useState('overview');
     const [editingCourseId, setEditingCourseId] = useState<number | null>(null);
     const [previewCourseId, setPreviewCourseId] = useState<number | null>(null);
+    const [stats, setStats] = useState<DashboardStats | null>(null);
+    const [isLoading, setIsLoading] = useState(true);
+    const [courses, setCourses] = useState<any[]>([]);
+    const [classes, setClasses] = useState<any[]>([]);
+    const [hasLoadedCourses, setHasLoadedCourses] = useState(false);
+
+    const { user, logout } = useAuth();
+
+    useEffect(() => {
+        const fetchDashboardData = async () => {
+            try {
+                // Fetch Stats
+                const statsResponse = await api.get('/trainer/stats');
+                if (statsResponse.data.status === 'success') {
+                    setStats(statsResponse.data.data);
+                }
+
+                // Initial fetch for Courses to avoid delay when switching tabs
+                if (!hasLoadedCourses) {
+                    const [coursesResponse, classesResponse] = await Promise.all([
+                        api.get('/courses'),
+                        api.get('/classes')
+                    ]);
+
+                    if (coursesResponse.data.status === 'success') {
+                        setCourses(coursesResponse.data.data);
+                        setHasLoadedCourses(true);
+                    }
+                    if (classesResponse.data.status === 'success') {
+                        setClasses(classesResponse.data.data);
+                    }
+                }
+            } catch (error) {
+                console.error('Error fetching dashboard data:', error);
+            } finally {
+                setIsLoading(false);
+            }
+        };
+
+        fetchDashboardData();
+    }, []);
 
     const renderContent = () => {
         switch (activeItem) {
@@ -36,8 +93,8 @@ const TrainerDashboard: React.FC = () => {
                             className="relative p-8 rounded-[2.5rem] bg-gradient-to-br from-logo-yellow/20 to-transparent border border-white/10 overflow-hidden"
                         >
                             <div className="relative z-10">
-                                <h2 className="text-4xl font-black mb-2 text-white">Espace Formateur 🎓</h2>
-                                <p className="text-slate-400 font-medium">Gérez vos cours, suivez vos étudiants et analysez vos performances.</p>
+                                <h2 className="text-4xl font-black mb-2 text-white">Bonjour, {user?.fullName} 🎓</h2>
+                                <p className="text-slate-400 font-medium">Gérez vos cours, suivez vos étudiants et analysez vos performances en temps réel.</p>
                             </div>
                             {/* Ambient decoration */}
                             <div className="absolute top-0 right-0 w-64 h-64 bg-logo-yellow/10 blur-[60px] rounded-full -mr-20 -mt-20" />
@@ -46,9 +103,9 @@ const TrainerDashboard: React.FC = () => {
                         {/* Grid Stats / Highlights */}
                         <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
                             {[
-                                { label: 'Étudiants', value: '1,280', icon: Users, color: 'text-logo-blue' },
-                                { label: 'Cours Actifs', value: '12', icon: BookOpen, color: 'text-logo-yellow' },
-                                { label: 'Revenus', value: '4.5k DT', icon: TrendingUp, color: 'text-riot-teal' },
+                                { label: 'Étudiants', value: isLoading ? '...' : stats?.studentCount || 0, icon: Users, color: 'text-logo-blue' },
+                                { label: 'Cours Actifs', value: isLoading ? '...' : stats?.activeCoursesCount || 0, icon: BookOpen, color: 'text-logo-yellow' },
+                                { label: 'Revenus Est.', value: isLoading ? '...' : stats?.totalRevenue || '0 DT', icon: TrendingUp, color: 'text-riot-teal' },
                                 { label: 'Directs', value: '3', icon: Video, color: 'text-red-400' },
                             ].map((stat, i) => (
                                 <div key={i} className="p-6 rounded-3xl bg-white/5 border border-white/10">
@@ -61,7 +118,7 @@ const TrainerDashboard: React.FC = () => {
                             ))}
                         </div>
 
-                        {/* Management Section Placeholder */}
+                        {/* Recent Courses Section */}
                         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                             <div className="lg:col-span-2 space-y-6">
                                 <div className="flex items-center justify-between mb-4">
@@ -69,23 +126,51 @@ const TrainerDashboard: React.FC = () => {
                                     <button onClick={() => setActiveItem('manage_courses')} className="text-logo-yellow text-sm font-bold hover:underline">Voir tout</button>
                                 </div>
                                 <div className="space-y-4">
-                                    {[1, 2, 3].map((i) => (
-                                        <div key={i} className="group p-6 rounded-[2rem] bg-white/5 border border-white/10 hover:border-white/20 transition-all flex items-center justify-between">
-                                            <div className="flex items-center gap-6">
-                                                <div className="w-16 h-16 rounded-2xl bg-white/10 flex items-center justify-center font-bold text-logo-yellow">C{i}</div>
-                                                <div>
-                                                    <h4 className="font-bold text-lg group-hover:text-logo-yellow transition-colors">Mastering React Architecture {i}</h4>
-                                                    <p className="text-slate-500 text-sm">450 Étudiants • Mis à jour il y a 2j</p>
+                                    {isLoading ? (
+                                        [1, 2, 3].map(i => (
+                                            <div key={i} className="h-24 bg-white/5 border border-white/10 rounded-[2rem] animate-pulse" />
+                                        ))
+                                    ) : stats?.recentCourses && stats.recentCourses.length > 0 ? (
+                                        stats.recentCourses.map((course) => (
+                                            <div key={course.id} className="group p-6 rounded-[2rem] bg-white/5 border border-white/10 hover:border-white/20 transition-all flex items-center justify-between cursor-pointer" onClick={() => {
+                                                setPreviewCourseId(course.id);
+                                                setActiveItem('preview_course');
+                                            }}>
+                                                <div className="flex items-center gap-6">
+                                                    <div className="w-20 h-14 rounded-2xl bg-riot-obsidian flex items-center justify-center font-bold text-logo-yellow overflow-hidden border border-white/5">
+                                                        {course.thumbnailUrl ? (
+                                                            <img src={getImageUrl(course.thumbnailUrl)} className="w-full h-full object-cover" alt="" />
+                                                        ) : (
+                                                            <BookOpen className="w-8 h-8 opacity-30" />
+                                                        )}
+                                                    </div>
+                                                    <div>
+                                                        <div className="flex items-center gap-2 mb-1">
+                                                            <span className="text-[8px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full bg-riot-teal/10 text-riot-teal border border-riot-teal/10">{course.category}</span>
+                                                            {course.language && (
+                                                                <span className="text-[8px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full bg-logo-yellow/10 text-logo-yellow border border-logo-yellow/10">{course.language}</span>
+                                                            )}
+                                                        </div>
+                                                        <h4 className="font-bold text-lg group-hover:text-logo-yellow transition-colors">{course.title}</h4>
+                                                        <p className="text-slate-500 text-sm">
+                                                            {course.studentCount} Étudiants • Mis à jour le {new Date(course.updatedAt).toLocaleDateString()}
+                                                        </p>
+                                                    </div>
                                                 </div>
+                                                <button className="p-3 bg-white/5 rounded-xl hover:bg-white/10">
+                                                    <MoreVertical className="w-5 h-5 text-slate-500" />
+                                                </button>
                                             </div>
-                                            <button className="p-3 bg-white/5 rounded-xl hover:bg-white/10">
-                                                <MoreVertical className="w-5 h-5 text-slate-500" />
-                                            </button>
+                                        ))
+                                    ) : (
+                                        <div className="p-12 text-center rounded-[2rem] border border-dashed border-white/10 text-slate-500">
+                                            Vous n'avez pas encore de cours.
                                         </div>
-                                    ))}
+                                    )}
                                 </div>
                             </div>
 
+                            {/* Quick Actions */}
                             <div className="space-y-6">
                                 <h3 className="text-2xl font-black">Actions Rapides</h3>
                                 <button onClick={() => setActiveItem('create_course')} className="w-full p-8 rounded-[2.5rem] bg-logo-yellow text-black flex flex-col items-center justify-center gap-4 hover:scale-[1.02] transition-transform shadow-xl shadow-logo-yellow/10">
@@ -107,6 +192,13 @@ const TrainerDashboard: React.FC = () => {
             case 'manage_courses':
                 return (
                     <CourseManagement
+                        initialCourses={courses}
+                        classes={classes}
+                        hasLoadedInitial={hasLoadedCourses}
+                        onUpdateCourses={(newCourses: any[]) => {
+                            setCourses(newCourses);
+                            setHasLoadedCourses(true);
+                        }}
                         onInitCreate={() => {
                             setEditingCourseId(null);
                             setActiveItem('create_course');
@@ -122,10 +214,6 @@ const TrainerDashboard: React.FC = () => {
                     />
                 );
             case 'preview_course':
-                // We'll reuse CourseConsultation but we need it to behave slightly differently if possible, 
-                // but for now, just showing the component is a good 'View' action.
-                // We'll need a way for CourseConsultation to bypass the 'grid' view if a course is already selected.
-                // For simplicity, let's just use it as it is or provide a prop if I update it.
                 return (
                     <div className="space-y-6">
                         <button
@@ -168,8 +256,6 @@ const TrainerDashboard: React.FC = () => {
                 );
         }
     };
-
-    const { logout } = useAuth();
 
     return (
         <DashboardLayout

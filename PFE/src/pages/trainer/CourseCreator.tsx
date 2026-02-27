@@ -48,6 +48,9 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
     const [description, setDescription] = useState('');
     const [thumbnailUrl, setThumbnailUrl] = useState('');
     const [selectedClassId, setSelectedClassId] = useState('');
+    const [category, setCategory] = useState<'Scientifique' | 'Informatique' | 'Langues' | ''>('');
+    const [language, setLanguage] = useState<string>(''); // Used as Subject/Language
+    const [languageLevel, setLanguageLevel] = useState<'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED' | '' | 'ALL'>('');
     const [classes, setClasses] = useState<any[]>([]);
     const [modules, setModules] = useState<Module[]>([]);
     const [isFetching, setIsFetching] = useState(false);
@@ -76,6 +79,9 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
                 setDescription(c.description || '');
                 setSelectedClassId(c.classId?.toString() || '');
                 setThumbnailUrl(c.thumbnailUrl || '');
+                setCategory(c.category || '');
+                setLanguage(c.language || '');
+                setLanguageLevel(c.languageLevel || '');
 
                 const mappedModules = c.modules.map((m: any) => ({
                     id: m.id.toString(),
@@ -144,8 +150,18 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
     };
 
     const handlePublish = async () => {
-        if (!title.trim() || !selectedClassId) {
-            setError("Le titre et la classe sont requis.");
+        if (!title.trim()) {
+            setError("Le titre est requis.");
+            return;
+        }
+
+        if (category === 'Scientifique' && !selectedClassId) {
+            setError("La classe est requise pour les cours scientifiques.");
+            return;
+        }
+
+        if (category === 'Langues' && (!language || !languageLevel)) {
+            setError("La langue et le niveau sont requis pour les cours de langues.");
             return;
         }
 
@@ -157,7 +173,11 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
                 title,
                 description,
                 authorId: user?.id,
-                classId: selectedClassId,
+                classId: category === 'Scientifique' ? selectedClassId : null,
+                category,
+                language: (category === 'Langues' || category === 'Informatique' || category === 'Scientifique') ? language : null,
+                languageLevel: category === 'Langues' ? languageLevel : null,
+                type: category === 'Langues' ? 'LANGUAGE' : 'CLASS',
                 thumbnailUrl,
                 modules: modules.map(m => ({
                     title: m.title,
@@ -297,18 +317,101 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
                         />
                     </div>
                     <div className="space-y-2">
-                        <label className="text-xs font-black uppercase tracking-widest text-slate-500 ml-1">Catégorie / Classe</label>
+                        <label className="text-xs font-black uppercase tracking-widest text-slate-500 ml-1">Catégorie</label>
                         <select
-                            value={selectedClassId}
-                            onChange={(e) => setSelectedClassId(e.target.value)}
+                            value={category}
+                            onChange={(e) => setCategory(e.target.value as any)}
                             className="w-full bg-riot-obsidian border border-white/10 rounded-2xl px-6 py-4 text-white focus:outline-none focus:border-logo-yellow/50 transition-all appearance-none"
                         >
-                            <option value="">Sélectionner une classe</option>
-                            {classes.map(c => (
-                                <option key={c.id} value={c.id}>{c.name}</option>
-                            ))}
+                            <option value="">Sélectionner une catégorie</option>
+                            <option value="Scientifique">Scientifique</option>
+                            <option value="Informatique">Informatique</option>
+                            <option value="Langues">Langues</option>
                         </select>
                     </div>
+
+                    {category === 'Scientifique' && (
+                        <>
+                            <div className="space-y-2">
+                                <label className="text-xs font-black uppercase tracking-widest text-slate-500 ml-1">Matière</label>
+                                <select
+                                    value={language}
+                                    onChange={(e) => setLanguage(e.target.value)}
+                                    className="w-full bg-riot-obsidian border border-white/10 rounded-2xl px-6 py-4 text-white focus:outline-none focus:border-logo-yellow/50 transition-all appearance-none"
+                                >
+                                    <option value="">Sélectionner une matière</option>
+                                    <option value="MATH">Mathématiques</option>
+                                    <option value="PHYSIQUE">Physique</option>
+                                    <option value="CHIMIE">Chimie</option>
+                                    <option value="SVT">SVT</option>
+                                </select>
+                            </div>
+                            <div className="space-y-2">
+                                <label className="text-xs font-black uppercase tracking-widest text-slate-500 ml-1">Classe</label>
+                                <select
+                                    value={selectedClassId}
+                                    onChange={(e) => setSelectedClassId(e.target.value)}
+                                    className="w-full bg-riot-obsidian border border-white/10 rounded-2xl px-6 py-4 text-white focus:outline-none focus:border-logo-yellow/50 transition-all appearance-none"
+                                >
+                                    <option value="">Sélectionner une classe</option>
+                                    {classes.map(c => (
+                                        <option key={c.id} value={c.id}>{c.name}</option>
+                                    ))}
+                                </select>
+                            </div>
+                        </>
+                    )}
+
+                    {category === 'Informatique' && (
+                        <div className="space-y-2">
+                            <label className="text-xs font-black uppercase tracking-widest text-slate-500 ml-1">Sujet (Tech)</label>
+                            <select
+                                value={language}
+                                onChange={(e) => setLanguage(e.target.value)}
+                                className="w-full bg-riot-obsidian border border-white/10 rounded-2xl px-6 py-4 text-white focus:outline-none focus:border-logo-yellow/50 transition-all appearance-none"
+                            >
+                                <option value="">Sélectionner un sujet</option>
+                                <option value="REACT">React / Frontend</option>
+                                <option value="NODE">Node.js / Backend</option>
+                                <option value="MOBILE">Flutter / Mobile</option>
+                                <option value="AI">Intelligence Artificielle</option>
+                                <option value="DESIGN">UI/UX Design</option>
+                            </select>
+                        </div>
+                    )}
+
+                    {category === 'Langues' && (
+                        <>
+                            <div className="space-y-2">
+                                <label className="text-xs font-black uppercase tracking-widest text-slate-500 ml-1">Langue</label>
+                                <select
+                                    value={language}
+                                    onChange={(e) => setLanguage(e.target.value as any)}
+                                    className="w-full bg-riot-obsidian border border-white/10 rounded-2xl px-6 py-4 text-white focus:outline-none focus:border-logo-yellow/50 transition-all appearance-none"
+                                >
+                                    <option value="">Sélectionner une langue</option>
+                                    <option value="FRENCH">Français</option>
+                                    <option value="ENGLISH">Anglais</option>
+                                    <option value="ITALIAN">Italien</option>
+                                    <option value="SPANISH">Espagnol</option>
+                                    <option value="GERMAN">Allemand</option>
+                                </select>
+                            </div>
+                            <div className="space-y-2">
+                                <label className="text-xs font-black uppercase tracking-widest text-slate-500 ml-1">Niveau Requis</label>
+                                <select
+                                    value={languageLevel}
+                                    onChange={(e) => setLanguageLevel(e.target.value as any)}
+                                    className="w-full bg-riot-obsidian border border-white/10 rounded-2xl px-6 py-4 text-white focus:outline-none focus:border-logo-yellow/50 transition-all appearance-none"
+                                >
+                                    <option value="">Sélectionner un niveau</option>
+                                    <option value="BEGINNER">Débutant (A1/A2)</option>
+                                    <option value="INTERMEDIATE">Intermédiaire (B1/B2)</option>
+                                    <option value="ADVANCED">Avancé (C1/C2)</option>
+                                </select>
+                            </div>
+                        </>
+                    )}
                 </div>
                 <div className="space-y-2">
                     <label className="text-xs font-black uppercase tracking-widest text-slate-500 ml-1">Description</label>

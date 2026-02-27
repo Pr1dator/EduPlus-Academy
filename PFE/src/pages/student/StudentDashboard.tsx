@@ -95,7 +95,16 @@ const StudentDashboard: React.FC = () => {
                                 <div className="space-y-2">
                                     <h3 className="text-2xl font-black text-white">Test de Niveau Requis</h3>
                                     <p className="text-slate-400 font-medium max-w-xl">
-                                        Votre paiement est vérifié ! Veuillez passer vos tests de placement pour les langues sélectionnées ({remainingLanguages.join(', ')}) afin de commencer vos cours.
+                                        Votre paiement est vérifié ! Veuillez passer vos tests de placement pour les langues sélectionnées ({
+                                            remainingLanguages.map(l => {
+                                                if (l === 'FRENCH') return 'Français';
+                                                if (l === 'ENGLISH') return 'Anglais';
+                                                if (l === 'ITALIAN') return 'Italien';
+                                                if (l === 'SPANISH') return 'Espagnol';
+                                                if (l === 'GERMAN') return 'Allemand';
+                                                return l;
+                                            }).join(', ')
+                                        }) afin de commencer vos cours.
                                     </p>
                                 </div>
                                 <button
@@ -179,7 +188,7 @@ const StudentDashboard: React.FC = () => {
             case 'level_test':
                 return (
                     <LanguageTest
-                        allowedLanguages={remainingLanguages}
+                        allowedLanguages={requiredLanguages}
                         onComplete={() => {
                             refreshUser();
                             setActiveItem('dashboard');

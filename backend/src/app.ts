@@ -13,6 +13,7 @@ import packRoutes from './routes/pack.routes';
 import adminRoutes from './routes/admin.routes';
 import subscriptionRoutes from './routes/subscription.routes';
 import placementTestRoutes from './routes/placementTest.routes';
+import trainerRoutes from './routes/trainer.routes';
 import { PrismaClient } from '@prisma/client';
 
 
@@ -55,6 +56,7 @@ app.use('/api/packs', packRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/subscriptions', subscriptionRoutes);
 app.use('/api/tests', placementTestRoutes);
+app.use('/api/trainer', trainerRoutes);
 
 
 app.get('/api/health', (req: Request, res: Response) => {
