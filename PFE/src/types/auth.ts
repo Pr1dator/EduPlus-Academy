@@ -3,18 +3,19 @@ export interface User {
     email: string;
     fullName: string;
     role: 'STUDENT' | 'TRAINER' | 'ADMIN';
-    classId?: number | null;
+    levelId?: number | null;
     phone?: string;
     avatar?: string | null;
     bio?: string;
     isVerified: boolean;
     isPaymentVerified: boolean;
     hasPassedPlacementTest: boolean;
+    studentGoal?: 'ACADEMIC' | 'LANGUAGES' | 'BOTH';
     academicLevel?: string;
-    class?: {
+    level?: {
         id: number;
         name: string;
-        level: string;
+        category: string;
     };
     subscriptions?: Array<{
         id: number;

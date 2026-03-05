@@ -6,7 +6,6 @@ import {
     Mail,
     Lock,
     ArrowRight,
-    ChevronLeft,
     ShieldCheck,
     Loader2,
     CheckCircle2,
@@ -47,9 +46,9 @@ const SignupPage: React.FC = () => {
     };
 
     const handlePackComplete = async (selection: {
-        academicLevel: string;
-        customClassName?: string;
+        levelId: number | null;
         selectedPacks: { packId: number, type: 'INDIVIDUAL' | 'GROUP' }[];
+        studentGoal: 'ACADEMIC' | 'LANGUAGES' | 'BOTH';
     }) => {
         setLoading(true);
         setError(null);
@@ -60,11 +59,11 @@ const SignupPage: React.FC = () => {
                 password,
                 fullName,
                 'STUDENT',
-                selection.academicLevel,
-                selection.customClassName,
+                selection.levelId ?? undefined,
                 selection.selectedPacks,
                 phone,
-                address
+                address,
+                selection.studentGoal
             );
 
             setStep('SUCCESS');
@@ -77,7 +76,7 @@ const SignupPage: React.FC = () => {
     };
 
     return (
-        <div className="min-h-screen bg-riot-obsidian flex flex-col items-center justify-center p-6 relative overflow-hidden">
+        <div className="min-h-screen bg-riot-obsidian flex flex-col items-center py-12 md:py-24 p-6 relative">
             {/* Ambient Background Lights */}
             <div className="absolute top-0 left-0 w-full h-full pointer-events-none">
                 <div className="absolute -top-48 -left-48 w-[40rem] h-[40rem] bg-logo-blue/10 blur-[150px] rounded-full animate-pulse" />
@@ -87,7 +86,7 @@ const SignupPage: React.FC = () => {
             <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="w-full max-w-5xl z-10"
+                className={`w-full z-10 mx-auto transition-all duration-700 ${step === 'PACK' ? 'max-w-7xl' : 'max-w-2xl'}`}
             >
                 {/* --- HEADER --- */}
                 <div className="text-center mb-12 space-y-4">
@@ -240,6 +239,7 @@ const SignupPage: React.FC = () => {
                             initial={{ opacity: 0, x: 20 }}
                             animate={{ opacity: 1, x: 0 }}
                             exit={{ opacity: 0, x: -20 }}
+                            className="w-full"
                         >
                             <PackSelection onComplete={handlePackComplete} onBack={() => setStep('INFO')} />
                         </motion.div>
@@ -267,7 +267,7 @@ const SignupPage: React.FC = () => {
                             <div className="space-y-4">
                                 <h2 className="text-4xl font-black text-white">Compte Créé !</h2>
                                 <p className="text-slate-400 font-medium leading-relaxed px-6">
-                                    Bienvenue sur EduPlus Academy. Votre parcours est maintenant initialisé. Redirection vers votre tableau de bord...
+                                    Bienvenue sur EduPlus Academy. Votre parcours est maintenant initialisé. Merci de continuer votre vérification.
                                 </p>
                             </div>
 
@@ -277,7 +277,7 @@ const SignupPage: React.FC = () => {
                                 onClick={() => navigate('/student-dashboard')}
                                 className="w-full py-5 rounded-2xl bg-white text-riot-obsidian font-black text-xl hover:bg-logo-blue hover:text-white transition-all duration-500"
                             >
-                                Accéder au Dashboard
+                                Continuer votre vérification
                             </button>
                         </motion.div>
                     )}

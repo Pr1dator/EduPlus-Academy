@@ -33,64 +33,55 @@ interface Pack {
 
 interface PackSelectionProps {
     onComplete: (data: {
-        academicLevel: string;
-        customClassName?: string;
+        levelId: number | null;
         selectedPacks: { packId: number, type: 'INDIVIDUAL' | 'GROUP' }[];
         selectedLanguages: ('FRENCH' | 'ENGLISH' | 'ITALIAN' | 'SPANISH' | 'GERMAN')[];
+        studentGoal: 'ACADEMIC' | 'LANGUAGES' | 'BOTH';
     }) => void;
     onBack: () => void;
 }
 
 const PackSelection: React.FC<PackSelectionProps> = ({ onComplete, onBack }) => {
     const [packs, setPacks] = useState<Pack[]>([]);
-    const [availableClasses, setAvailableClasses] = useState<{ id: number, name: string }[]>([]);
+    const [availableLevels, setAvailableLevels] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
-    const [step, setStep] = useState<'LEVEL' | 'PACK' | 'CONFIG'>('LEVEL');
+    const [step, setStep] = useState<'GOAL' | 'LEVEL' | 'PACK' | 'CONFIG'>('GOAL');
 
-    const [selectedLevel, setSelectedLevel] = useState<string | null>(null);
-    const [customClassName, setCustomClassName] = useState('');
-    const [showSuggestions, setShowSuggestions] = useState(false);
-    const dropdownRef = useRef<HTMLDivElement>(null);
-
-    const filteredClasses = useMemo(() => {
-        if (!customClassName.trim()) return availableClasses;
-        return availableClasses.filter(c =>
-            c.name.toLowerCase().includes(customClassName.toLowerCase())
-        );
-    }, [availableClasses, customClassName]);
-
-    useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
-            if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-                setShowSuggestions(false);
-            }
-        };
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, []);
-
+    const [studentGoal, setStudentGoal] = useState<'ACADEMIC' | 'LANGUAGES' | 'BOTH' | null>(null);
+    const [selectedLevelId, setSelectedLevelId] = useState<number | null>(null);
     const [selectedPackIds, setSelectedPackIds] = useState<number[]>([]);
     const [packConfigs, setPackConfigs] = useState<Record<number, 'INDIVIDUAL' | 'GROUP'>>({});
 
-    const [activeCategory, setActiveCategory] = useState<'Scientifique' | 'Informatique' | 'Langues'>('Scientifique');
+    const [activeCategory, setActiveCategory] = useState<string>('');
+    const [activeLevelCategory, setActiveLevelCategory] = useState<'PRIMARY' | 'COLLÈGE' | 'SECOND'>('COLLÈGE');
     const scrollRef = useRef<HTMLDivElement>(null);
     const [dragStartX, setDragStartX] = useState(0);
     const [scrollLeft, setScrollLeft] = useState(0);
     const [isDragging, setIsDragging] = useState(false);
     const dragDistance = useRef(0);
 
-    const categories = [
-        { id: 'Scientifique', label: 'Scientifique', icon: Brain, color: '#4F46E5' },
-        { id: 'Informatique', label: 'Informatique', icon: Rocket, color: '#4338CA' },
-        { id: 'Langues', label: 'Langues', icon: Languages, color: '#059669' },
-    ];
+    const categories = useMemo(() => {
+        const level = availableLevels.find(l => l.id === selectedLevelId);
+        const catLabel = level?.category === 'PRIMARY' ? 'Primaire' :
+            level?.category === 'COLLÈGE' ? 'Collège' :
+                level?.category === 'SECOND' ? 'Secondaire' : 'Matières';
+
+        return [
+            { id: 'ACADEMIC', label: catLabel, icon: Brain, color: '#4F46E5' },
+            { id: 'Language', label: 'Langues', icon: Languages, color: '#059669' },
+        ];
+    }, [availableLevels, selectedLevelId]);
+
+    useEffect(() => {
+        if (!activeCategory && categories.length > 0) {
+            setActiveCategory('ACADEMIC');
+        }
+    }, [categories]);
 
     const filteredPacks = useMemo(() => {
         return packs.filter(p => {
-            if (activeCategory === 'Langues') return p.category === 'Language' || ['Anglais', 'Français', 'Italien', 'Espagnol', 'Allemand'].some(l => p.name.includes(l));
-            if (activeCategory === 'Scientifique') return p.category === 'Scientific' || ['Math', 'Physique', 'Sciences', 'Technique'].some(s => p.name.includes(s));
-            if (activeCategory === 'Informatique') return p.category === 'Computing' || ['React', 'Node', 'Java', 'Python'].some(i => p.name.includes(i));
-            return true;
+            if (activeCategory === 'Language') return p.category === 'Language';
+            return p.category !== 'Language';
         });
     }, [packs, activeCategory]);
 
@@ -149,14 +140,10 @@ const PackSelection: React.FC<PackSelectionProps> = ({ onComplete, onBack }) => 
     useEffect(() => {
         const fetchData = async () => {
             try {
-                const [packsRes, classesRes] = await Promise.all([
-                    api.get('/packs'),
-                    api.get('/classes')
-                ]);
-                setPacks(packsRes.data.data);
-                setAvailableClasses(classesRes.data.data);
+                const levelsRes = await api.get('/classes'); // Returns levels with groups
+                setAvailableLevels(levelsRes.data.data.sort((a: any, b: any) => a.order - b.order));
             } catch (error) {
-                console.error('Failed to fetch packs', error);
+                console.error('Failed to fetch data', error);
             } finally {
                 setLoading(false);
             }
@@ -164,12 +151,33 @@ const PackSelection: React.FC<PackSelectionProps> = ({ onComplete, onBack }) => 
         fetchData();
     }, []);
 
-    const levels = [
-        { id: 'PREMIERE_ANNEE', label: '1ère Année Secondaire', color: '#4F46E5' },
-        { id: 'DEUXIEME_ANNEE', label: '2ème Année Secondaire', color: '#4338CA' },
-        { id: 'TROISIEME_ANNEE', label: '3ème Année Secondaire', color: '#3730A3' },
-        { id: 'BAC', label: 'Baccalauréat', color: '#F59E0B' },
-        { id: 'AUTRE', label: 'Autre (Primaire, Collège...)', color: '#6366F1' },
+    const fetchPacks = async (levelId: number) => {
+        setLoading(true);
+        try {
+            const res = await api.get(`/packs?levelId=${levelId}`);
+            setPacks(res.data.data);
+        } catch (error) {
+            console.error('Failed to fetch packs', error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const displayLevels = availableLevels
+        .filter(lvl => lvl.category === activeLevelCategory)
+        .map(lvl => ({
+            id: lvl.id,
+            name: lvl.name,
+            category: lvl.category,
+            color: lvl.order >= 12 ? '#F59E0B' :
+                lvl.order >= 7 ? '#4F46E5' :
+                    '#6366F1'
+        }));
+
+    const levelCategories = [
+        { id: 'PRIMARY', label: 'Primaire', icon: BookOpen },
+        { id: 'COLLÈGE', label: 'Collège', icon: Brain },
+        { id: 'SECOND', label: 'Secondaire', icon: Rocket }
     ];
 
     const modes = [
@@ -178,12 +186,16 @@ const PackSelection: React.FC<PackSelectionProps> = ({ onComplete, onBack }) => 
     ];
 
     const handleBack = () => {
-        if (step === 'PACK') setStep('LEVEL');
+        if (step === 'LEVEL') setStep('GOAL');
+        if (step === 'PACK') {
+            if (studentGoal === 'LANGUAGES') setStep('GOAL');
+            else setStep('LEVEL');
+        }
         if (step === 'CONFIG') setStep('PACK');
     };
 
     const handleFinish = () => {
-        if (selectedLevel && selectedPackIds.length > 0) {
+        if (selectedPackIds.length > 0 && studentGoal) {
             const selectedPacks = selectedPackIds.map(id => ({
                 packId: id,
                 type: packConfigs[id] || 'GROUP'
@@ -194,19 +206,19 @@ const PackSelection: React.FC<PackSelectionProps> = ({ onComplete, onBack }) => 
             selectedPackIds.forEach(id => {
                 const pack = packs.find(p => p.id === id);
                 if (pack) {
-                    if (pack.name.includes('Anglais')) languageCodes.push('ENGLISH');
-                    if (pack.name.includes('Français')) languageCodes.push('FRENCH');
-                    if (pack.name.includes('Italien')) languageCodes.push('ITALIAN');
-                    if (pack.name.includes('Espagnol')) languageCodes.push('SPANISH');
-                    if (pack.name.includes('Allemand')) languageCodes.push('GERMAN');
+                    if (pack.name.includes('Anglais') || pack.name.includes('English')) languageCodes.push('ENGLISH');
+                    if (pack.name.includes('Français') || pack.name.includes('French')) languageCodes.push('FRENCH');
+                    if (pack.name.includes('Italien') || pack.name.includes('Italian')) languageCodes.push('ITALIAN');
+                    if (pack.name.includes('Espagnol') || pack.name.includes('Spanish')) languageCodes.push('SPANISH');
+                    if (pack.name.includes('Allemand') || pack.name.includes('German')) languageCodes.push('GERMAN');
                 }
             });
 
             onComplete({
-                academicLevel: selectedLevel,
-                customClassName: selectedLevel === 'AUTRE' ? customClassName : undefined,
+                levelId: selectedLevelId,
                 selectedPacks,
-                selectedLanguages: Array.from(new Set(languageCodes))
+                selectedLanguages: Array.from(new Set(languageCodes)),
+                studentGoal
             });
         }
     };
@@ -224,40 +236,142 @@ const PackSelection: React.FC<PackSelectionProps> = ({ onComplete, onBack }) => 
 
             <div className="flex items-center justify-between mb-20 relative z-10">
                 <div className="flex gap-4">
-                    {['LEVEL', 'PACK', 'CONFIG'].map((s, idx) => (
+                    {(studentGoal === 'LANGUAGES' ? ['GOAL', 'PACK', 'CONFIG'] : ['GOAL', 'LEVEL', 'PACK', 'CONFIG']).map((s, idx, arr) => (
                         <div
                             key={s}
                             className={`h-1.5 rounded-full transition-all duration-700 ${(step === s) ? 'w-24 bg-indigo-500 shadow-indigo-500/50 shadow-lg' :
-                                idx < (step === 'PACK' ? 1 : step === 'CONFIG' ? 2 : 0) ? 'w-12 bg-indigo-500/40' : 'w-12 bg-white/5'
+                                idx < arr.indexOf(step) ? 'w-12 bg-indigo-500/40' : 'w-12 bg-white/5'
                                 }`}
                         />
                     ))}
                 </div>
                 <div className="text-[10px] font-black uppercase text-indigo-400 tracking-[0.4em]">
-                    Elite Admission <span className="text-slate-600 mx-2">/</span> Phase {step === 'LEVEL' ? '01' : step === 'PACK' ? '02' : '03'}
+                    Elite Admission <span className="text-slate-600 mx-2">/</span> Phase {step === 'GOAL' ? '01' : step === 'LEVEL' ? '02' : step === 'PACK' ? (studentGoal === 'LANGUAGES' ? '02' : '03') : (studentGoal === 'LANGUAGES' ? '03' : '04')}
                 </div>
             </div>
 
             <AnimatePresence mode="wait">
+                {step === 'GOAL' && (
+                    <motion.div key="goal" initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 1.02 }} className="space-y-16">
+                        <div className="text-center space-y-6">
+                            <span className="text-amber-500 font-black text-[11px] uppercase tracking-[0.4em]">Bienvenue</span>
+                            <h2 className="text-5xl md:text-7xl font-black text-white tracking-tight">Quel est votre <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-white italic">Objectif</span> ?</h2>
+                            <p className="text-slate-500 font-medium text-lg max-w-2xl mx-auto">Choisissez votre parcours pour personnaliser votre expérience d'apprentissage.</p>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
+                            {[
+                                { id: 'ACADEMIC' as const, icon: '🎓', title: 'Étudiant Scolaire', desc: 'Je suis inscrit dans un établissement et je souhaite des cours de soutien académique.', selectedClass: 'bg-indigo-600/20 border-indigo-500 shadow-indigo-500/20 shadow-2xl scale-105' },
+                                { id: 'LANGUAGES' as const, icon: '🌍', title: 'Formation Langues', desc: 'Je veux apprendre ou améliorer mon niveau dans une ou plusieurs langues étrangères.', selectedClass: 'bg-amber-600/20 border-amber-500 shadow-amber-500/20 shadow-2xl scale-105' },
+                            ].map((goal) => (
+                                <button
+                                    key={goal.id}
+                                    onClick={() => setStudentGoal(goal.id)}
+                                    className={`p-10 rounded-[3.5rem] border-2 transition-all duration-700 group text-left relative overflow-hidden flex flex-col justify-between min-h-[300px] ${studentGoal === goal.id
+                                        ? goal.selectedClass
+                                        : 'bg-white/[0.02] border-white/5 hover:border-white/20'
+                                        }`}
+                                >
+                                    <div className="relative z-10 space-y-8">
+                                        <div className="text-6xl">{goal.icon}</div>
+                                        <div className="space-y-3">
+                                            <h3 className="text-3xl font-black text-white leading-tight tracking-tight">{goal.title}</h3>
+                                            <p className={`text-sm font-medium ${studentGoal === goal.id ? 'text-slate-300' : 'text-slate-500'}`}>{goal.desc}</p>
+                                        </div>
+                                    </div>
+                                    {studentGoal === goal.id && (
+                                        <div className="absolute top-6 right-6">
+                                            <Check className="w-8 h-8 text-white stroke-[3]" />
+                                        </div>
+                                    )}
+                                    <Sparkles className="absolute -bottom-10 -right-10 w-48 h-48 opacity-[0.03] group-hover:opacity-[0.1] transition-all duration-1000 group-hover:scale-125" />
+                                </button>
+                            ))}
+                        </div>
+
+                        <div className="flex flex-col items-center space-y-12 pb-10">
+                            <AnimatePresence>
+                                {studentGoal && (
+                                    <motion.button
+                                        initial={{ opacity: 0, y: 20 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        onClick={() => {
+                                            // Reset all previous selections when (re-)choosing a goal
+                                            setSelectedPackIds([]);
+                                            setPackConfigs({});
+                                            setSelectedLevelId(null);
+                                            setPacks([]);
+
+                                            if (studentGoal === 'LANGUAGES') {
+                                                // Skip level, fetch all language packs
+                                                setActiveCategory('Language');
+                                                const fetchAllPacks = async () => {
+                                                    setLoading(true);
+                                                    try {
+                                                        const res = await api.get('/packs');
+                                                        setPacks(res.data.data);
+                                                    } catch (e) { console.error(e); }
+                                                    finally { setLoading(false); }
+                                                };
+                                                fetchAllPacks();
+                                                setStep('PACK');
+                                            } else {
+                                                setStep('LEVEL');
+                                            }
+                                        }}
+                                        className="px-16 py-6 bg-indigo-600 text-white rounded-[2rem] font-black text-xl hover:bg-indigo-500 transition-all flex items-center gap-4 shadow-2xl shadow-indigo-500/40 relative group overflow-hidden"
+                                    >
+                                        <div className="absolute inset-0 bg-white/10 translate-y-full group-hover:translate-y-0 transition-transform duration-500" />
+                                        <span className="relative z-10">Continuer</span>
+                                        <ArrowRight className="w-6 h-6 relative z-10 group-hover:translate-x-2 transition-transform" />
+                                    </motion.button>
+                                )}
+                            </AnimatePresence>
+
+                            <button
+                                onClick={onBack}
+                                className="text-slate-600 font-black text-[15px] uppercase tracking-[0.2em] hover:text-white transition-all flex items-center gap-4"
+                            >
+                                <ChevronLeft className="w-4 h-4" /> Retour
+                            </button>
+                        </div>
+                    </motion.div>
+                )}
+
                 {step === 'LEVEL' && (
                     <motion.div key="level" initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 1.02 }} className="space-y-16">
                         <div className="text-center space-y-6">
                             <span className="text-amber-500 font-black text-[11px] uppercase tracking-[0.4em]">Academy Enrollment</span>
                             <h2 className="text-5xl md:text-7xl font-black text-white tracking-tight">Définissez votre <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-white italic">Niveau</span></h2>
+
+                            {/* Level Category Filter */}
+                            <div className="flex flex-wrap justify-center gap-4 mt-12 bg-white/[0.03] p-3 rounded-[2.5rem] border border-white/5 max-w-fit mx-auto backdrop-blur-xl">
+                                {levelCategories.map((cat) => (
+                                    <button
+                                        key={cat.id}
+                                        onClick={() => setActiveLevelCategory(cat.id as any)}
+                                        className={`flex items-center gap-3 px-8 py-4 rounded-[2rem] transition-all duration-500 font-black text-[11px] uppercase tracking-widest ${activeLevelCategory === cat.id ? 'bg-indigo-600 text-white shadow-2xl shadow-indigo-600/30 ring-2 ring-indigo-400/20' : 'text-slate-500 hover:text-white hover:bg-white/5'}`}
+                                    >
+                                        <cat.icon className={`w-4 h-4 ${activeLevelCategory === cat.id ? 'text-white' : 'text-indigo-400/60'}`} />
+                                        {cat.label}
+                                    </button>
+                                ))}
+                            </div>
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                            {levels.map((lvl) => (
+                            {displayLevels.map((lvl) => (
                                 <button
-                                    key={lvl.id}
-                                    onClick={() => setSelectedLevel(lvl.id)}
-                                    className={`p-10 rounded-[3.5rem] border transition-all duration-700 group text-left relative overflow-hidden flex flex-col justify-between min-h-[260px] ${selectedLevel === lvl.id ? 'bg-indigo-600/20 border-indigo-500 shadow-indigo-500/20 shadow-2xl scale-105' : 'bg-white/[0.02] border-white/5 hover:border-white/20'}`}
+                                    key={lvl.name}
+                                    onClick={() => {
+                                        setSelectedLevelId(lvl.id);
+                                    }}
+                                    className={`p-10 rounded-[3.5rem] border transition-all duration-700 group text-left relative overflow-hidden flex flex-col justify-between min-h-[260px] ${selectedLevelId === lvl.id ? 'bg-indigo-600/20 border-indigo-500 shadow-indigo-500/20 shadow-2xl scale-105' : 'bg-white/[0.02] border-white/5 hover:border-white/20'}`}
                                 >
                                     <div className="relative z-10 space-y-8">
                                         <div className="w-14 h-14 rounded-2xl flex items-center justify-center text-white relative shadow-2xl" style={{ backgroundColor: lvl.color }}>
                                             <div className="absolute inset-0 bg-white/10 blur-xl rounded-full scale-125" />
-                                            {selectedLevel === lvl.id ? <Check className="w-6 h-6 relative z-10 stroke-[3]" /> : <BookOpen className="w-6 h-6 relative z-10" />}
+                                            {selectedLevelId === lvl.id ? <Check className="w-6 h-6 relative z-10 stroke-[3]" /> : <BookOpen className="w-6 h-6 relative z-10" />}
                                         </div>
-                                        <h3 className="text-3xl font-black text-white leading-tight tracking-tight">{lvl.label}</h3>
+                                        <h3 className="text-3xl font-black text-white leading-tight tracking-tight">{lvl.name}</h3>
                                     </div>
                                     <Sparkles className="absolute -bottom-10 -right-10 w-48 h-48 opacity-[0.03] group-hover:opacity-[0.1] transition-all duration-1000 group-hover:scale-125" />
                                 </button>
@@ -265,67 +379,18 @@ const PackSelection: React.FC<PackSelectionProps> = ({ onComplete, onBack }) => 
                         </div>
 
                         <div className="flex flex-col items-center space-y-12 pb-10">
-                            <AnimatePresence mode="wait">
-                                {selectedLevel === 'AUTRE' && (
-                                    <motion.div
-                                        initial={{ opacity: 0, height: 0 }}
-                                        animate={{ opacity: 1, height: 'auto' }}
-                                        exit={{ opacity: 0, height: 0 }}
-                                        className="w-full max-w-xl overflow-visible"
-                                    >
-                                        <div className="relative w-full" ref={dropdownRef}>
-                                            <input
-                                                type="text"
-                                                placeholder="Entrez votre classe (ex: 1ère Année Prépa...)"
-                                                value={customClassName}
-                                                onChange={(e) => {
-                                                    setCustomClassName(e.target.value);
-                                                    setShowSuggestions(true);
-                                                }}
-                                                onFocus={() => setShowSuggestions(true)}
-                                                className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-5 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all font-medium"
-                                            />
-
-                                            <AnimatePresence>
-                                                {showSuggestions && filteredClasses.length > 0 && (
-                                                    <motion.div
-                                                        initial={{ opacity: 0, scale: 0.95 }}
-                                                        animate={{ opacity: 1, scale: 1 }}
-                                                        exit={{ opacity: 0, scale: 0.95 }}
-                                                        className="absolute z-[60] w-full bottom-full mb-4 bg-riot-obsidian/95 border border-white/10 rounded-2xl overflow-hidden backdrop-blur-xl shadow-2xl max-h-48 overflow-y-auto custom-scrollbar"
-                                                    >
-                                                        {filteredClasses.map((c) => (
-                                                            <button
-                                                                key={c.id}
-                                                                onClick={() => {
-                                                                    setCustomClassName(c.name);
-                                                                    setShowSuggestions(false);
-                                                                }}
-                                                                className="w-full px-6 py-4 text-left text-slate-300 hover:bg-white/10 hover:text-white transition-colors flex items-center justify-between group"
-                                                            >
-                                                                <span className="font-medium">{c.name}</span>
-                                                                <ArrowRight className="w-4 h-4 text-indigo-500 opacity-0 group-hover:opacity-100 transition-all" />
-                                                            </button>
-                                                        ))}
-                                                    </motion.div>
-                                                )}
-                                            </AnimatePresence>
-                                        </div>
-                                    </motion.div>
-                                )}
-                            </AnimatePresence>
-
                             <AnimatePresence>
-                                {selectedLevel && (
+                                {selectedLevelId && (
                                     <motion.button
                                         initial={{ opacity: 0, y: 20 }}
                                         animate={{ opacity: 1, y: 0 }}
                                         onClick={() => {
-                                            if (selectedLevel !== 'AUTRE' || customClassName.trim()) {
+                                            if (selectedLevelId) {
+                                                fetchPacks(selectedLevelId);
                                                 setStep('PACK');
                                             }
                                         }}
-                                        disabled={selectedLevel === 'AUTRE' && !customClassName.trim()}
+                                        disabled={!selectedLevelId}
                                         className="px-16 py-6 bg-indigo-600 text-white rounded-[2rem] font-black text-xl disabled:opacity-30 disabled:cursor-not-allowed hover:bg-indigo-500 transition-all flex items-center gap-4 shadow-2xl shadow-indigo-500/40 relative group overflow-hidden"
                                     >
                                         <div className="absolute inset-0 bg-white/10 translate-y-full group-hover:translate-y-0 transition-transform duration-500" />
@@ -337,7 +402,7 @@ const PackSelection: React.FC<PackSelectionProps> = ({ onComplete, onBack }) => 
 
                             <div className="flex flex-col items-center gap-6">
                                 <button
-                                    onClick={onBack}
+                                    onClick={() => setStep('GOAL')}
                                     className="text-slate-600 font-black text-[15px] uppercase tracking-[0.2em] hover:text-white transition-all flex items-center gap-4"
                                 >
                                     <ChevronLeft className="w-4 h-4" /> Retour
@@ -363,21 +428,23 @@ const PackSelection: React.FC<PackSelectionProps> = ({ onComplete, onBack }) => 
                     <motion.div key="pack" initial={{ opacity: 0, x: 50 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -50 }} className="space-y-12">
                         <div className="text-center space-y-6 mb-12">
                             <span className="text-amber-500 font-black text-[11px] uppercase tracking-[0.4em]">Elite Curriculum</span>
-                            <h2 className="text-5xl md:text-7xl font-black text-white tracking-tight">Nos <span className="text-indigo-400">Modules Premium</span></h2>
+                            <h2 className="text-5xl md:text-7xl font-black text-white tracking-tight">Nos <span className="text-indigo-400">{studentGoal === 'LANGUAGES' ? 'Formations Langues' : 'Modules Premium'}</span></h2>
 
-                            {/* Category Filter */}
-                            <div className="flex flex-wrap justify-center gap-4 mt-12 bg-white/[0.03] p-3 rounded-[2.5rem] border border-white/5 max-w-fit mx-auto backdrop-blur-xl">
-                                {categories.map((cat) => (
-                                    <button
-                                        key={cat.id}
-                                        onClick={() => setActiveCategory(cat.id as any)}
-                                        className={`flex items-center gap-3 px-8 py-4 rounded-[2rem] transition-all duration-500 font-black text-[11px] uppercase tracking-widest ${activeCategory === cat.id ? 'bg-indigo-600 text-white shadow-2xl shadow-indigo-600/30 ring-2 ring-indigo-400/20' : 'text-slate-500 hover:text-white hover:bg-white/5'}`}
-                                    >
-                                        <cat.icon className={`w-4 h-4 ${activeCategory === cat.id ? 'text-white' : 'text-indigo-400/60'}`} />
-                                        {cat.label}
-                                    </button>
-                                ))}
-                            </div>
+                            {/* Category Filter - only show for Academic students */}
+                            {studentGoal !== 'LANGUAGES' && (
+                                <div className="flex flex-wrap justify-center gap-4 mt-12 bg-white/[0.03] p-3 rounded-[2.5rem] border border-white/5 max-w-fit mx-auto backdrop-blur-xl">
+                                    {categories.map((cat) => (
+                                        <button
+                                            key={cat.id}
+                                            onClick={() => setActiveCategory(cat.id as any)}
+                                            className={`flex items-center gap-3 px-8 py-4 rounded-[2rem] transition-all duration-500 font-black text-[11px] uppercase tracking-widest ${activeCategory === cat.id ? 'bg-indigo-600 text-white shadow-2xl shadow-indigo-600/30 ring-2 ring-indigo-400/20' : 'text-slate-500 hover:text-white hover:bg-white/5'}`}
+                                        >
+                                            <cat.icon className={`w-4 h-4 ${activeCategory === cat.id ? 'text-white' : 'text-indigo-400/60'}`} />
+                                            {cat.label}
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
                         </div>
 
                         <div className="relative group/carousel px-4 md:px-10">
@@ -410,7 +477,19 @@ const PackSelection: React.FC<PackSelectionProps> = ({ onComplete, onBack }) => 
                                 {filteredPacks.map((pack) => {
                                     const isSelected = selectedPackIds.includes(pack.id);
                                     const cardColor = pack.category === 'Language' ? '#059669' :
-                                        pack.category === 'Scientific' ? '#4F46E5' : '#4338CA';
+                                        pack.category === 'COLLÈGE' ? '#4F46E5' :
+                                            pack.category === 'PRIMARY' ? '#6366F1' : '#4338CA';
+
+                                    const getIcon = () => {
+                                        const name = pack.name.toLowerCase();
+                                        if (name.includes('math')) return Brain;
+                                        if (name.includes('physique')) return Zap;
+                                        if (name.includes('scien')) return Sparkles;
+                                        if (name.includes('arabe')) return BookOpen;
+                                        if (pack.category === 'Language') return Languages;
+                                        return Rocket;
+                                    };
+                                    const PackIcon = getIcon();
 
                                     return (
                                         <motion.div
@@ -427,10 +506,7 @@ const PackSelection: React.FC<PackSelectionProps> = ({ onComplete, onBack }) => 
                                                     style={{ backgroundColor: isSelected ? '#4F46E5' : cardColor }}
                                                 >
                                                     <div className="absolute inset-0 bg-white/20 blur-2xl rounded-full scale-110 opacity-0 group-hover:opacity-100 transition-opacity" />
-                                                    {pack.name.includes('Math') ? <Brain className="w-10 h-10 md:w-12 md:h-12 relative z-10" /> :
-                                                        pack.name.includes('Physique') ? <Zap className="w-10 h-10 md:w-12 md:h-12 relative z-10" /> :
-                                                            pack.category === 'Language' ? <Languages className="w-10 h-10 md:w-12 md:h-12 relative z-10" /> :
-                                                                <Rocket className="w-10 h-10 md:w-12 md:h-12 relative z-10" />}
+                                                    <PackIcon className="w-10 h-10 md:w-12 md:h-12 relative z-10" />
                                                 </div>
                                                 <div className="space-y-3">
                                                     <span className="text-[10px] font-black uppercase tracking-[0.6em] text-indigo-400/80 mb-2 block">
@@ -492,7 +568,7 @@ const PackSelection: React.FC<PackSelectionProps> = ({ onComplete, onBack }) => 
                         )}
 
                         <div className="flex justify-center pt-10">
-                            <button onClick={handleBack} className="text-slate-600 font-black text-[11px] uppercase tracking-[0.4em] hover:text-white transition-all flex items-center gap-4"><ChevronLeft className="w-4 h-4" /> Retour au Niveau</button>
+                            <button onClick={handleBack} className="text-slate-600 font-black text-[11px] uppercase tracking-[0.4em] hover:text-white transition-all flex items-center gap-4"><ChevronLeft className="w-4 h-4" /> {studentGoal === 'LANGUAGES' ? 'Retour' : 'Retour au Niveau'}</button>
                         </div>
                     </motion.div>
                 )}
@@ -550,7 +626,7 @@ const PackSelection: React.FC<PackSelectionProps> = ({ onComplete, onBack }) => 
                 )}
             </AnimatePresence>
             <style>{`.no-scrollbar::-webkit-scrollbar { display: none; } .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }`}</style>
-        </div>
+        </div >
     );
 };
 

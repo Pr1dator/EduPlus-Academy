@@ -13,11 +13,11 @@ interface AuthContextType {
         password: string,
         fullName: string,
         role: 'STUDENT' | 'TRAINER',
-        academicLevel?: string,
-        customClassName?: string,
+        levelId?: number,
         selectedPacks?: { packId: number, type: 'INDIVIDUAL' | 'GROUP' }[],
         phone?: string,
-        address?: string
+        address?: string,
+        studentGoal?: 'ACADEMIC' | 'LANGUAGES' | 'BOTH'
     ) => Promise<void>;
     logout: () => void;
     refreshUser: () => Promise<void>;
@@ -70,11 +70,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         password: string,
         fullName: string,
         role: 'STUDENT' | 'TRAINER',
-        academicLevel?: string,
-        customClassName?: string,
+        levelId?: number,
         selectedPacks?: { packId: number, type: 'INDIVIDUAL' | 'GROUP' }[],
         phone?: string,
-        address?: string
+        address?: string,
+        studentGoal?: 'ACADEMIC' | 'LANGUAGES' | 'BOTH'
     ) => {
         try {
             const response = await api.post<AuthResponse>('/auth/register', {
@@ -82,11 +82,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                 password,
                 fullName,
                 role,
-                academicLevel,
-                customClassName,
+                levelId,
                 selectedPacks,
                 phone,
-                address
+                address,
+                studentGoal
             });
             const { user, token } = response.data.data;
 

@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Sparkles, Brain, Zap, Rocket, ArrowRight, Loader2 } from 'lucide-react';
+import { X, Sparkles, Brain, Zap, Rocket, ArrowRight, Loader2, Languages } from 'lucide-react';
 import api from '../../lib/api';
 import SubscriptionModal from './SubscriptionModal';
+import { useAuth } from '../../context/AuthContext';
 
 interface PacksDiscoveryModalProps {
     isOpen: boolean;
@@ -10,17 +11,19 @@ interface PacksDiscoveryModalProps {
 }
 
 const PacksDiscoveryModal: React.FC<PacksDiscoveryModalProps> = ({ isOpen, onClose }) => {
+    const { user } = useAuth();
     const [packs, setPacks] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [selectedPack, setSelectedPack] = useState<any>(null);
     const [isSubModalOpen, setIsSubModalOpen] = useState(false);
+    const [activeCategory, setActiveCategory] = useState<'ACADEMIC' | 'Language'>('ACADEMIC');
 
     useEffect(() => {
         const fetchPacks = async () => {
-            if (!isOpen) return;
+            if (!isOpen || !user?.levelId) return;
             setLoading(true);
             try {
-                const response = await api.get('/packs');
+                const response = await api.get(`/packs?levelId=${user.levelId}`);
                 setPacks(response.data.data);
             } catch (error) {
                 console.error('Failed to fetch packs', error);
@@ -29,7 +32,19 @@ const PacksDiscoveryModal: React.FC<PacksDiscoveryModalProps> = ({ isOpen, onClo
             }
         };
         fetchPacks();
-    }, [isOpen]);
+    }, [isOpen, user?.levelId]);
+
+    const filteredPacks = useMemo(() => {
+        return packs.filter(p => {
+            if (activeCategory === 'Language') return p.category === 'Language';
+            return p.category !== 'Language';
+        });
+    }, [packs, activeCategory]);
+
+    const categories = [
+        { id: 'ACADEMIC', label: 'Matières', icon: Brain },
+        { id: 'Language', label: 'Langues', icon: Languages },
+    ];
 
     const handlePackClick = (pack: any) => {
         setSelectedPack(pack);
@@ -58,19 +73,35 @@ const PacksDiscoveryModal: React.FC<PacksDiscoveryModalProps> = ({ isOpen, onClo
                             <div className="absolute top-0 right-0 w-[400px] h-[400px] bg-logo-blue/10 blur-[100px] rounded-full -mr-32 -mt-32" />
 
                             {/* Header */}
-                            <div className="p-10 md:p-14 flex justify-between items-center border-b border-white/5">
-                                <div className="space-y-2">
-                                    <div className="flex items-center gap-3 text-logo-yellow">
-                                        <Sparkles className="w-5 h-5 animate-pulse" />
-                                        <span className="text-[10px] font-black uppercase tracking-[0.4em]">Elite Curriculum</span>
+                            <div className="p-10 md:p-14 border-b border-white/5 space-y-8">
+                                <div className="flex justify-between items-center">
+                                    <div className="space-y-2">
+                                        <div className="flex items-center gap-3 text-logo-yellow">
+                                            <Sparkles className="w-5 h-5 animate-pulse" />
+                                            <span className="text-[10px] font-black uppercase tracking-[0.4em text-logo-yellow">Elite Curriculum</span>
+                                        </div>
+                                        <h2 className="text-4xl md:text-5xl font-black text-white tracking-tight">
+                                            Découvrez nos <span className="text-transparent bg-clip-text bg-gradient-to-r from-logo-blue to-white italic">Packs Premium</span>
+                                        </h2>
                                     </div>
-                                    <h2 className="text-4xl md:text-5xl font-black text-white tracking-tight">
-                                        Découvrez nos <span className="text-transparent bg-clip-text bg-gradient-to-r from-logo-blue to-white italic">Packs Premium</span>
-                                    </h2>
+                                    <button onClick={onClose} className="p-3 hover:bg-white/5 rounded-full transition-colors group">
+                                        <X className="w-8 h-8 text-slate-400 group-hover:text-white" />
+                                    </button>
                                 </div>
-                                <button onClick={onClose} className="p-3 hover:bg-white/5 rounded-full transition-colors group">
-                                    <X className="w-8 h-8 text-slate-400 group-hover:text-white" />
-                                </button>
+
+                                {/* Category Filter */}
+                                <div className="flex flex-wrap gap-4 bg-white/[0.03] p-2 rounded-[2rem] border border-white/5 max-w-fit backdrop-blur-xl">
+                                    {categories.map((cat) => (
+                                        <button
+                                            key={cat.id}
+                                            onClick={() => setActiveCategory(cat.id as any)}
+                                            className={`flex items-center gap-3 px-6 py-3 rounded-[1.5rem] transition-all duration-500 font-black text-[10px] uppercase tracking-widest ${activeCategory === cat.id ? 'bg-logo-blue text-white shadow-xl shadow-logo-blue/30' : 'text-slate-500 hover:text-white hover:bg-white/5'}`}
+                                        >
+                                            <cat.icon className={`w-4 h-4 ${activeCategory === cat.id ? 'text-white' : 'text-logo-blue/60'}`} />
+                                            {cat.label}
+                                        </button>
+                                    ))}
+                                </div>
                             </div>
 
                             {/* Content */}
@@ -80,10 +111,15 @@ const PacksDiscoveryModal: React.FC<PacksDiscoveryModalProps> = ({ isOpen, onClo
                                         <Loader2 className="w-12 h-12 text-logo-blue animate-spin" />
                                         <p className="text-slate-500 font-black uppercase text-[10px] tracking-widest">Chargement des offres...</p>
                                     </div>
+                                ) : filteredPacks.length === 0 ? (
+                                    <div className="h-full flex flex-col items-center justify-center space-y-4 opacity-50">
+                                        <Zap className="w-12 h-12 text-slate-600" />
+                                        <p className="text-slate-500 font-black uppercase text-[10px] tracking-widest">Aucun pack disponible dans cette catégorie</p>
+                                    </div>
                                 ) : (
                                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                                        {packs.map((pack) => {
-                                            const accent = pack.name.includes('Math') ? '#4F46E5' : pack.name.includes('Physique') ? '#F59E0B' : '#10B981';
+                                        {filteredPacks.map((pack) => {
+                                            const accent = pack.category === 'Language' ? '#059669' : '#4F46E5';
                                             return (
                                                 <motion.div
                                                     key={pack.id}
@@ -96,9 +132,10 @@ const PacksDiscoveryModal: React.FC<PacksDiscoveryModalProps> = ({ isOpen, onClo
                                                             <div className="flex justify-between items-start">
                                                                 <div className="w-16 h-16 rounded-2xl flex items-center justify-center text-white shadow-xl relative" style={{ backgroundColor: accent }}>
                                                                     <div className="absolute inset-0 bg-white/10 blur-xl rounded-full" />
-                                                                    {pack.name.includes('Math') ? <Brain className="w-8 h-8 relative z-10" /> :
-                                                                        pack.name.includes('Physique') ? <Zap className="w-8 h-8 relative z-10" /> :
-                                                                            <Rocket className="w-8 h-8 relative z-10" />}
+                                                                    {pack.category === 'Language' ? <Languages className="w-8 h-8 relative z-10" /> :
+                                                                        pack.name.includes('Math') ? <Brain className="w-8 h-8 relative z-10" /> :
+                                                                            pack.name.includes('Physique') ? <Zap className="w-8 h-8 relative z-10" /> :
+                                                                                <Rocket className="w-8 h-8 relative z-10" />}
                                                                 </div>
                                                                 <span className="text-[10px] font-black uppercase text-slate-500 tracking-widest">{pack.hours}H</span>
                                                             </div>

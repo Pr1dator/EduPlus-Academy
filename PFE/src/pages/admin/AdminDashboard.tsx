@@ -1,17 +1,17 @@
 import React, { useState } from 'react';
 import DashboardLayout from '../../components/dashboard/DashboardLayout';
 import { motion, AnimatePresence } from 'framer-motion';
-import AdminOverview from './AdminOverview';
-import UserManagement from './Users';
-import CourseManagement from './Courses';
-import PaymentManagement from './Payments';
-import AdminBI from './BusinessIntelligence';
-import ClassManagement from '../trainer/ClassManagement';
-import AdminCalendar from './AdminCalendar';
-import EnrollmentManagement from './Enrollments';
-import AdminProfile from './AdminProfile';
-import AdminNotifications from './Notifications';
-import TestManagement from './TestManagement';
+import AdminOverview from './core/AdminOverview';
+import UserManagement from './users/Users';
+import CourseManagement from './academic/Courses';
+import PaymentManagement from './finance/Payments';
+import AdminBI from './analytics/BusinessIntelligence';
+import ClassManagement from './academic/ClassManagement';
+import AdminCalendar from './core/AdminCalendar';
+import EnrollmentManagement from './academic/Enrollments';
+import AdminProfile from './core/AdminProfile';
+import AdminNotifications from './core/Notifications';
+import TestManagement from './academic/TestManagement';
 import { useAuth } from '../../context/AuthContext';
 
 const AdminDashboard: React.FC = () => {

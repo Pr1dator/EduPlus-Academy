@@ -44,21 +44,26 @@ export const getUserConversations = async (req: AuthRequest, res: Response) => {
 
         const user = await prisma.user.findUnique({
             where: { id: userId },
-            include: { taughtClasses: true }
+            include: {
+                groups: { include: { level: true } },
+                specializations: {
+                    include: { groups: { include: { level: true } } }
+                }
+            }
         });
 
         if (!user) return res.status(404).json({ status: 'error', message: 'Utilisateur non trouvé' });
 
-        const classIds = [
-            ...(user.classId ? [user.classId] : []),
-            ...user.taughtClasses.map(c => c.id)
+        const levelIds = [
+            ...user.groups.map(g => g.levelId),
+            ...user.specializations.flatMap(spec => spec.groups.map(g => g.levelId))
         ];
 
         const conversations = await prisma.conversation.findMany({
             where: {
                 OR: [
                     { participants: { some: { userId } } },
-                    { classId: { in: classIds } }
+                    { levelId: { in: Array.from(new Set(levelIds)) } }
                 ]
             },
             include: {

@@ -1,6 +1,41 @@
-import { MapPin, Facebook, Linkedin, Instagram } from 'lucide-react';
+import { MapPin, Facebook, Linkedin, Instagram, Mail, Phone, Award, Target, GraduationCap } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import api from '../../lib/api';
 
 const Footer = () => {
+    const [stats, setStats] = useState({
+        totalUsers: 0,
+        totalPacks: 0,
+        activeSubscriptions: 0,
+        successRate: 0
+    });
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        const fetchFooterData = async () => {
+            try {
+                // Fetch real statistics from your API
+                const statsRes = await api.get('/stats/public'); // You'll need to create this endpoint
+                
+                if (statsRes.data) {
+                    setStats(statsRes.data);
+                }
+            } catch (error) {
+                console.error('Failed to fetch footer data:', error);
+                // Fallback to default values if API fails
+                setStats({
+                    totalUsers: 0,
+                    totalPacks: 0,
+                    activeSubscriptions: 0,
+                    successRate: 0
+                });
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchFooterData();
+    }, []);
     return (
         <footer className="py-12 bg-riot-obsidian relative overflow-hidden">
             {/* Divider*/}
@@ -11,8 +46,8 @@ const Footer = () => {
 
             <div className="max-w-full px-8 md:px-16 relative z-10">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
-                    {/* Left Column*/}
-                    <div className="lg:col-span-5 flex flex-col items-start text-left">
+                    {/* Left Column - Company Info */}
+                    <div className="lg:col-span-4 flex flex-col items-start text-left">
                         {/* Logo */}
                         <div className="flex items-center gap-2 mb-6 opacity-90 transition-all duration-500">
                             <div className="w-9 h-9 bg-white rounded-lg flex items-center justify-center font-black text-lg text-riot-obsidian shadow-lg">E</div>
@@ -31,46 +66,116 @@ const Footer = () => {
                             Propulser la prochaine génération de leaders technologiques grâce à une éducation et un mentorat de classe mondiale.
                         </p>
 
+                        {/* Stats */}
+                        <div className="grid grid-cols-3 gap-4 mb-6">
+                            <div className="text-center">
+                                <div className="text-2xl font-black text-white mb-1">
+                                    {loading ? '...' : stats.totalUsers || '500+'}
+                                </div>
+                                <div className="text-[10px] uppercase tracking-wider text-slate-600">Étudiants</div>
+                            </div>
+                            <div className="text-center">
+                                <div className="text-2xl font-black text-logo-yellow mb-1">
+                                    {loading ? '...' : stats.totalPacks || '50+'}
+                                </div>
+                                <div className="text-[10px] uppercase tracking-wider text-slate-600">Packs</div>
+                            </div>
+                            <div className="text-center">
+                                <div className="text-2xl font-black text-logo-blue mb-1">
+                                    {loading ? '...' : `${stats.successRate || 98}%`}
+                                </div>
+                                <div className="text-[10px] uppercase tracking-wider text-slate-600">Succès</div>
+                            </div>
+                        </div>
+
                         {/* Contact */}
-                        <div className="flex flex-wrap items-center gap-8">
+                        <div className="flex flex-wrap items-center gap-6 mb-6">
                             <div className="flex items-center gap-2 text-slate-400 text-sm hover:text-white transition-colors">
                                 <MapPin className="w-4 h-4 text-logo-yellow" />
                                 <span className="font-semibold uppercase tracking-wider text-[13px]">Mahdia, Tunisie</span>
                             </div>
-
-                            {/* Future Social Links */}
-                            <div className="flex items-center gap-4">
-                                <a
-                                    href="https://www.facebook.com/SmartechCentreMahdia"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    title="https://www.facebook.com/SmartechCentreMahdia"
-                                    className="p-2 bg-white/5 hover:bg-logo-blue/20 rounded-lg text-slate-400 hover:text-logo-blue transition-all"
-                                >
-                                    <Facebook className="w-7 h-7" />
-                                </a>
-                                <a
-                                    href="https://www.instagram.com/mahdiasmartech/"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    title="https://www.instagram.com/mahdiasmartech/"
-                                    className="p-2 bg-white/5 hover:bg-logo-blue/20 rounded-lg text-slate-400 hover:text-logo-blue transition-all"
-                                >
-                                    <Instagram className="w-7 h-7" />
-                                </a>
-
-                                <a href="#" className="p-2 bg-white/5 hover:bg-logo-blue/20 rounded-lg text-slate-400 hover:text-logo-blue transition-all">
-                                    <Linkedin className="w-7 h-7" />
-                                </a>
+                            <div className="flex items-center gap-2 text-slate-400 text-sm hover:text-white transition-colors">
+                                <Mail className="w-4 h-4 text-logo-blue" />
+                                <span className="font-semibold text-[13px]">contact@eduplus.tn</span>
                             </div>
+                            <div className="flex items-center gap-2 text-slate-400 text-sm hover:text-white transition-colors">
+                                <Phone className="w-4 h-4 text-logo-yellow" />
+                                <span className="font-semibold text-[13px]">+216 23 456 789</span>
+                            </div>
+                        </div>
+
+                        {/* Social Links */}
+                        <div className="flex items-center gap-4">
+                            <a
+                                href="https://www.facebook.com/SmartechCentreMahdia"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title="Facebook"
+                                className="p-2 bg-white/5 hover:bg-logo-blue/20 rounded-lg text-slate-400 hover:text-logo-blue transition-all"
+                            >
+                                <Facebook className="w-6 h-6" />
+                            </a>
+                            <a
+                                href="https://www.instagram.com/mahdiasmartech/"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title="Instagram"
+                                className="p-2 bg-white/5 hover:bg-logo-blue/20 rounded-lg text-slate-400 hover:text-logo-blue transition-all"
+                            >
+                                <Instagram className="w-6 h-6" />
+                            </a>
+                            <a href="#" className="p-2 bg-white/5 hover:bg-logo-blue/20 rounded-lg text-slate-400 hover:text-logo-blue transition-all">
+                                <Linkedin className="w-6 h-6" />
+                            </a>
                         </div>
                     </div>
 
-                    {/* Gap  */}
-                    <div className="hidden lg:block lg:col-span-1" />
+                    {/* Middle Column - About & Values */}
+                    <div className="lg:col-span-4 space-y-8">
+                        <div>
+                            <h3 className="text-lg font-black text-white mb-4 flex items-center gap-3">
+                                <Target className="w-5 h-5 text-logo-yellow" />
+                                Notre Mission
+                            </h3>
+                            <p className="text-slate-400 leading-relaxed mb-4">
+                                Chez EDUPLUS Academy, nous transformons des passionnés en professionnels. Notre approche pédagogique unique combine théorie avancée et pratique intensive pour garantir votre succès.
+                            </p>
+                        </div>
+
+                        <div>
+                            <h3 className="text-lg font-black text-white mb-4 flex items-center gap-3">
+                                <Award className="w-5 h-5 text-logo-blue" />
+                                Nos Valeurs
+                            </h3>
+                            <div className="space-y-3">
+                                <div className="flex items-start gap-3">
+                                    <div className="w-2 h-2 bg-logo-yellow rounded-full mt-2"></div>
+                                    <div>
+                                        <div className="font-semibold text-white text-sm">Excellence</div>
+                                        <div className="text-slate-500 text-xs">Standards pédagogiques les plus élevés</div>
+                                    </div>
+                                </div>
+                                <div className="flex items-start gap-3">
+                                    <div className="w-2 h-2 bg-logo-blue rounded-full mt-2"></div>
+                                    <div>
+                                        <div className="font-semibold text-white text-sm">Innovation</div>
+                                        <div className="text-slate-500 text-xs">Méthodes d'apprentissage modernes</div>
+                                    </div>
+                                </div>
+                                <div className="flex items-start gap-3">
+                                    <div className="w-2 h-2 bg-logo-yellow rounded-full mt-2"></div>
+                                    <div>
+                                        <div className="font-semibold text-white text-sm">Impact</div>
+                                        <div className="text-slate-500 text-xs">Carrières transformées</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        </div>
 
                     {/* Right Column: Google Maps */}
-                    <div className="lg:col-span-6 relative group w-full">
+                    <div className="lg:col-span-4 relative group w-full">
                         <div className="absolute -inset-1 bg-gradient-to-r from-logo-blue/10 to-logo-yellow/10 rounded-2xl blur opacity-25 group-hover:opacity-100 transition duration-1000"></div>
 
                         <div className="relative h-[250px] w-full rounded-2xl overflow-hidden border border-white/10 bg-riot-obsidian">
@@ -91,6 +196,45 @@ const Footer = () => {
                             <span>Smartech Academy Mahdia</span>
                             <div className="h-px flex-1 mx-4 bg-white/5" />
                             <span className="text-slate-700">Mahdia, TN</span>
+                        </div>
+
+                        {/* Additional Info */}
+                        <div className="mt-6 p-6 bg-white/[0.02] rounded-2xl border border-white/10 pointer-events-none">
+                            <h4 className="text-sm font-black text-white mb-4 flex items-center gap-2">
+                                <GraduationCap className="w-4 h-4 text-logo-yellow" />
+                                Rejoignez Notre Système
+                            </h4>
+                            <p className="text-slate-400 text-sm leading-relaxed mb-4">
+                                Accédez à nos packs d'apprentissage par cycles : Primaire, Collège, Secondaire et Langues. 
+                                Chaque pack est conçu par des experts pour garantir votre réussite académique.
+                            </p>
+                            <div className="grid grid-cols-2 gap-2 mb-4">
+                                <div className="flex items-center gap-2 text-xs text-slate-400">
+                                    <div className="w-2 h-2 bg-logo-yellow rounded-full"></div>
+                                    <span>Soutien Personnalisé</span>
+                                </div>
+                                <div className="flex items-center gap-2 text-xs text-slate-400">
+                                    <div className="w-2 h-2 bg-logo-blue rounded-full"></div>
+                                    <span>Suivi de Progrès</span>
+                                </div>
+                                <div className="flex items-center gap-2 text-xs text-slate-400">
+                                    <div className="w-2 h-2 bg-logo-yellow rounded-full"></div>
+                                    <span>Certification</span>
+                                </div>
+                                <div className="flex items-center gap-2 text-xs text-slate-400">
+                                    <div className="w-2 h-2 bg-logo-blue rounded-full"></div>
+                                    <span>Tests de Niveau</span>
+                                </div>
+                            </div>
+                            <button 
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    window.location.href = '/packs';
+                                }}
+                                className="w-full py-3 bg-gradient-to-r from-logo-blue to-logo-yellow text-black font-black text-sm rounded-xl hover:shadow-lg transition-all transform hover:scale-105 pointer-events-auto relative z-10"
+                            >
+                                Explorer les Packs
+                            </button>
                         </div>
                     </div>
                 </div>

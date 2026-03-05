@@ -7,7 +7,7 @@ import {
     Calendar
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { adminService } from '../../services/adminService';
+import { adminService } from '../../../services/adminService';
 
 const EnrollmentManagement = () => {
     const [enrollments, setEnrollments] = useState<any[]>([]);

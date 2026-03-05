@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import DashboardLayout from '../../components/dashboard/DashboardLayout';
 import { motion, AnimatePresence } from 'framer-motion';
 import CourseConsultation from './CourseConsultation';
@@ -8,7 +9,7 @@ import QuizPage from './QuizPage';
 import ProfilePage from '../shared/ProfilePage';
 import SubscriptionsPage from './SubscriptionsPage';
 import { useAuth } from '../../context/AuthContext';
-import VerificationGate from '../../components/dashboard/VerificationGate';
+// import VerificationGate from '../../components/dashboard/VerificationGate';
 import LanguageTest from '../shared/LanguageTest';
 import { Zap } from 'lucide-react';
 
@@ -16,9 +17,14 @@ const StudentDashboard: React.FC = () => {
     const { user, refreshUser, logout } = useAuth();
     const [activeItem, setActiveItem] = useState('dashboard');
 
+    const navigate = useNavigate();
+
     useEffect(() => {
         refreshUser();
-    }, []);
+        if (user && (!user.isVerified || !user.isPaymentVerified)) {
+            navigate('/verify');
+        }
+    }, [user?.isVerified, user?.isPaymentVerified, navigate]);
 
     const activeSubscription = user?.subscriptions?.find((sub: any) => sub.status === 'ACTIVE');
 
@@ -65,7 +71,7 @@ const StudentDashboard: React.FC = () => {
                                 <div>
                                     <h2 className="text-4xl font-black mb-2 text-white">Bonjour, {user?.fullName.split(' ')[0]} ! 👋</h2>
                                     <p className="text-slate-400 font-medium font-outfit uppercase tracking-widest text-xs">
-                                        Niveau: <span className="text-logo-blue">{user?.class?.name || user?.academicLevel?.replace(/_/g, ' ')}</span>
+                                        Niveau: <span className="text-logo-blue">{user?.level?.name || user?.academicLevel?.replace(/_/g, ' ')}</span>
                                     </p>
                                 </div>
 
@@ -220,19 +226,17 @@ const StudentDashboard: React.FC = () => {
             onItemClick={setActiveItem}
             onLogout={handleLogout}
         >
-            <VerificationGate>
-                <AnimatePresence mode="wait">
-                    <motion.div
-                        key={activeItem}
-                        initial={{ opacity: 0, x: 20 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: -20 }}
-                        transition={{ duration: 0.3 }}
-                    >
-                        {renderContent()}
-                    </motion.div>
-                </AnimatePresence>
-            </VerificationGate>
+            <AnimatePresence mode="wait">
+                <motion.div
+                    key={activeItem}
+                    initial={{ opacity: 0, x: 20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -20 }}
+                    transition={{ duration: 0.3 }}
+                >
+                    {renderContent()}
+                </motion.div>
+            </AnimatePresence>
         </DashboardLayout>
     );
 };

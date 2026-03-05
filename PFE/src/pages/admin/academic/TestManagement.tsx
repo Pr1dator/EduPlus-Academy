@@ -9,7 +9,7 @@ import {
     Save
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { testService } from '../../services/testService';
+import { testService } from '../../../services/testService';
 
 interface Test {
     id: number;

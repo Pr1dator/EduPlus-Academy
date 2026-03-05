@@ -1,5 +1,14 @@
 # 🎓 EduPlus Academy - Documentation Complète & Audit Technique
 
++sipplification ede voiyeur pour le utilistaeur human normal cuz i think we fuckin aliens
++ i want to make it more simple for the user to understand and use the website
++ les classes tsir incrimentation par groupe orbot bl admin
++ formateur tsir el creation mte3ou fl admnistration
++ payment bch ysir before el access to dashboard
++ autre suprrime
++layout des cours pour le formateur
++pack linked by class
+
 Ce document offre une vue d'ensemble exhaustive du projet **EduPlus Academy**, une plateforme éducative moderne pour étudiants, tuteurs et administrateurs.
 
 ---

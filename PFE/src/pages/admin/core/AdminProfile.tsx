@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { useAuth } from '../../context/AuthContext';
-import api from '../../lib/api';
+import { useAuth } from '../../../context/AuthContext';
+import api from '../../../lib/api';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     User,

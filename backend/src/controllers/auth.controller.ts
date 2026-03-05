@@ -2,10 +2,38 @@ import { Request, Response } from 'express';
 import prisma from '../lib/prisma';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
+import { getgroups } from 'process';
+
+const getAvailableGroup = async (levelId: number) => {
+    // Find a group with space
+    const groups = await prisma.group.findMany({
+        where: { levelId },
+        include: { _count: { select: { students: true } } },
+        orderBy: { name: 'asc' }
+    });
+
+    let group = groups.find(g => g._count.students < g.capacity);
+
+    if (!group) {
+        // Create new group (e.g., G{n+1})
+        const lastGroup = groups[groups.length - 1];
+        const nextNum = lastGroup ? (parseInt(lastGroup.name.replace('G', '')) || groups.length) + 1 : 1;
+
+        group = await prisma.group.create({
+            data: {
+                name: `G${nextNum}`,
+                levelId,
+                capacity: 10
+            },
+            include: { _count: { select: { students: true } } }
+        });
+    }
+    return group;
+};
 
 export const register = async (req: Request, res: Response) => {
     try {
-        const { email, password, fullName, role, academicLevel, customClassName, selectedPacks, phone, address } = req.body;
+        const { email, password, fullName, role, levelId, selectedPacks, phone, address, studentGoal } = req.body;
 
         // Check user exists
         const existingUser = await prisma.user.findUnique({
@@ -16,26 +44,11 @@ export const register = async (req: Request, res: Response) => {
             return res.status(400).json({ status: 'error', message: 'L\'utilisateur existe déjà' });
         }
 
-        // Handle Dynamic Class Creation
-        let classId = null;
-        if (customClassName) {
-            const existingClass = await prisma.class.findUnique({
-                where: { name: customClassName }
-            });
-
-            if (existingClass) {
-                classId = existingClass.id;
-            } else {
-                // Create new class dynamically
-                const newClass = await prisma.class.create({
-                    data: {
-                        name: customClassName,
-                        level: academicLevel || 'BAC',
-                        specialty: 'GENERAL'
-                    }
-                });
-                classId = newClass.id;
-            }
+        // Handle Group Assignment for Students (skip for language-only students)
+        let assignedGroupId = null;
+        if (role === 'STUDENT' && levelId && studentGoal !== 'LANGUAGES') {
+            const group = await getAvailableGroup(parseInt(levelId));
+            assignedGroupId = group.id;
         }
 
         // Hash password
@@ -53,7 +66,7 @@ export const register = async (req: Request, res: Response) => {
             };
         });
 
-        // Create user with subscriptions and class
+        // Create user with subscriptions and assigned group
         const newUser = await prisma.user.create({
             data: {
                 email,
@@ -62,8 +75,11 @@ export const register = async (req: Request, res: Response) => {
                 phone,
                 address: address || null,
                 role: (role || 'STUDENT') as any,
-                academicLevel: (academicLevel || undefined) as any,
-                classId: classId,
+                studentGoal: studentGoal || 'ACADEMIC',
+                selectedLevelId: (role === 'STUDENT' && levelId) ? parseInt(levelId) : null,
+                groups: assignedGroupId ? {
+                    connect: { id: assignedGroupId }
+                } : undefined,
                 subscriptions: role === 'STUDENT' && subscriptionData.length > 0 ? {
                     create: subscriptionData
                 } : undefined
@@ -75,9 +91,19 @@ export const register = async (req: Request, res: Response) => {
                     }
                 },
                 testResults: true,
-                class: true
+                groups: {
+                    include: { level: true }
+                }
             }
         });
+
+        // Update currentCount for the group
+        if (assignedGroupId) {
+            await prisma.group.update({
+                where: { id: assignedGroupId },
+                data: { currentCount: { increment: 1 } }
+            });
+        }
 
         // Generate JWT
         const token = jwt.sign(
@@ -86,11 +112,19 @@ export const register = async (req: Request, res: Response) => {
             { expiresIn: '24h' }
         );
 
+        // Map level data for student response
+        const userJson = newUser as any;
+        if (newUser.role === 'STUDENT' && newUser.groups && newUser.groups.length > 0) {
+            const primaryGroup = newUser.groups[0];
+            userJson.levelId = primaryGroup.levelId;
+            userJson.level = primaryGroup.level;
+        }
+
         res.status(201).json({
             status: 'success',
             message: 'User created successfully',
             data: {
-                user: newUser,
+                user: userJson,
                 token,
             },
         });
@@ -114,7 +148,12 @@ export const login = async (req: Request, res: Response) => {
                     }
                 },
                 testResults: true,
-                class: true
+                groups: {
+                    include: { level: true }
+                },
+                specializations: {
+                    include: { groups: true }
+                }
             }
         });
 
@@ -131,16 +170,24 @@ export const login = async (req: Request, res: Response) => {
 
         // Generate JWT
         const token = jwt.sign(
-            { userId: user.id, email: user.email, role: user.role, classId: user.classId },
+            { userId: user.id, email: user.email, role: user.role },
             process.env.JWT_SECRET || 'your_jwt_secret',
             { expiresIn: '24h' }
         );
+
+        // Map level data for student response
+        const userJson = user as any;
+        if (user.role === 'STUDENT' && user.groups && user.groups.length > 0) {
+            const primaryGroup = user.groups[0];
+            userJson.levelId = primaryGroup.levelId;
+            userJson.level = primaryGroup.level;
+        }
 
         res.status(200).json({
             status: 'success',
             message: 'Login successful',
             data: {
-                user,
+                user: userJson,
                 token,
             },
         });

@@ -16,6 +16,10 @@ export const adminService = {
         const response = await api.patch(`/users/${id}`, data);
         return response.data;
     },
+    advancedUpdateUser: async (id: number, data: any) => {
+        const response = await api.patch(`/admin/users/${id}/advanced`, data);
+        return response.data;
+    },
     deleteUser: async (id: number) => {
         const response = await api.delete(`/users/${id}`);
         return response.data;
@@ -47,6 +51,10 @@ export const adminService = {
     },
     getClasses: async () => {
         const response = await api.get('/classes');
+        return response.data;
+    },
+    getPacks: async (params?: any) => {
+        const response = await api.get('/packs', { params });
         return response.data;
     }
 };

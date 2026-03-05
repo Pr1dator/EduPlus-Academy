@@ -16,6 +16,7 @@ import MessagesPage from '../shared/MessagesPage';
 import CourseCreator from './CourseCreator';
 import ProfilePage from '../shared/ProfilePage';
 import CourseConsultation from '../student/CourseConsultation';
+import CourseManagementLanding from './CourseManagementLanding';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../lib/api';
 import { getImageUrl } from '../../lib/utils';
@@ -42,10 +43,31 @@ const TrainerDashboard: React.FC = () => {
     const [stats, setStats] = useState<DashboardStats | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [courses, setCourses] = useState<any[]>([]);
-    const [classes, setClasses] = useState<any[]>([]);
     const [hasLoadedCourses, setHasLoadedCourses] = useState(false);
+    const [activeContext, setActiveContext] = useState<{
+        levelId?: number;
+        groupId?: number;
+        groupName?: string;
+        className?: string;
+        subject?: string;
+        language?: string;
+        level?: string;
+    } | null>(null);
 
     const { user, logout } = useAuth();
+
+    const handleUpdateCourses = React.useCallback((newlyFetchedCourses: any[]) => {
+        setCourses(prev => {
+            const merged = [...prev];
+            newlyFetchedCourses.forEach(nc => {
+                const idx = merged.findIndex(c => c.id === nc.id);
+                if (idx >= 0) merged[idx] = nc;
+                else merged.push(nc);
+            });
+            return merged;
+        });
+        setHasLoadedCourses(true);
+    }, []);
 
     useEffect(() => {
         const fetchDashboardData = async () => {
@@ -58,17 +80,13 @@ const TrainerDashboard: React.FC = () => {
 
                 // Initial fetch for Courses to avoid delay when switching tabs
                 if (!hasLoadedCourses) {
-                    const [coursesResponse, classesResponse] = await Promise.all([
-                        api.get('/courses'),
-                        api.get('/classes')
+                    const [coursesResponse] = await Promise.all([
+                        api.get(`/courses?authorId=${user?.id}`)
                     ]);
 
                     if (coursesResponse.data.status === 'success') {
                         setCourses(coursesResponse.data.data);
                         setHasLoadedCourses(true);
-                    }
-                    if (classesResponse.data.status === 'success') {
-                        setClasses(classesResponse.data.data);
                     }
                 }
             } catch (error) {
@@ -173,11 +191,11 @@ const TrainerDashboard: React.FC = () => {
                             {/* Quick Actions */}
                             <div className="space-y-6">
                                 <h3 className="text-2xl font-black">Actions Rapides</h3>
-                                <button onClick={() => setActiveItem('create_course')} className="w-full p-8 rounded-[2.5rem] bg-logo-yellow text-black flex flex-col items-center justify-center gap-4 hover:scale-[1.02] transition-transform shadow-xl shadow-logo-yellow/10">
-                                    <div className="w-16 h-16 rounded-full bg-black/10 flex items-center justify-center">
+                                <button onClick={() => setActiveItem('manage_courses')} className="w-full p-8 rounded-[2.5rem] bg-indigo-500 text-white flex flex-col items-center justify-center gap-4 hover:scale-[1.02] transition-transform shadow-xl shadow-indigo-500/10 group">
+                                    <div className="w-16 h-16 rounded-full bg-white/10 flex items-center justify-center group-hover:scale-110 transition-transform">
                                         <Plus className="w-8 h-8" />
                                     </div>
-                                    <span className="font-black text-xl uppercase tracking-tight">Nouveau Cours</span>
+                                    <span className="font-black text-xl uppercase tracking-tight">Gérer les Cours</span>
                                 </button>
                                 <button onClick={() => setActiveItem('live_sessions')} className="w-full p-8 rounded-[2.5rem] bg-red-500/10 border border-red-500/20 text-red-400 flex flex-col items-center justify-center gap-4 hover:scale-[1.02] transition-transform group">
                                     <div className="w-16 h-16 rounded-full bg-red-500/10 flex items-center justify-center group-hover:bg-red-500/20 transition-colors">
@@ -191,27 +209,49 @@ const TrainerDashboard: React.FC = () => {
                 );
             case 'manage_courses':
                 return (
-                    <CourseManagement
-                        initialCourses={courses}
-                        classes={classes}
-                        hasLoadedInitial={hasLoadedCourses}
-                        onUpdateCourses={(newCourses: any[]) => {
-                            setCourses(newCourses);
-                            setHasLoadedCourses(true);
-                        }}
-                        onInitCreate={() => {
+                    <CourseManagementLanding
+                        onCreateCourse={(ctx) => {
+                            setActiveContext(ctx);
                             setEditingCourseId(null);
                             setActiveItem('create_course');
                         }}
-                        onEdit={(id) => {
-                            setEditingCourseId(id);
-                            setActiveItem('create_course');
-                        }}
-                        onView={(id) => {
-                            setPreviewCourseId(id);
-                            setActiveItem('preview_course');
+                        onManageCourses={(ctx) => {
+                            setActiveContext(ctx);
+                            setActiveItem('view_courses_list');
                         }}
                     />
+                );
+            case 'view_courses_list':
+                return (
+                    <div className="space-y-6">
+                        <button
+                            onClick={() => {
+                                setActiveItem('manage_courses');
+                                setActiveContext(null); // Clear context when going back
+                            }}
+                            className="flex items-center gap-2 px-6 py-3 rounded-xl bg-white/5 text-slate-400 font-bold hover:text-white transition-colors"
+                        >
+                            <ArrowLeft className="w-4 h-4" /> Retour à la sélection
+                        </button>
+                        <CourseManagement
+                            initialCourses={courses}
+                            filterContext={activeContext}
+                            hasLoadedInitial={hasLoadedCourses}
+                            onUpdateCourses={handleUpdateCourses}
+                            onInitCreate={() => {
+                                setEditingCourseId(null);
+                                setActiveItem('create_course');
+                            }}
+                            onEdit={(id) => {
+                                setEditingCourseId(id);
+                                setActiveItem('create_course');
+                            }}
+                            onView={(id) => {
+                                setPreviewCourseId(id);
+                                setActiveItem('preview_course');
+                            }}
+                        />
+                    </div>
                 );
             case 'preview_course':
                 return (
@@ -222,15 +262,17 @@ const TrainerDashboard: React.FC = () => {
                         >
                             <ArrowLeft className="w-4 h-4" /> Retour à la gestion
                         </button>
-                        <CourseConsultation previewId={previewCourseId} />
+                        <CourseConsultation previewId={previewCourseId} filterContext={activeContext} />
                     </div>
                 );
             case 'create_course':
                 return (
                     <CourseCreator
                         courseId={editingCourseId}
+                        preFillContext={activeContext}
                         onCancel={() => {
                             setEditingCourseId(null);
+                            setActiveContext(null);
                             setActiveItem('manage_courses');
                         }}
                         onView={(id) => {

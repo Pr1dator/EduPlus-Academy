@@ -273,7 +273,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
                                 <div className="space-y-3">
                                     <label className="text-[10px] font-black uppercase text-slate-500 tracking-[0.2em] ml-2">Niveau Académique</label>
                                     <div className="w-full bg-white/[0.02] border border-white/5 rounded-2xl px-6 py-4 text-logo-blue font-bold opacity-70">
-                                        {user?.class?.name || user?.academicLevel?.replace(/_/g, ' ') || "Non spécifié"}
+                                        {user?.level?.name || user?.academicLevel?.replace(/_/g, ' ') || "Non spécifié"}
                                     </div>
                                 </div>
                             )}

@@ -3,10 +3,26 @@ import prisma from '../lib/prisma';
 
 export const getPacks = async (req: Request, res: Response) => {
     try {
-        const packs = await prisma.pack.findMany({
-            include: {
-                subjects: true
+        const { levelId, category } = req.query;
+
+        const where: any = {};
+
+        if (levelId) {
+            const level = await prisma.level.findUnique({
+                where: { id: parseInt(levelId as string) }
+            });
+            if (level) {
+                where.OR = [
+                    { category: level.category },
+                    { category: 'Language' }
+                ];
             }
+        } else if (category) {
+            where.category = category as string;
+        }
+
+        const packs = await prisma.pack.findMany({
+            where
         });
         res.status(200).json({ status: 'success', data: packs });
     } catch (error) {
@@ -19,10 +35,7 @@ export const getPackById = async (req: Request, res: Response) => {
     try {
         const { id } = req.params;
         const pack = await prisma.pack.findUnique({
-            where: { id: parseInt(id as string) },
-            include: {
-                subjects: true
-            }
+            where: { id: parseInt(id as string) }
         });
 
         if (!pack) {

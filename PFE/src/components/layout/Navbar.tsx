@@ -53,10 +53,10 @@ const Navbar = ({ onJoinPortal }: { onJoinPortal: () => void }) => {
 
                 <div className="hidden md:flex items-center space-x-8">
                     {[
-                        { label: 'Packs', href: '/#packs' },
-                        { label: 'Cours', href: '/#courses' },
+                        { label: 'Packs', href: '/packs' },
                         { label: 'Solutions', href: '/#solutions' },
-                        { label: 'Mentors', href: '/#mentors' }
+                        { label: 'Mentors', href: '/#mentors' },
+                        { label: 'À Propos', href: '/#about' }
                     ].map((item) => (
                         <a
                             key={item.label}

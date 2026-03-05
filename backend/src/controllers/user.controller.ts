@@ -13,12 +13,16 @@ export const getProfile = async (req: AuthRequest, res: Response) => {
         const user = await prisma.user.findUnique({
             where: { id: userId },
             include: {
-                class: true,
-                taughtClasses: true,
+                groups: {
+                    include: { level: true }
+                },
                 subscriptions: {
                     include: {
                         pack: true
                     }
+                },
+                specializations: {
+                    include: { groups: { include: { level: true } } }
                 },
                 testResults: true
             },
@@ -31,9 +35,17 @@ export const getProfile = async (req: AuthRequest, res: Response) => {
         // Remove password from response
         const { password, ...userWithoutPassword } = user;
 
+        // Map level data for student response
+        const userJson = userWithoutPassword as any;
+        if (user.role === 'STUDENT' && user.groups && user.groups.length > 0) {
+            const primaryGroup = user.groups[0];
+            userJson.levelId = primaryGroup.levelId;
+            userJson.level = primaryGroup.level;
+        }
+
         res.status(200).json({
             status: 'success',
-            data: userWithoutPassword,
+            data: userJson,
         });
     } catch (error) {
         console.error('Get profile error:', error);
@@ -44,28 +56,36 @@ export const getProfile = async (req: AuthRequest, res: Response) => {
 export const updateProfile = async (req: AuthRequest, res: Response) => {
     try {
         const userId = req.user?.userId;
-        const { fullName, email, classId, taughtClassIds, avatar, phone, bio } = req.body;
+        const { fullName, email, groupIds, avatar, phone, bio } = req.body;
 
         if (!userId) {
             return res.status(401).json({ status: 'error', message: 'Unauthorized' });
         }
 
+        const data: any = {
+            fullName,
+            email,
+            avatar,
+            phone,
+            bio,
+        };
+
+        if (groupIds) {
+            data.groups = {
+                set: groupIds.map((id: number) => ({ id: parseInt(id.toString()) }))
+            };
+        }
+
         const updatedUser = await prisma.user.update({
             where: { id: userId },
-            data: {
-                fullName,
-                email,
-                avatar,
-                phone,
-                bio,
-                classId: classId ? parseInt(classId) : undefined,
-                taughtClasses: taughtClassIds ? {
-                    set: taughtClassIds.map((id: number) => ({ id: parseInt(id.toString()) }))
-                } : undefined,
-            },
+            data,
             include: {
-                class: true,
-                taughtClasses: true,
+                groups: {
+                    include: { level: true }
+                },
+                specializations: {
+                    include: { groups: { include: { level: true } } }
+                },
                 subscriptions: {
                     include: {
                         pack: true
@@ -78,10 +98,18 @@ export const updateProfile = async (req: AuthRequest, res: Response) => {
         // Remove password from response
         const { password, ...userWithoutPassword } = updatedUser;
 
+        // Map level data for student response
+        const userJson = userWithoutPassword as any;
+        if (updatedUser.role === 'STUDENT' && updatedUser.groups && updatedUser.groups.length > 0) {
+            const primaryGroup = updatedUser.groups[0];
+            userJson.levelId = primaryGroup.levelId;
+            userJson.level = primaryGroup.level;
+        }
+
         res.status(200).json({
             status: 'success',
             message: 'Profile updated successfully',
-            data: userWithoutPassword,
+            data: userJson,
         });
     } catch (error) {
         console.error('Update profile error:', error);
@@ -134,7 +162,6 @@ export const changePassword = async (req: AuthRequest, res: Response) => {
             return res.status(404).json({ status: 'error', message: 'User not found' });
         }
 
-        const isPasswordValid = await (prisma as any).$queryRaw`SELECT 1`; // Dummy to check connection
         const bcrypt = require('bcrypt');
         const match = await bcrypt.compare(currentPassword, user.password);
 
@@ -170,7 +197,19 @@ export const getAllUsers = async (req: AuthRequest, res: Response) => {
                 role: true,
                 createdAt: true,
                 isVerified: true,
-                phone: true
+                phone: true,
+                studentGoal: true,
+                selectedLevelId: true,
+                selectedLevel: { select: { id: true, name: true, category: true } },
+                groups: {
+                    include: { level: true }
+                },
+                specializations: {
+                    include: { groups: { include: { level: true } } }
+                },
+                subscriptions: {
+                    include: { pack: true }
+                }
             },
             orderBy: { createdAt: 'desc' }
         });
@@ -185,16 +224,30 @@ export const getAllUsers = async (req: AuthRequest, res: Response) => {
 export const adminUpdateUser = async (req: AuthRequest, res: Response) => {
     try {
         const { id } = req.params;
-        const { role, fullName, email } = req.body;
+        const { role, fullName, email, groupIds } = req.body;
+
+        const data: any = { role: role as any, fullName, email };
+
+        if (groupIds) {
+            data.groups = {
+                set: groupIds.map((id: number) => ({ id: parseInt(id.toString()) }))
+            };
+        }
 
         const user = await prisma.user.update({
             where: { id: parseInt(id as string) },
-            data: { role: role as any, fullName, email },
+            data,
             select: {
                 id: true,
                 fullName: true,
                 email: true,
-                role: true
+                role: true,
+                groups: {
+                    include: { level: true }
+                },
+                specializations: {
+                    include: { groups: { include: { level: true } } }
+                }
             }
         });
 

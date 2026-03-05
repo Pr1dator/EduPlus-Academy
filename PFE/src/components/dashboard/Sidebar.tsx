@@ -44,7 +44,6 @@ const Sidebar: React.FC<SidebarProps> = ({ role, activeItem, onItemClick, onLogo
     const trainerItems: SidebarItem[] = [
         { label: "Vue d'ensemble", icon: LayoutDashboard, id: 'overview' },
         { label: 'Gérer les cours', icon: BookOpen, id: 'manage_courses' },
-        { label: 'Créer un cours', icon: PlusCircle, id: 'create_course' },
         { label: 'Suivi Étudiants', icon: Users, id: 'student_tracking' },
         { label: 'Directs', icon: Video, id: 'live_sessions' },
         { label: 'Calendrier', icon: Calendar, id: 'calendar' },

@@ -6,8 +6,7 @@ import Ecosystem from './components/home/Ecosystem';
 import Features from './components/home/Features';
 import StrategicInsights from './components/home/StrategicInsights';
 import LiveClasses from './components/home/LiveClasses';
-import Courses from './components/home/Courses';
-import PacksSection from './components/home/PacksSection';
+import About from './components/home/About';
 import Testimonials from './components/home/Testimonials';
 import CTA from './components/home/CTA';
 import AuthModal from './components/auth/AuthModal';
@@ -18,6 +17,8 @@ import { AuthProvider } from './context/AuthContext';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import SignupPage from './pages/auth/SignupPage';
 import LanguageTest from './pages/shared/LanguageTest';
+import VerifyPage from './pages/auth/VerifyPage';
+import PacksPage from './pages/PacksPage';
 
 const LandingPage = () => (
   <main>
@@ -25,9 +26,8 @@ const LandingPage = () => (
     <Ecosystem />
     <Features />
     <StrategicInsights />
-    <PacksSection />
     <LiveClasses />
-    <Courses />
+    <About />
     <Testimonials />
     <CTA onStartClicked={() => window.location.href = '/signup'} />
     <Footer />
@@ -60,10 +60,15 @@ function AppContent() {
     }
   }, [location, navigate]);
 
-  const handleAuthSuccess = (role: 'STUDENT' | 'TRAINER' | 'ADMIN') => {
+  const handleAuthSuccess = (user: any) => {
     setIsAuthModalOpen(false);
+    const role = user.role;
     if (role === 'STUDENT') {
-      navigate('/student-dashboard');
+      if (!user.isVerified || !user.isPaymentVerified) {
+        navigate('/verify');
+      } else {
+        navigate('/student-dashboard');
+      }
     } else if (role === 'TRAINER') {
       navigate('/trainer-dashboard');
     } else if (role === 'ADMIN') {
@@ -90,6 +95,18 @@ function AppContent() {
         <Route path="/admin" element={<AdminDashboard />} />
         <Route path="/signup" element={<SignupPage />} />
         <Route path="/language-test" element={<LanguageTest />} />
+        <Route path="/verify" element={<VerifyPage />} />
+        <Route path="/packs" element={
+          <>
+            <Navbar onJoinPortal={toggleAuthModal} />
+            <PacksPage />
+            <AuthModal
+              isOpen={isAuthModalOpen}
+              onClose={() => setIsAuthModalOpen(false)}
+              onSuccess={handleAuthSuccess}
+            />
+          </>
+        } />
       </Routes>
     </div>
   );

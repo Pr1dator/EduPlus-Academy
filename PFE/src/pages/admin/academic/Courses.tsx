@@ -7,17 +7,17 @@ import {
     Trash2,
     Users
 } from 'lucide-react';
-import { adminService } from '../../services/adminService';
-import { getImageUrl } from '../../lib/utils';
+import { adminService } from '../../../services/adminService';
+import { getImageUrl } from '../../../lib/utils';
 
 const CourseManagement = () => {
     const [courses, setCourses] = useState<any[]>([]);
-    const [classes, setClasses] = useState<any[]>([]);
+    const [levels, setLevels] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [selectedCategory, setSelectedCategory] = useState("");
     const [selectedLanguage, setSelectedLanguage] = useState("");
-    const [selectedLevel, setSelectedLevel] = useState("");
-    const [selectedClassId, setSelectedClassId] = useState("");
+    const [selectedLanguageLevel, setSelectedLanguageLevel] = useState("");
+    const [selectedLevelId, setSelectedLevelId] = useState("");
     const [searchQuery, setSearchQuery] = useState("");
 
     const fetchCourses = async () => {
@@ -26,8 +26,8 @@ const CourseManagement = () => {
             const response = await adminService.getCourses({
                 category: selectedCategory || undefined,
                 language: selectedLanguage || undefined,
-                level: selectedLevel || undefined,
-                classId: selectedClassId || undefined,
+                languageLevel: selectedLanguageLevel || undefined,
+                levelId: selectedLevelId || undefined,
             });
             setCourses(response.data);
         } catch (error) {
@@ -37,29 +37,29 @@ const CourseManagement = () => {
         }
     };
 
-    const fetchClasses = async () => {
+    const fetchLevels = async () => {
         try {
-            const response = await adminService.getClasses();
-            setClasses(response.data);
+            const response = await adminService.getClasses(); // Endpoint still /classes but returns levels
+            setLevels(response.data);
         } catch (error) {
-            console.error('Failed to fetch classes:', error);
+            console.error('Failed to fetch levels:', error);
         }
     };
 
     useEffect(() => {
-        fetchClasses();
+        fetchLevels();
     }, []);
 
     useEffect(() => {
         setSelectedLanguage("");
-        setSelectedLevel("");
-        setSelectedClassId("");
+        setSelectedLanguageLevel("");
+        setSelectedLevelId("");
         fetchCourses();
     }, [selectedCategory]);
 
     useEffect(() => {
         fetchCourses();
-    }, [selectedLanguage, selectedLevel, selectedClassId]);
+    }, [selectedLanguage, selectedLanguageLevel, selectedLevelId]);
 
     const handleDeleteCourse = async (id: number) => {
         if (window.confirm('Voulez-vous vraiment supprimer ce cours ?')) {
@@ -149,7 +149,7 @@ const CourseManagement = () => {
                             {/* Category Pills */}
                             <div className="flex flex-wrap items-center gap-2">
                                 <button
-                                    onClick={() => { setSelectedCategory(""); setSelectedLanguage(""); setSelectedLevel(""); setSelectedClassId(""); }}
+                                    onClick={() => { setSelectedCategory(""); setSelectedLanguage(""); setSelectedLanguageLevel(""); setSelectedLevelId(""); }}
                                     className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${!selectedCategory ? 'bg-logo-yellow text-black' : 'bg-white/5 text-slate-500 hover:bg-white/10'}`}
                                 >
                                     Tout
@@ -157,7 +157,7 @@ const CourseManagement = () => {
                                 {['Scientifique', 'Informatique', 'Langues'].map(cat => (
                                     <button
                                         key={cat}
-                                        onClick={() => { setSelectedCategory(cat); setSelectedLanguage(""); setSelectedLevel(""); setSelectedClassId(""); }}
+                                        onClick={() => { setSelectedCategory(cat); setSelectedLanguage(""); setSelectedLanguageLevel(""); setSelectedLevelId(""); }}
                                         className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${selectedCategory === cat ? 'bg-logo-yellow text-black' : 'bg-white/5 text-slate-500 hover:bg-white/10'}`}
                                     >
                                         {cat}
@@ -190,28 +190,22 @@ const CourseManagement = () => {
                             {/* Level Filters */}
                             {selectedCategory && (
                                 <div className="flex flex-wrap items-center gap-2">
-                                    <button
-                                        onClick={() => { setSelectedLevel(""); setSelectedClassId(""); }}
-                                        className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${(!selectedLevel && !selectedClassId) ? 'bg-logo-blue text-white shadow-lg shadow-logo-blue/20' : 'bg-white/5 text-slate-500 hover:bg-white/10'}`}
-                                    >
-                                        Tous les Niveaux
-                                    </button>
                                     {selectedCategory === 'Langues' ? (
                                         ['BEGINNER', 'INTERMEDIATE', 'ADVANCED'].map(l => (
                                             <button
                                                 key={l}
-                                                onClick={() => { setSelectedLevel(l); setSelectedClassId(""); }}
-                                                className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${selectedLevel === l ? 'bg-logo-blue text-white shadow-lg shadow-logo-blue/20' : 'bg-white/5 text-slate-500 hover:bg-white/10'}`}
+                                                onClick={() => { setSelectedLanguageLevel(l); setSelectedLevelId(""); }}
+                                                className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${selectedLanguageLevel === l ? 'bg-logo-blue text-white shadow-lg shadow-logo-blue/20' : 'bg-white/5 text-slate-500 hover:bg-white/10'}`}
                                             >
                                                 {l === 'BEGINNER' ? 'Débutant' : l === 'INTERMEDIATE' ? 'Intermédiaire' : 'Avancé'}
                                             </button>
                                         ))
                                     ) : (
-                                        classes.map(c => (
+                                        levels.map(c => (
                                             <button
                                                 key={c.id}
-                                                onClick={() => { setSelectedClassId(c.id.toString()); setSelectedLevel(""); }}
-                                                className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${selectedClassId === c.id.toString() ? 'bg-logo-blue text-white shadow-lg shadow-logo-blue/20' : 'bg-white/5 text-slate-500 hover:bg-white/10'}`}
+                                                onClick={() => { setSelectedLevelId(c.id.toString()); setSelectedLanguageLevel(""); }}
+                                                className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${selectedLevelId === c.id.toString() ? 'bg-logo-blue text-white shadow-lg shadow-logo-blue/20' : 'bg-white/5 text-slate-500 hover:bg-white/10'}`}
                                             >
                                                 {c.name}
                                             </button>
@@ -262,7 +256,7 @@ const CourseManagement = () => {
                                                 </div>
                                             </td>
                                             <td className="py-5 px-6">
-                                                <span className="text-sm font-bold text-white/50">{course.level?.replace('_', ' ')}</span>
+                                                <span className="text-sm font-bold text-white/50">{course.level?.name || (course.languageLevel || 'N/A')}</span>
                                             </td>
                                             <td className="py-5 px-6">
                                                 <div className="flex items-center gap-2">

@@ -16,5 +16,6 @@ router.use(authMiddleware);
 router.use(trainerOnly);
 
 router.get('/stats', trainerController.getDashboardStats);
+router.get('/get-context', trainerController.getTrainerCourseContext);
 
 export default router;

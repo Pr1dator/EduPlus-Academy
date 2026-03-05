@@ -7,7 +7,7 @@ import { useAuth } from '../../context/AuthContext';
 interface AuthModalProps {
     isOpen: boolean;
     onClose: () => void;
-    onSuccess: (role: 'STUDENT' | 'TRAINER' | 'ADMIN') => void;
+    onSuccess: (user: any) => void;
 }
 
 const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess }) => {
@@ -41,8 +41,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess }) => 
         try {
             await login(email, password);
             const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
-            const userRole = storedUser.role || 'STUDENT';
-            onSuccess(userRole);
+            onSuccess(storedUser);
             handleClose();
         } catch (err: any) {
 

@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useState, useEffect } from 'react';
-import { adminService } from '../../services/adminService';
+import { adminService } from '../../../services/adminService';
 
 const AdminOverview = () => {
     const [stats, setStats] = useState<any>(null);
