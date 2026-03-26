@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { adminService } from '../../../services/adminService';
+import { getImageUrl } from '../../../lib/utils';
 
 // --- Sub-components ---
 
@@ -1211,8 +1212,12 @@ const UserManagement = () => {
                                 <tr key={user.id} className="group hover:bg-white/[0.02] transition-colors">
                                     <td className="py-5 px-6">
                                         <div className="flex items-center gap-4">
-                                            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-riot-teal/20 to-riot-blue/20 flex items-center justify-center border border-divider-soft group-hover:scale-110 transition-transform shadow-lg shadow-black/20">
-                                                <span className="text-riot-teal font-black text-lg">{user.fullName.split(' ').map((n: string) => n[0]).join('')}</span>
+                                            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-riot-teal/20 to-riot-blue/20 flex items-center justify-center border border-divider-soft group-hover:scale-110 transition-transform shadow-lg shadow-black/20 overflow-hidden">
+                                                {user.avatar ? (
+                                                    <img src={getImageUrl(user.avatar)} alt={user.fullName} className="w-full h-full object-cover" />
+                                                ) : (
+                                                    <span className="text-riot-teal font-black text-lg">{user.fullName.split(' ').map((n: string) => n[0]).join('')}</span>
+                                                )}
                                             </div>
                                             <div>
                                                 <p className="font-bold text-heading text-lg group-hover:text-riot-teal transition-colors tracking-tight">{user.fullName}</p>
