@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import prisma from '../lib/prisma';
+import { getAvailableGroup } from '../lib/groupAssignment';
 
 export const getTests = async (req: Request, res: Response) => {
     try {
@@ -198,9 +199,11 @@ export const submitTest = async (req: Request, res: Response) => {
 
         const percentage = (score / test.questions.length) * 100;
 
-        let assignedLevel = 'BEGINNER';
-        if (percentage > 70) assignedLevel = 'ADVANCED';
-        else if (percentage > 35) assignedLevel = 'INTERMEDIATE';
+        let assignedLevel = 'A1';
+        if (percentage >= 90) assignedLevel = 'C1';
+        else if (percentage >= 75) assignedLevel = 'B2';
+        else if (percentage >= 55) assignedLevel = 'B1';
+        else if (percentage >= 35) assignedLevel = 'A2';
 
         // Store result
         const result = await prisma.languageTestResult.create({
@@ -212,12 +215,68 @@ export const submitTest = async (req: Request, res: Response) => {
             }
         });
 
+        // Auto-assign to language group based on test result
+        const languageLevelRecord = await prisma.level.findFirst({
+            where: { name: assignedLevel, category: 'Language' }
+        });
+
+        if (languageLevelRecord) {
+            // Find the student's language pack matching this test language
+            const langNameMap: Record<string, string[]> = {
+                'ENGLISH': ['anglais', 'english'],
+                'FRENCH': ['français', 'french'],
+                'ITALIAN': ['italien', 'italian'],
+                'SPANISH': ['espagnol', 'spanish'],
+                'GERMAN': ['allemand', 'german']
+            };
+            const keywords = langNameMap[test.language] || [];
+
+            const langSubscription = await prisma.userSubscription.findFirst({
+                where: {
+                    userId,
+                    status: { in: ['ACTIVE', 'PAID'] },
+                    pack: {
+                        category: 'Language',
+                        OR: keywords.map(kw => ({ name: { contains: kw, mode: 'insensitive' as const } }))
+                    }
+                },
+                include: { pack: true }
+            });
+
+            if (!langSubscription) {
+                console.warn(`No matching language pack subscription found for user ${userId}, language ${test.language}`);
+            }
+
+            if (langSubscription) {
+                // Check if already in a group for this pack+level
+                const alreadyInGroup = await prisma.group.findFirst({
+                    where: {
+                        levelId: languageLevelRecord.id,
+                        packId: langSubscription.packId,
+                        students: { some: { id: userId } }
+                    }
+                });
+
+                if (!alreadyInGroup) {
+                    const group = await getAvailableGroup(languageLevelRecord.id, langSubscription.packId);
+                    await prisma.user.update({
+                        where: { id: userId },
+                        data: { groups: { connect: { id: group.id } } }
+                    });
+                    await prisma.group.update({
+                        where: { id: group.id },
+                        data: { currentCount: { increment: 1 } }
+                    });
+                }
+            }
+        }
+
         // Smart Check: Does the user have other language tests remaining?
         const userWithSubs = await prisma.user.findUnique({
             where: { id: userId },
             include: {
                 subscriptions: {
-                    where: { status: 'ACTIVE' },
+                    where: { status: { in: ['ACTIVE', 'PAID'] } },
                     include: { pack: true }
                 },
                 testResults: true

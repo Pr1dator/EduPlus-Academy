@@ -1,8 +1,28 @@
-import React, { useState, type ReactNode } from 'react';
+import React, { useState, useRef, useEffect, useCallback, type ReactNode } from 'react';
 import Sidebar from './Sidebar';
-import { Menu, User, Layers, LogOut, ChevronDown } from 'lucide-react';
+import { Menu, User, Layers, LogOut, ChevronDown, Bell, Circle, CheckCheck, Clock, Loader2, Sun, Moon, BookOpen, Radio, Megaphone, Settings } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useSocket } from '../../context/SocketContext';
+import { useTheme } from '../../context/ThemeContext';
 import { motion, AnimatePresence } from 'framer-motion';
+import api from '../../lib/api';
+import { timeAgoShort, getImageUrl } from '../../lib/utils';
+
+interface QuickNotification {
+    id: number;
+    title: string;
+    message: string;
+    type: string;
+    createdAt: string;
+    isRead: boolean;
+}
+
+const notifTypeIcon = (type: string) => {
+    if (type === 'COURSE') return { Icon: BookOpen, color: 'text-logo-blue', bg: 'bg-logo-blue/10' };
+    if (type === 'LIVE') return { Icon: Radio, color: 'text-red-400', bg: 'bg-red-500/10' };
+    if (type === 'SYSTEM') return { Icon: Settings, color: 'text-logo-yellow', bg: 'bg-logo-yellow/10' };
+    return { Icon: Megaphone, color: 'text-riot-teal', bg: 'bg-riot-teal/10' };
+};
 
 interface DashboardLayoutProps {
     role: 'student' | 'trainer' | 'admin';
@@ -14,25 +34,118 @@ interface DashboardLayoutProps {
 
 const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activeItem, onItemClick, onLogout }) => {
     const { user } = useAuth();
+    const { socket } = useSocket();
+    const { toggleTheme, isDark } = useTheme();
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
     const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+    const sidebarRef = useRef<HTMLDivElement>(null);
+    const userMenuRef = useRef<HTMLDivElement>(null);
+    const notifMenuRef = useRef<HTMLDivElement>(null);
+    const [isNotifOpen, setIsNotifOpen] = useState(false);
+    const [unreadCount, setUnreadCount] = useState(0);
+    const [quickNotifs, setQuickNotifs] = useState<QuickNotification[]>([]);
+    const [notifLoading, setNotifLoading] = useState(false);
+
+    const fetchUnreadCount = useCallback(async () => {
+        try {
+            const res = await api.get('/notifications/unread-count');
+            if (res.data.status === 'success') {
+                setUnreadCount(res.data.data.unread);
+            }
+        } catch { /* silent */ }
+    }, []);
+
+    const fetchQuickNotifs = useCallback(async () => {
+        setNotifLoading(true);
+        try {
+            const res = await api.get('/notifications/mine');
+            if (res.data.status === 'success') {
+                setQuickNotifs(res.data.data.slice(0, 5));
+            }
+        } catch { /* silent */ }
+        setNotifLoading(false);
+    }, []);
+
+    const markAsReadQuick = async (id: number) => {
+        try {
+            await api.patch(`/notifications/${id}/read`);
+            setQuickNotifs((prev) => prev.map((n) => (n.id === id ? { ...n, isRead: true } : n)));
+            setUnreadCount((prev) => Math.max(0, prev - 1));
+        } catch { /* silent */ }
+    };
+
+    const markAllReadQuick = async () => {
+        try {
+            await api.patch('/notifications/read-all');
+            setQuickNotifs((prev) => prev.map((n) => ({ ...n, isRead: true })));
+            setUnreadCount(0);
+        } catch { /* silent */ }
+    };
+
+    useEffect(() => {
+        fetchUnreadCount();
+    }, [fetchUnreadCount]);
+
+    useEffect(() => {
+        if (!socket) return;
+
+        const handleNewNotification = () => {
+            fetchUnreadCount();
+            if (isNotifOpen) {
+                fetchQuickNotifs();
+            }
+        };
+
+        socket.on('new_notification', handleNewNotification);
+
+        return () => {
+            socket.off('new_notification', handleNewNotification);
+        };
+    }, [socket, fetchUnreadCount, isNotifOpen, fetchQuickNotifs]);
+
+    useEffect(() => {
+        if (isNotifOpen) fetchQuickNotifs();
+    }, [isNotifOpen, fetchQuickNotifs]);
+
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (sidebarRef.current && !sidebarRef.current.contains(event.target as Node)) {
+                setIsSidebarOpen(false);
+            }
+            if (userMenuRef.current && !userMenuRef.current.contains(event.target as Node)) {
+                setIsUserMenuOpen(false);
+            }
+            if (notifMenuRef.current && !notifMenuRef.current.contains(event.target as Node)) {
+                setIsNotifOpen(false);
+            }
+        };
+
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+        };
+    }, []);
+
 
     const toggleSidebar = () => setIsSidebarOpen(!isSidebarOpen);
 
     return (
-        <div className="flex min-h-screen bg-riot-obsidian text-white font-sans selection:bg-logo-blue/20">
+        <div className="flex min-h-screen bg-riot-obsidian text-heading font-sans selection:bg-logo-blue/20">
             {/* Overlay for mobile */}
             {isSidebarOpen && (
                 <div
-                    className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[25] lg:hidden"
+                    className="fixed inset-0 bg-overlay backdrop-blur-sm z-[25] lg:hidden"
                     onClick={() => setIsSidebarOpen(false)}
                 />
             )}
 
             {/* Sidebar */}
-            <div className={`fixed inset-y-0 left-0 z-[30] transition-transform duration-300 lg:relative lg:translate-x-0 ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'
-                }`}>
+            <div
+                ref={sidebarRef}
+                className={`fixed inset-y-0 left-0 z-[30] transition-transform duration-300 lg:relative lg:translate-x-0 ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'
+                    }`}
+            >
                 <Sidebar
                     role={role}
                     activeItem={activeItem}
@@ -47,14 +160,18 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activ
             </div>
 
             {/* Main Content Area */}
-            <main className="flex-1 overflow-y-auto print:overflow-visible">
+            <main
+                onClick={() => {
+                    if (isSidebarOpen) setIsSidebarOpen(false);
+                }}
+                className="flex-1 overflow-y-auto print:overflow-visible">
                 {/* Header / Top Bar */}
-                <header className="h-20 border-b border-white/5 flex items-center justify-between px-6 lg:px-10 sticky top-0 bg-riot-obsidian/80 backdrop-blur-xl z-20 no-print">
+                <header className="h-20 border-b border-divider flex items-center justify-between px-6 lg:px-10 sticky top-0 bg-riot-obsidian/80 backdrop-blur-xl z-20 no-print">
                     <div className="flex items-center gap-4">
                         {/* Mobile Toggle Button */}
                         <button
                             onClick={toggleSidebar}
-                            className="lg:hidden p-2 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition-colors"
+                            className="lg:hidden p-2 rounded-xl bg-elevated border border-divider hover:bg-card-hover transition-colors"
                         >
                             <Menu className="w-6 h-6" />
                         </button>
@@ -66,42 +183,153 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activ
 
                     <div className="flex items-center gap-6">
                         {/* Search Bar Placeholder */}
-                        <div className="hidden md:flex bg-white/5 border border-white/10 rounded-xl px-4 py-2 w-64 items-center gap-2 group focus-within:border-white/20 transition-all">
-                            <span className="text-slate-500">🔍</span>
+                        <div className="hidden md:flex bg-elevated border border-divider rounded-xl px-4 py-2 w-64 items-center gap-2 group focus-within:border-divider transition-all">
+                            <span className="text-subtle">🔍</span>
                             <input
                                 type="text"
                                 placeholder="Rechercher..."
-                                className="bg-transparent border-none focus:outline-none text-xs text-white placeholder:text-slate-600 w-full"
+                                className="bg-transparent border-none focus:outline-none text-xs text-heading placeholder:text-subtle w-full"
                             />
                         </div>
 
                         {/* Notifications */}
+                        <div className="relative" ref={notifMenuRef}>
+                            <button
+                                onClick={() => {
+                                    if (role === 'admin') {
+                                        onItemClick('notifications');
+                                    } else {
+                                        setIsNotifOpen(!isNotifOpen);
+                                    }
+                                }}
+                                className="w-10 h-10 rounded-xl bg-elevated border border-divider flex items-center justify-center hover:bg-card-hover transition-colors relative group"
+                            >
+                                <Bell size={18} className="text-body group-hover:text-heading transition-colors" />
+                                {unreadCount > 0 && (
+                                    <div className="absolute -top-1 -right-1 min-w-[18px] h-[18px] bg-red-500 rounded-full flex items-center justify-center shadow-lg shadow-red-500/30">
+                                        <span className="text-[10px] font-black text-heading px-1">{unreadCount > 99 ? '99+' : unreadCount}</span>
+                                    </div>
+                                )}
+                            </button>
+
+                            <AnimatePresence>
+                                {isNotifOpen && role !== 'admin' && (
+                                    <motion.div
+                                        initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                                        exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                                        transition={{ duration: 0.2 }}
+                                        className="absolute right-0 mt-3 w-96 bg-card border border-divider rounded-2xl shadow-2xl z-50 overflow-hidden backdrop-blur-xl"
+                                    >
+                                        {/* Header */}
+                                        <div className="p-4 border-b border-divider-soft flex items-center justify-between">
+                                            <h4 className="font-black text-sm text-heading">Notifications</h4>
+                                            {unreadCount > 0 && (
+                                                <button
+                                                    onClick={markAllReadQuick}
+                                                    className="text-[10px] font-bold text-body hover:text-riot-teal transition-colors flex items-center gap-1"
+                                                >
+                                                    <CheckCheck size={12} /> Tout lire
+                                                </button>
+                                            )}
+                                        </div>
+
+                                        {/* List */}
+                                        <div className="max-h-80 overflow-y-auto">
+                                            {notifLoading ? (
+                                                <div className="flex items-center justify-center py-8">
+                                                    <Loader2 size={20} className="text-subtle animate-spin" />
+                                                </div>
+                                            ) : quickNotifs.length === 0 ? (
+                                                <div className="flex flex-col items-center justify-center py-10 text-slate-600 gap-2">
+                                                    <Bell size={24} className="opacity-30" />
+                                                    <p className="text-xs font-bold">Aucune notification</p>
+                                                </div>
+                                            ) : (
+                                                quickNotifs.map((n) => {
+                                                    const { Icon: NIcon, color: nColor, bg: nBg } = notifTypeIcon(n.type);
+                                                    return (
+                                                        <div
+                                                            key={n.id}
+                                                            onClick={() => !n.isRead && markAsReadQuick(n.id)}
+                                                            className={`p-4 border-b border-divider-soft cursor-pointer transition-all hover:bg-card-hover ${!n.isRead ? 'bg-card' : ''}`}
+                                                        >
+                                                            <div className="flex items-start gap-3">
+                                                                <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${n.isRead ? 'bg-elevated text-subtle' : `${nBg} ${nColor}`}`}>
+                                                                    <NIcon size={14} />
+                                                                </div>
+                                                                <div className="flex-1 min-w-0">
+                                                                    <div className="flex items-center gap-2">
+                                                                        <p className={`text-sm font-bold truncate ${n.isRead ? 'text-body' : 'text-heading'}`}>
+                                                                            {n.title}
+                                                                        </p>
+                                                                        {!n.isRead && (
+                                                                            <Circle size={6} className="text-logo-blue fill-logo-blue flex-shrink-0" />
+                                                                        )}
+                                                                    </div>
+                                                                    <p className="text-xs text-subtle mt-0.5 line-clamp-1">{n.message}</p>
+                                                                    <span className="text-[10px] text-subtle flex items-center gap-1 mt-1">
+                                                                        <Clock size={9} /> {timeAgoShort(n.createdAt)}
+                                                                    </span>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    );
+                                                })
+                                            )}
+                                        </div>
+
+                                        {/* Footer */}
+                                        <div className="p-3 border-t border-divider-soft">
+                                            <button
+                                                onClick={() => {
+                                                    setIsNotifOpen(false);
+                                                    onItemClick('notifications');
+                                                }}
+                                                className="w-full py-2.5 text-center text-xs font-black uppercase tracking-widest text-body hover:text-heading transition-colors rounded-xl hover:bg-elevated"
+                                            >
+                                                Voir toutes les notifications
+                                            </button>
+                                        </div>
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
+                        </div>
+
+                        {/* Theme Toggle */}
                         <button
-                            onClick={() => onItemClick('notifications')}
-                            className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center hover:bg-white/10 transition-colors relative group"
+                            onClick={toggleTheme}
+                            className="p-2.5 hover:bg-elevated rounded-xl transition-all border border-transparent hover:border-divider group"
+                            title={isDark ? 'Mode clair' : 'Mode sombre'}
                         >
-                            <span className="text-lg group-hover:scale-110 transition-transform">🔔</span>
-                            {/* Optional: Add a simple indicator if there are unread notifications */}
-                            <div className="absolute top-2 right-2 w-2 h-2 bg-logo-yellow rounded-full shadow-[0_0_10px_rgba(255,183,0,0.5)]" />
+                            {isDark ? (
+                                <Sun size={18} className="text-subtle group-hover:text-logo-yellow transition-colors" />
+                            ) : (
+                                <Moon size={18} className="text-subtle group-hover:text-logo-blue transition-colors" />
+                            )}
                         </button>
 
                         {/* Profile Link Header with Dropdown */}
-                        <div className="relative">
+                        <div className="relative" ref={userMenuRef}>
                             <button
                                 onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-                                className="flex items-center gap-3 pl-6 border-l border-white/5 hover:opacity-80 transition-opacity group"
+                                className="flex items-center gap-3 pl-6 border-l border-divider-soft hover:opacity-80 transition-opacity group"
                             >
                                 <div className="text-right hidden sm:block">
                                     <p className="text-sm font-bold truncate max-w-[120px]">{user?.fullName || 'Utilisateur'}</p>
-                                    <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest text-left">
+                                    <p className="text-[10px] text-subtle font-bold uppercase tracking-widest text-left">
                                         {role === 'student' ? 'Étudiant' : role === 'trainer' ? 'Formateur' : 'Administrateur'}
                                     </p>
                                 </div>
-                                <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-lg relative ${role === 'student' ? 'bg-logo-blue' : role === 'trainer' ? 'bg-logo-yellow text-black' : 'bg-riot-teal text-riot-obsidian'
+                                <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-lg relative overflow-hidden ${role === 'student' ? 'bg-logo-blue' : role === 'trainer' ? 'bg-logo-yellow text-black' : 'bg-riot-teal text-riot-obsidian'
                                     }`}>
-                                    {user?.fullName?.charAt(0) || 'U'}
-                                    <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-riot-obsidian rounded-full flex items-center justify-center border border-white/10 group-hover:scale-110 transition-transform">
-                                        <ChevronDown size={10} className={`transition-transform duration-300 ${isUserMenuOpen ? 'rotate-180' : ''}`} />
+                                    {user?.avatar ? (
+                                        <img src={getImageUrl(user.avatar)} alt="Profile" className="w-full h-full object-cover" />
+                                    ) : (
+                                        user?.fullName?.charAt(0) || 'U'
+                                    )}
+                                    <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-riot-obsidian rounded-full flex items-center justify-center border border-divider group-hover:scale-110 transition-transform z-10">
+                                        <ChevronDown size={10} className={`transition-transform duration-300 text-heading group-hover:text-logo-yellow ${isUserMenuOpen ? 'rotate-180' : ''}`} />
                                     </div>
                                 </div>
                             </button>
@@ -109,17 +337,12 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activ
                             <AnimatePresence>
                                 {isUserMenuOpen && (
                                     <>
-                                        {/* Backdrop to close */}
-                                        <div
-                                            className="fixed inset-0 z-40"
-                                            onClick={() => setIsUserMenuOpen(false)}
-                                        />
                                         <motion.div
                                             initial={{ opacity: 0, y: 10, scale: 0.95 }}
                                             animate={{ opacity: 1, y: 0, scale: 1 }}
                                             exit={{ opacity: 0, y: 10, scale: 0.95 }}
                                             transition={{ duration: 0.2, ease: "easeOut" }}
-                                            className="absolute right-0 mt-4 w-64 bg-riot-obsidian border border-white/10 rounded-2xl shadow-2xl z-50 overflow-hidden backdrop-blur-xl"
+                                            className="absolute right-0 mt-4 w-64 bg-card border border-divider rounded-2xl shadow-2xl z-50 overflow-hidden backdrop-blur-xl"
                                         >
                                             <div className="p-2 space-y-1">
                                                 <button
@@ -127,14 +350,14 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activ
                                                         onItemClick('profile');
                                                         setIsUserMenuOpen(false);
                                                     }}
-                                                    className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-white/5 transition-colors text-left group"
+                                                    className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-elevated transition-colors text-left group"
                                                 >
-                                                    <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-slate-400 group-hover:text-logo-blue group-hover:bg-logo-blue/10 transition-colors">
+                                                    <div className="w-8 h-8 rounded-lg bg-elevated flex items-center justify-center text-body group-hover:text-logo-blue group-hover:bg-logo-blue/10 transition-colors">
                                                         <User size={18} />
                                                     </div>
                                                     <div>
-                                                        <p className="text-sm font-bold text-white">Mon Profil</p>
-                                                        <p className="text-[10px] text-slate-500 font-medium">Gérer vos infos</p>
+                                                        <p className="text-sm font-bold text-heading">Mon Profil</p>
+                                                        <p className="text-[10px] text-subtle font-medium">Gérer vos infos</p>
                                                     </div>
                                                 </button>
 
@@ -144,19 +367,19 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activ
                                                             onItemClick('abonnements');
                                                             setIsUserMenuOpen(false);
                                                         }}
-                                                        className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-white/5 transition-colors text-left group"
+                                                        className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-elevated transition-colors text-left group"
                                                     >
-                                                        <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-slate-400 group-hover:text-logo-yellow group-hover:bg-logo-yellow/10 transition-colors">
+                                                        <div className="w-8 h-8 rounded-lg bg-elevated flex items-center justify-center text-body group-hover:text-logo-yellow group-hover:bg-logo-yellow/10 transition-colors">
                                                             <Layers size={18} />
                                                         </div>
                                                         <div>
-                                                            <p className="text-sm font-bold text-white">Mes Abonnements</p>
-                                                            <p className="text-[10px] text-slate-500 font-medium">Voir mes packs</p>
+                                                            <p className="text-sm font-bold text-heading">Mes Abonnements</p>
+                                                            <p className="text-[10px] text-subtle font-medium">Voir mes packs</p>
                                                         </div>
                                                     </button>
                                                 )}
 
-                                                <div className="h-px bg-white/5 mx-2 my-1" />
+                                                <div className="h-px bg-divider-soft mx-2 my-1" />
 
                                                 <button
                                                     onClick={() => {
@@ -196,13 +419,13 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activ
                                 animate={{ opacity: 1 }}
                                 exit={{ opacity: 0 }}
                                 onClick={() => setShowLogoutConfirm(false)}
-                                className="absolute inset-0 bg-black/80 backdrop-blur-md"
+                                className="absolute inset-0 bg-overlay backdrop-blur-md"
                             />
                             <motion.div
                                 initial={{ opacity: 0, scale: 0.9, y: 20 }}
                                 animate={{ opacity: 1, scale: 1, y: 0 }}
                                 exit={{ opacity: 0, scale: 0.9, y: 20 }}
-                                className="relative w-full max-w-md bg-riot-obsidian border border-white/10 rounded-[2.5rem] p-10 shadow-2xl overflow-hidden"
+                                className="relative w-full max-w-md bg-card border border-divider rounded-[2.5rem] p-10 shadow-2xl overflow-hidden"
                             >
                                 <div className="absolute top-0 right-0 w-32 h-32 bg-red-500/10 blur-[50px] rounded-full -mr-16 -mt-16" />
 
@@ -211,13 +434,13 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activ
                                         <LogOut size={40} />
                                     </div>
                                     <div className="space-y-2">
-                                        <h3 className="text-2xl font-black text-white">Déconnexion</h3>
-                                        <p className="text-slate-400">Êtes-vous sûr de vouloir quitter votre session ?</p>
+                                        <h3 className="text-2xl font-black text-heading">Déconnexion</h3>
+                                        <p className="text-body">Êtes-vous sûr de vouloir quitter votre session ?</p>
                                     </div>
                                     <div className="grid grid-cols-2 gap-4 pt-4">
                                         <button
                                             onClick={() => setShowLogoutConfirm(false)}
-                                            className="px-6 py-4 rounded-2xl bg-white/5 border border-white/10 text-white font-black uppercase tracking-widest text-[11px] hover:bg-white/10 transition-all"
+                                            className="px-6 py-4 rounded-2xl bg-elevated border border-divider text-heading font-black uppercase tracking-widest text-[11px] hover:bg-card-hover transition-all"
                                         >
                                             Annuler
                                         </button>
@@ -226,7 +449,7 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activ
                                                 setShowLogoutConfirm(false);
                                                 onLogout();
                                             }}
-                                            className="px-6 py-4 rounded-2xl bg-red-500 text-white font-black uppercase tracking-widest text-[11px] hover:bg-red-600 transition-all shadow-xl shadow-red-500/20"
+                                            className="px-6 py-4 rounded-2xl bg-red-500 text-heading font-black uppercase tracking-widest text-[11px] hover:bg-red-600 transition-all shadow-xl shadow-red-500/20"
                                         >
                                             Confirmer
                                         </button>

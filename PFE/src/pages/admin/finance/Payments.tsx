@@ -8,8 +8,7 @@ import {
     Banknote,
     ChevronDown,
     CheckCircle2,
-    AlertCircle,
-    ArrowUpCircle
+    AlertCircle
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { adminService } from '../../../services/adminService';
@@ -32,7 +31,7 @@ const Dropdown = ({ options, value, onChange, placeholder }: { options: any[], v
         <div className="relative" ref={ref}>
             <button
                 onClick={() => setIsOpen(!isOpen)}
-                className="flex items-center justify-between w-full min-w-[200px] bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white/70 hover:bg-white/10 transition-all font-bold"
+                className="flex items-center justify-between w-full min-w-[200px] bg-card border border-divider rounded-xl px-4 py-3 text-sm text-heading/70 hover:bg-elevated transition-all font-bold"
             >
                 <span>{selected ? selected.label : placeholder}</span>
                 <ChevronDown size={16} className={`ml-2 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
@@ -44,7 +43,7 @@ const Dropdown = ({ options, value, onChange, placeholder }: { options: any[], v
                         animate={{ opacity: 1, scale: 1, y: 0 }}
                         exit={{ opacity: 0, scale: 0.95, y: 10 }}
                         transition={{ duration: 0.2, ease: "easeOut" }}
-                        className="absolute z-[100] mt-2 w-full bg-riot-obsidian border border-white/10 rounded-xl shadow-2xl overflow-hidden p-1"
+                        className="absolute z-[100] mt-2 w-full bg-card border border-divider rounded-xl shadow-2xl overflow-hidden p-1"
                     >
                         {options.map((opt) => (
                             <button
@@ -53,7 +52,7 @@ const Dropdown = ({ options, value, onChange, placeholder }: { options: any[], v
                                     onChange(opt.value);
                                     setIsOpen(false);
                                 }}
-                                className={`w-full text-left px-4 py-2.5 text-sm rounded-lg transition-colors hover:bg-white/5 font-bold ${value === opt.value ? 'text-riot-teal bg-riot-teal/10' : 'text-slate-400 hover:text-white'}`}
+                                className={`w-full text-left px-4 py-2.5 text-sm rounded-lg transition-colors hover:bg-card font-bold ${value === opt.value ? 'text-riot-teal bg-riot-teal/10' : 'text-body hover:text-heading'}`}
                             >
                                 {opt.label}
                             </button>
@@ -102,7 +101,6 @@ const PaymentManagement = () => {
     const statusOptions = [
         { value: "", label: "Tous les statuts" },
         { value: "PENDING", label: "En attente" },
-        { value: "PAID", label: "Payé" },
         { value: "ACTIVE", label: "Actif" },
     ];
 
@@ -140,53 +138,53 @@ const PaymentManagement = () => {
             {/* Header */}
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                 <div>
-                    <h2 className="text-4xl font-black text-white mb-2">Paiements & Abonnements 💳</h2>
-                    <p className="text-slate-400 font-medium">Gérez les abonnements étudiants et suivez les paiements en temps réel.</p>
+                    <h2 className="text-4xl font-black text-heading mb-2">Paiements & Inscriptions 💳</h2>
+                    <p className="text-body font-medium">Gérez les inscriptions et suivez les paiements des étudiants en temps réel.</p>
                 </div>
                 <motion.button
                     whileHover={{ backgroundColor: "#009ed9", boxShadow: "0 0 40px rgba(0, 174, 239, 0.4)" }}
                     whileTap={{ scale: 0.98 }}
-                    className="group relative flex items-center justify-center gap-4 bg-logo-blue text-white font-black py-5 px-10 rounded-2xl transition-all duration-500 overflow-hidden border border-white/10 shadow-lg shadow-black/20"
+                    className="group relative flex items-center justify-center gap-4 bg-logo-blue text-heading font-black py-5 px-10 rounded-2xl transition-all duration-500 overflow-hidden border border-divider shadow-lg shadow-black/20"
                 >
                     <div className="absolute inset-0 bg-gradient-to-tr from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none" />
-                    <Download size={20} className="relative z-10 text-white group-hover:scale-110 transition-transform duration-500" />
-                    <span className="relative z-10 uppercase tracking-[0.2em] text-xs font-black text-white">Exporter Rapport</span>
+                    <Download size={20} className="relative z-10 text-heading group-hover:scale-110 transition-transform duration-500" />
+                    <span className="relative z-10 uppercase tracking-[0.2em] text-xs font-black text-heading">Exporter Rapport</span>
                 </motion.button>
             </div>
 
             {/* Dynamic Stats */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {[
-                    { label: 'Revenus Confirmés', value: `${totalRevenue.toFixed(2)} DT`, trend: `${subscriptions.filter(s => s.status === 'PAID' || s.status === 'ACTIVE').length} paiements`, color: 'emerald', icon: Banknote },
+                    { label: 'Revenus Confirmés', value: `${totalRevenue.toFixed(2)} DT`, trend: `${subscriptions.filter(s => s.status === 'ACTIVE').length} paiements`, color: 'emerald', icon: Banknote },
                     { label: 'Abonnements Actifs', value: `${activeCount}`, trend: `sur ${subscriptions.length} total`, color: 'riot-teal', icon: CreditCard },
                     { label: 'En Attente', value: `${pendingAmount.toFixed(2)} DT`, trend: `${pendingCount} abonnement${pendingCount !== 1 ? 's' : ''}`, color: 'riot-red', icon: Clock }
                 ].map((stat, i) => (
-                    <div key={i} className="bg-white/5 border border-white/10 rounded-[2rem] p-8 group hover:bg-white/[0.08] transition-all">
+                    <div key={i} className="bg-card border border-divider rounded-[2rem] p-8 group hover:bg-white/[0.08] transition-all">
                         <div className="flex justify-between items-start mb-6">
-                            <div className="p-4 rounded-2xl bg-white/5 transition-transform group-hover:scale-110">
+                            <div className="p-4 rounded-2xl bg-card transition-transform group-hover:scale-110">
                                 <stat.icon size={24} className={stat.color === 'emerald' ? 'text-emerald-500' : stat.color === 'riot-teal' ? 'text-riot-teal' : 'text-riot-red'} />
                             </div>
-                            <span className={`text-[10px] font-black uppercase tracking-widest ${stat.color === 'emerald' ? 'text-emerald-500' : stat.color === 'riot-teal' ? 'text-riot-teal' : 'text-riot-red'}`}>
+                            <span className={`text-xs font-black uppercase tracking-widest ${stat.color === 'emerald' ? 'text-emerald-500' : stat.color === 'riot-teal' ? 'text-riot-teal' : 'text-riot-red'}`}>
                                 {stat.trend}
                             </span>
                         </div>
-                        <p className="text-sm font-black text-slate-500 uppercase tracking-widest mb-1">{stat.label}</p>
-                        <p className="text-3xl font-black text-white tracking-tighter">{stat.value}</p>
+                        <p className="text-sm font-black text-subtle uppercase tracking-widest mb-2">{stat.label}</p>
+                        <p className="text-3xl font-black text-heading tracking-tighter">{stat.value}</p>
                     </div>
                 ))}
             </div>
 
             {/* Filters */}
-            <div className="bg-white/5 border border-white/10 rounded-[2rem] p-6">
+            <div className="bg-card border border-divider rounded-[2rem] p-6">
                 <div className="flex flex-col lg:flex-row gap-4 items-center justify-between">
                     <div className="relative flex-1 w-full group">
-                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30 group-focus-within:text-riot-teal transition-colors" size={18} />
+                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-heading/30 group-focus-within:text-riot-teal transition-colors" size={18} />
                         <input
                             type="text"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             placeholder="Rechercher par nom ou pack..."
-                            className="w-full bg-white/5 border border-white/10 rounded-xl py-3 pl-12 pr-4 text-sm text-white focus:outline-none focus:border-white/30 transition-all font-bold placeholder:text-white/20"
+                            className="w-full bg-card border border-divider rounded-xl py-3 pl-12 pr-4 text-sm text-heading focus:outline-none focus:border-divider transition-all font-bold placeholder:text-heading/20"
                         />
                     </div>
                     <div className="flex gap-3">
@@ -197,24 +195,24 @@ const PaymentManagement = () => {
             </div>
 
             {/* Subscriptions Table */}
-            <div className="bg-white/5 border border-white/10 rounded-[2rem] overflow-hidden">
+            <div className="bg-card border border-divider rounded-[2rem] overflow-hidden">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                         <thead>
-                            <tr className="border-b border-white/5">
-                                <th className="py-6 px-8 text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Étudiant</th>
-                                <th className="py-6 px-8 text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Pack</th>
-                                <th className="py-6 px-8 text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Mode</th>
-                                <th className="py-6 px-8 text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Montant</th>
-                                <th className="py-6 px-8 text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Date</th>
-                                <th className="py-6 px-8 text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Statut</th>
-                                <th className="py-6 px-8 text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] text-right">Actions</th>
+                            <tr className="border-b border-divider-soft">
+                                <th className="py-6 px-8 text-xs font-black text-subtle uppercase tracking-[0.2em]">Étudiant</th>
+                                <th className="py-6 px-8 text-xs font-black text-subtle uppercase tracking-[0.2em]">Pack</th>
+                                <th className="py-6 px-8 text-xs font-black text-subtle uppercase tracking-[0.2em]">Mode</th>
+                                <th className="py-6 px-8 text-xs font-black text-subtle uppercase tracking-[0.2em]">Montant</th>
+                                <th className="py-6 px-8 text-xs font-black text-subtle uppercase tracking-[0.2em]">Date</th>
+                                <th className="py-6 px-8 text-xs font-black text-subtle uppercase tracking-[0.2em]">Statut</th>
+                                <th className="py-6 px-8 text-xs font-black text-subtle uppercase tracking-[0.2em] text-right">Actions</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-white/5">
                             {filtered.length === 0 ? (
                                 <tr>
-                                    <td colSpan={7} className="py-20 text-center text-slate-500 text-sm font-bold">
+                                    <td colSpan={7} className="py-20 text-center text-subtle text-sm font-bold">
                                         Aucun abonnement trouvé.
                                     </td>
                                 </tr>
@@ -223,47 +221,46 @@ const PaymentManagement = () => {
                                     <tr key={sub.id} className="group hover:bg-white/[0.02] transition-colors">
                                         <td className="py-5 px-8">
                                             <div className="flex items-center gap-3">
-                                                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-riot-teal/20 to-riot-blue/20 border border-white/5 flex items-center justify-center group-hover:scale-110 transition-transform shadow-lg">
+                                                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-riot-teal/20 to-riot-blue/20 border border-divider-soft flex items-center justify-center group-hover:scale-110 transition-transform shadow-lg">
                                                     <span className="text-riot-teal font-black text-sm">
                                                         {sub.user?.fullName?.split(' ').map((n: string) => n[0]).join('') || '?'}
                                                     </span>
                                                 </div>
                                                 <div>
-                                                    <p className="text-sm font-bold text-white group-hover:text-riot-teal transition-colors">{sub.user?.fullName || 'Inconnu'}</p>
-                                                    <p className="text-[9px] text-white/30 uppercase tracking-wider">{sub.user?.email || ''}</p>
+                                                    <p className="text-sm font-bold text-heading group-hover:text-riot-teal transition-colors">{sub.user?.fullName || 'Inconnu'}</p>
+                                                    <p className="text-xs text-heading/30 uppercase tracking-wider">{sub.user?.email || ''}</p>
                                                 </div>
                                             </div>
                                         </td>
                                         <td className="py-5 px-8">
-                                            <span className="text-sm font-bold text-white/70">{sub.pack?.name || 'Pack supprimé'}</span>
+                                            <span className="text-sm font-bold text-heading/70">{sub.pack?.name || 'Pack supprimé'}</span>
                                         </td>
                                         <td className="py-5 px-8">
-                                            <span className={`text-[9px] font-black uppercase tracking-widest px-3 py-1.5 rounded-lg border ${sub.type === 'INDIVIDUAL'
-                                                    ? 'border-purple-500/30 text-purple-400 bg-purple-500/10'
-                                                    : 'border-emerald-500/30 text-emerald-400 bg-emerald-500/10'
+                                            <span className={`inline-flex items-center gap-1.5 whitespace-nowrap text-[12px] font-black uppercase tracking-widest px-3 py-1.5 rounded-lg border w-max ${sub.type === 'INDIVIDUAL'
+                                                ? 'border-purple-500/30 text-purple-400 bg-purple-500/10'
+                                                : 'border-emerald-500/30 text-emerald-400 bg-emerald-500/10'
                                                 }`}>
-                                                {sub.type === 'INDIVIDUAL' ? '🟣 Individuel' : '🟢 Groupe'}
+                                                <div className={`w-1.5 h-1.5 rounded-full ${sub.type === 'INDIVIDUAL' ? 'bg-purple-400' : 'bg-emerald-400'}`} />
+                                                {sub.type === 'INDIVIDUAL' ? 'Individuel' : 'Groupe'}
                                             </span>
                                         </td>
                                         <td className="py-5 px-8">
-                                            <span className="text-sm font-black text-white tracking-tight">{sub.price?.toFixed(2)} DT</span>
+                                            <span className="text-sm font-black text-heading tracking-tight">{sub.price?.toFixed(2)} DT</span>
                                         </td>
                                         <td className="py-5 px-8">
-                                            <span className="text-[10px] font-black text-white/20 tracking-widest uppercase">
+                                            <span className="text-xs font-black text-heading/20 tracking-widest uppercase">
                                                 {sub.createdAt ? new Date(sub.createdAt).toLocaleDateString() : '-'}
                                             </span>
                                         </td>
                                         <td className="py-5 px-8">
                                             <div className="flex items-center gap-2">
                                                 <div className={`w-1.5 h-1.5 rounded-full ${sub.status === 'ACTIVE' ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.6)]' :
-                                                        sub.status === 'PAID' ? 'bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.6)]' :
-                                                            'bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.6)]'
+                                                    'bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.6)]'
                                                     }`} />
-                                                <span className={`text-[10px] font-black uppercase tracking-tighter ${sub.status === 'ACTIVE' ? 'text-emerald-500' :
-                                                        sub.status === 'PAID' ? 'text-blue-400' :
-                                                            'text-amber-400'
+                                                <span className={`text-xs font-black uppercase tracking-tighter ${sub.status === 'ACTIVE' ? 'text-emerald-500' :
+                                                    'text-amber-400'
                                                     }`}>
-                                                    {sub.status === 'ACTIVE' ? 'Actif' : sub.status === 'PAID' ? 'Payé' : 'En attente'}
+                                                    {sub.status === 'ACTIVE' ? 'Actif' : 'En attente'}
                                                 </span>
                                             </div>
                                         </td>
@@ -271,35 +268,26 @@ const PaymentManagement = () => {
                                             <div className="flex items-center justify-end gap-1.5">
                                                 {sub.status === 'PENDING' && (
                                                     <button
-                                                        onClick={() => handleStatusChange(sub.id, 'PAID')}
-                                                        className="p-2 rounded-xl hover:bg-blue-500/10 text-slate-500 hover:text-blue-400 transition-all hover:scale-110"
-                                                        title="Marquer payé"
+                                                        onClick={() => handleStatusChange(sub.id, 'ACTIVE')}
+                                                        className="p-2 rounded-xl hover:bg-emerald-500/10 text-subtle hover:text-emerald-400 transition-all hover:scale-110"
+                                                        title="Activer"
                                                     >
                                                         <CheckCircle2 size={18} />
                                                     </button>
                                                 )}
-                                                {sub.status === 'PAID' && (
-                                                    <button
-                                                        onClick={() => handleStatusChange(sub.id, 'ACTIVE')}
-                                                        className="p-2 rounded-xl hover:bg-emerald-500/10 text-slate-500 hover:text-emerald-400 transition-all hover:scale-110"
-                                                        title="Activer"
-                                                    >
-                                                        <ArrowUpCircle size={18} />
-                                                    </button>
-                                                )}
                                                 {sub.status === 'ACTIVE' && (
-                                                    <span className="text-[8px] font-black uppercase tracking-widest text-emerald-500/50 px-2">✓ Actif</span>
+                                                    <span className="text-[11px] font-black uppercase tracking-widest text-emerald-500/50 px-2">✓ Actif</span>
                                                 )}
-                                                {sub.status !== 'ACTIVE' && (
+                                                {sub.status !== 'PENDING' && (
                                                     <button
                                                         onClick={() => handleStatusChange(sub.id, 'PENDING')}
-                                                        className="p-2 rounded-xl hover:bg-amber-500/10 text-slate-500 hover:text-amber-400 transition-all hover:scale-110"
+                                                        className="p-2 rounded-xl hover:bg-amber-500/10 text-subtle hover:text-amber-400 transition-all hover:scale-110"
                                                         title="Remettre en attente"
                                                     >
                                                         <AlertCircle size={18} />
                                                     </button>
                                                 )}
-                                                <button className="p-2 rounded-xl hover:bg-white/5 text-slate-500 hover:text-riot-teal transition-all hover:scale-110" title="Facture">
+                                                <button className="p-2 rounded-xl hover:bg-card text-subtle hover:text-riot-teal transition-all hover:scale-110" title="Facture">
                                                     <FileText size={18} />
                                                 </button>
                                             </div>

@@ -1,11 +1,10 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import {
     BookOpen,
     MessageSquare,
     LayoutDashboard,
     LogOut,
-    PlusCircle,
     Users,
     Settings,
     ChevronRight,
@@ -15,6 +14,9 @@ import {
     TrendingUp,
     FileText
 } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
+import { useSocket } from '../../context/SocketContext';
+import api from '../../lib/api';
 
 interface SidebarItem {
     label: string;
@@ -32,12 +34,50 @@ interface SidebarProps {
 }
 
 const Sidebar: React.FC<SidebarProps> = ({ role, activeItem, onItemClick, onLogout, onClose }) => {
+    const { user } = useAuth();
+    const { socket } = useSocket();
+    const [unreadMessages, setUnreadMessages] = useState(0);
+
+    // Make fetchUnreadCount reusable
+    const fetchUnreadCount = React.useCallback(async () => {
+        try {
+            const response = await api.get('/chat/unread-count');
+            if (response.data.status === 'success') {
+                setUnreadMessages(response.data.data.unread);
+            }
+        } catch (error) {
+            console.error("Failed to fetch unread messages count", error);
+        }
+    }, []);
+
+    useEffect(() => {
+        if (user) {
+            fetchUnreadCount();
+        }
+    }, [user, fetchUnreadCount]);
+
+    useEffect(() => {
+        if (!socket) return;
+        const handleNewMessage = () => {
+             fetchUnreadCount();
+        };
+
+         socket.on('new_message', handleNewMessage);
+         return () => {
+             socket.off('new_message', handleNewMessage);
+         };
+    }, [socket, fetchUnreadCount]);
+
+    const hasActiveLanguagePack = user?.subscriptions?.some(
+        (s) => (s.pack?.category === 'Language' || s.pack?.category === 'Langues') && (s.status === 'ACTIVE' || s.status === 'PAID')
+    );
+
     const studentItems: SidebarItem[] = [
         { label: 'Tableau de bord', icon: LayoutDashboard, id: 'dashboard' },
         { label: 'Mes Cours', icon: BookOpen, id: 'courses' },
         { label: 'Mes Directs', icon: Video, id: 'live' },
         { label: 'Ma Progression', icon: TrendingUp, id: 'progress' },
-        { label: 'Examen de Niveau', icon: FileText, id: 'level_test' },
+        ...(hasActiveLanguagePack ? [{ label: 'Examen de Niveau', icon: FileText, id: 'level_test' }] : []),
         { label: 'Messagerie', icon: MessageSquare, id: 'messages' },
     ];
 
@@ -57,8 +97,7 @@ const Sidebar: React.FC<SidebarProps> = ({ role, activeItem, onItemClick, onLogo
         { label: 'Classes & Cohortes', icon: Users, id: 'classes' },
         { label: 'Calendrier', icon: Calendar, id: 'calendar' },
         { label: 'Analytics (BI)', icon: TrendingUp, id: 'bi' },
-        { label: 'Inscriptions', icon: FileText, id: 'enrollments' },
-        { label: 'Finances', icon: TrendingUp, id: 'payments' },
+        { label: 'Inscriptions', icon: TrendingUp, id: 'payments' },
         { label: 'Test de Niveau', icon: FileText, id: 'level_test' },
     ];
 
@@ -66,18 +105,18 @@ const Sidebar: React.FC<SidebarProps> = ({ role, activeItem, onItemClick, onLogo
 
     return (
         <>
-            <aside className="w-72 bg-riot-obsidian border-r border-white/5 h-screen flex flex-col p-6 sticky top-0 overflow-hidden relative no-print">
+            <aside className="w-72 bg-riot-obsidian border-r border-divider-soft h-screen flex flex-col p-6 sticky top-0 overflow-hidden relative no-print">
                 {/* Logo area */}
                 <div className="flex items-center justify-between mb-12 px-2">
-                    <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center font-black text-riot-obsidian shadow-lg">
+                    <div className="flex items-center gap-3 cursor-pointer hover:scale-[1.02] transition-all duration-200" onClick={() => window.location.href = '/'}>
+                        <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center font-black text-black shadow-lg border border-divider-soft">
                             E
                         </div>
                         <div className="flex flex-col leading-none">
-                            <span className="text-lg font-black tracking-tighter text-white uppercase">
+                            <span className="text-lg font-black tracking-tighter text-heading uppercase">
                                 EDU <span className="text-logo-yellow">PLUS</span>
                             </span>
-                            <span className="text-[10px] font-serif italic text-logo-blue tracking-widest pl-1">
+                            <span className="text-[10px] font-serif italic text-body tracking-widest pl-1">
                                 {role === 'student' ? 'Espace Étudiant' : role === 'trainer' ? 'Espace Formateur' : 'Espace Admin'}
                             </span>
                         </div>
@@ -86,25 +125,30 @@ const Sidebar: React.FC<SidebarProps> = ({ role, activeItem, onItemClick, onLogo
                     {/* Close button for mobile */}
                     <button
                         onClick={onClose}
-                        className="lg:hidden p-2 rounded-xl bg-white/10 border border-white/10 hover:bg-white/10 transition-colors text-slate-400"
+                        className="lg:hidden p-2 rounded-xl bg-elevated border border-divider hover:bg-card-hover transition-colors text-body"
                     >
                         <X className="w-5 h-5" />
                     </button>
                 </div>
 
-                <nav className="flex-1 space-y-2 overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent hover:scrollbar-thumb-white/20 transition-all">
+                <nav className="flex-1 space-y-2 overflow-y-auto pr-2">
                     {items.map((item: SidebarItem) => (
                         <button
                             key={item.id}
                             onClick={() => onItemClick(item.id)}
                             className={`w-full flex items-center justify-between p-4 rounded-2xl transition-all duration-300 group ${activeItem === item.id
                                 ? (role === 'student' ? 'bg-logo-blue/10 text-logo-blue' : role === 'trainer' ? 'bg-logo-yellow/10 text-logo-yellow' : 'bg-riot-teal/10 text-riot-teal')
-                                : 'text-slate-400 hover:bg-white/5 hover:text-white'
+                                : 'text-body hover:bg-elevated hover:text-heading'
                                 }`}
                         >
-                            <div className="flex items-center gap-4 text-sm font-bold">
+                            <div className="flex items-center gap-4 text-sm font-bold relative">
                                 <item.icon className="w-5 h-5" />
                                 {item.label}
+                                {item.id === 'messages' && unreadMessages > 0 && (
+                                    <span className="ml-2 bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
+                                        {unreadMessages > 99 ? '99+' : unreadMessages}
+                                    </span>
+                                )}
                             </div>
                             {activeItem === item.id && (
                                 <motion.div layoutId="active" className="w-1.5 h-1.5 rounded-full bg-current" />
@@ -117,8 +161,10 @@ const Sidebar: React.FC<SidebarProps> = ({ role, activeItem, onItemClick, onLogo
                 </nav>
 
                 {/* Bottom actions */}
-                <div className="mt-auto space-y-2 pt-6 border-t border-white/5">
-                    <button className="w-full flex items-center gap-4 p-4 rounded-2xl text-slate-400 hover:bg-white/5 hover:text-white transition-all text-sm font-bold">
+                <div className="mt-auto space-y-2 pt-6 border-t border-divider-soft">
+                    <button
+                        onClick={() => onItemClick('profile')}
+                        className="w-full flex items-center gap-4 p-4 rounded-2xl text-body hover:bg-elevated hover:text-heading transition-all text-sm font-bold">
                         <Settings className="w-5 h-5" />
                         Paramètres
                     </button>

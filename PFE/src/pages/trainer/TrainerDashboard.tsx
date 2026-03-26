@@ -17,6 +17,8 @@ import CourseCreator from './CourseCreator';
 import ProfilePage from '../shared/ProfilePage';
 import CourseConsultation from '../student/CourseConsultation';
 import CourseManagementLanding from './CourseManagementLanding';
+import TrainerLiveSessions from './TrainerLiveSessions';
+import NotificationCenter from '../shared/NotificationCenter';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../lib/api';
 import { getImageUrl } from '../../lib/utils';
@@ -108,11 +110,11 @@ const TrainerDashboard: React.FC = () => {
                         <motion.div
                             initial={{ opacity: 0, y: 20 }}
                             animate={{ opacity: 1, y: 0 }}
-                            className="relative p-8 rounded-[2.5rem] bg-gradient-to-br from-logo-yellow/20 to-transparent border border-white/10 overflow-hidden"
+                            className="relative p-8 rounded-[2.5rem] bg-gradient-to-br from-logo-yellow/20 to-transparent border border-divider overflow-hidden"
                         >
                             <div className="relative z-10">
-                                <h2 className="text-4xl font-black mb-2 text-white">Bonjour, {user?.fullName} 🎓</h2>
-                                <p className="text-slate-400 font-medium">Gérez vos cours, suivez vos étudiants et analysez vos performances en temps réel.</p>
+                                <h2 className="text-4xl font-black mb-2 text-heading">Bonjour, {user?.fullName} 🎓</h2>
+                                <p className="text-body font-medium">Gérez vos cours, suivez vos étudiants et analysez vos performances en temps réel.</p>
                             </div>
                             {/* Ambient decoration */}
                             <div className="absolute top-0 right-0 w-64 h-64 bg-logo-yellow/10 blur-[60px] rounded-full -mr-20 -mt-20" />
@@ -124,12 +126,12 @@ const TrainerDashboard: React.FC = () => {
                                 { label: 'Étudiants', value: isLoading ? '...' : stats?.studentCount || 0, icon: Users, color: 'text-logo-blue' },
                                 { label: 'Cours Actifs', value: isLoading ? '...' : stats?.activeCoursesCount || 0, icon: BookOpen, color: 'text-logo-yellow' },
                                 { label: 'Revenus Est.', value: isLoading ? '...' : stats?.totalRevenue || '0 DT', icon: TrendingUp, color: 'text-riot-teal' },
-                                { label: 'Directs', value: '3', icon: Video, color: 'text-red-400' },
+                                { label: 'Directs', value: isLoading ? '...' : stats?.liveSessionsCount || 0, icon: Video, color: 'text-red-400' },
                             ].map((stat, i) => (
-                                <div key={i} className="p-6 rounded-3xl bg-white/5 border border-white/10">
-                                    <p className="text-slate-500 text-[10px] font-black uppercase tracking-widest mb-4">{stat.label}</p>
+                                <div key={i} className="p-6 rounded-3xl bg-card border border-divider">
+                                    <p className="text-subtle text-[10px] font-black uppercase tracking-widest mb-4">{stat.label}</p>
                                     <div className="flex items-end justify-between">
-                                        <h3 className="text-3xl font-black text-white">{stat.value}</h3>
+                                        <h3 className="text-3xl font-black text-heading">{stat.value}</h3>
                                         <stat.icon className={`w-8 h-8 opacity-20 ${stat.color}`} />
                                     </div>
                                 </div>
@@ -146,16 +148,16 @@ const TrainerDashboard: React.FC = () => {
                                 <div className="space-y-4">
                                     {isLoading ? (
                                         [1, 2, 3].map(i => (
-                                            <div key={i} className="h-24 bg-white/5 border border-white/10 rounded-[2rem] animate-pulse" />
+                                            <div key={i} className="h-24 bg-card border border-divider rounded-[2rem] animate-pulse" />
                                         ))
                                     ) : stats?.recentCourses && stats.recentCourses.length > 0 ? (
                                         stats.recentCourses.map((course) => (
-                                            <div key={course.id} className="group p-6 rounded-[2rem] bg-white/5 border border-white/10 hover:border-white/20 transition-all flex items-center justify-between cursor-pointer" onClick={() => {
+                                            <div key={course.id} className="group p-6 rounded-[2rem] bg-card border border-divider hover:border-divider transition-all flex items-center justify-between cursor-pointer" onClick={() => {
                                                 setPreviewCourseId(course.id);
                                                 setActiveItem('preview_course');
                                             }}>
                                                 <div className="flex items-center gap-6">
-                                                    <div className="w-20 h-14 rounded-2xl bg-riot-obsidian flex items-center justify-center font-bold text-logo-yellow overflow-hidden border border-white/5">
+                                                    <div className="w-20 h-14 rounded-2xl bg-riot-obsidian flex items-center justify-center font-bold text-logo-yellow overflow-hidden border border-divider-soft">
                                                         {course.thumbnailUrl ? (
                                                             <img src={getImageUrl(course.thumbnailUrl)} className="w-full h-full object-cover" alt="" />
                                                         ) : (
@@ -170,18 +172,18 @@ const TrainerDashboard: React.FC = () => {
                                                             )}
                                                         </div>
                                                         <h4 className="font-bold text-lg group-hover:text-logo-yellow transition-colors">{course.title}</h4>
-                                                        <p className="text-slate-500 text-sm">
+                                                        <p className="text-subtle text-sm">
                                                             {course.studentCount} Étudiants • Mis à jour le {new Date(course.updatedAt).toLocaleDateString()}
                                                         </p>
                                                     </div>
                                                 </div>
-                                                <button className="p-3 bg-white/5 rounded-xl hover:bg-white/10">
-                                                    <MoreVertical className="w-5 h-5 text-slate-500" />
+                                                <button className="p-3 bg-card rounded-xl hover:bg-elevated">
+                                                    <MoreVertical className="w-5 h-5 text-subtle" />
                                                 </button>
                                             </div>
                                         ))
                                     ) : (
-                                        <div className="p-12 text-center rounded-[2rem] border border-dashed border-white/10 text-slate-500">
+                                        <div className="p-12 text-center rounded-[2rem] border border-dashed border-divider text-subtle">
                                             Vous n'avez pas encore de cours.
                                         </div>
                                     )}
@@ -191,8 +193,8 @@ const TrainerDashboard: React.FC = () => {
                             {/* Quick Actions */}
                             <div className="space-y-6">
                                 <h3 className="text-2xl font-black">Actions Rapides</h3>
-                                <button onClick={() => setActiveItem('manage_courses')} className="w-full p-8 rounded-[2.5rem] bg-indigo-500 text-white flex flex-col items-center justify-center gap-4 hover:scale-[1.02] transition-transform shadow-xl shadow-indigo-500/10 group">
-                                    <div className="w-16 h-16 rounded-full bg-white/10 flex items-center justify-center group-hover:scale-110 transition-transform">
+                                <button onClick={() => setActiveItem('manage_courses')} className="w-full p-8 rounded-[2.5rem] bg-indigo-500 text-heading flex flex-col items-center justify-center gap-4 hover:scale-[1.02] transition-transform shadow-xl shadow-indigo-500/10 group">
+                                    <div className="w-16 h-16 rounded-full bg-elevated flex items-center justify-center group-hover:scale-110 transition-transform">
                                         <Plus className="w-8 h-8" />
                                     </div>
                                     <span className="font-black text-xl uppercase tracking-tight">Gérer les Cours</span>
@@ -229,7 +231,7 @@ const TrainerDashboard: React.FC = () => {
                                 setActiveItem('manage_courses');
                                 setActiveContext(null); // Clear context when going back
                             }}
-                            className="flex items-center gap-2 px-6 py-3 rounded-xl bg-white/5 text-slate-400 font-bold hover:text-white transition-colors"
+                            className="flex items-center gap-2 px-6 py-3 rounded-xl bg-card text-body font-bold hover:text-heading transition-colors"
                         >
                             <ArrowLeft className="w-4 h-4" /> Retour à la sélection
                         </button>
@@ -258,7 +260,7 @@ const TrainerDashboard: React.FC = () => {
                     <div className="space-y-6">
                         <button
                             onClick={() => setActiveItem('manage_courses')}
-                            className="flex items-center gap-2 px-6 py-3 rounded-xl bg-white/5 text-slate-400 font-bold hover:text-white transition-colors"
+                            className="flex items-center gap-2 px-6 py-3 rounded-xl bg-card text-body font-bold hover:text-heading transition-colors"
                         >
                             <ArrowLeft className="w-4 h-4" /> Retour à la gestion
                         </button>
@@ -281,16 +283,20 @@ const TrainerDashboard: React.FC = () => {
                         }}
                     />
                 );
+            case 'live_sessions':
+                return <TrainerLiveSessions />;
             case 'student_tracking':
                 return <StudentMonitoring />;
             case 'messages':
                 return <MessagesPage />;
+            case 'notifications':
+                return <NotificationCenter />;
             case 'profile':
                 return <ProfilePage />;
 
             default:
                 return (
-                    <div className="flex flex-col items-center justify-center h-[60vh] text-slate-500">
+                    <div className="flex flex-col items-center justify-center h-[60vh] text-subtle">
                         <span className="text-4xl mb-4">🚧</span>
                         <h3 className="text-xl font-bold italic uppercase tracking-widest">En cours de développement</h3>
                         <p className="text-sm">La section "{activeItem}" sera bientôt disponible.</p>

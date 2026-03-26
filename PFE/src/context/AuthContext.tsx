@@ -18,6 +18,8 @@ interface AuthContextType {
         phone?: string,
         address?: string,
         studentGoal?: 'ACADEMIC' | 'LANGUAGES' | 'BOTH'
+
+
     ) => Promise<void>;
     logout: () => void;
     refreshUser: () => Promise<void>;
@@ -75,6 +77,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         phone?: string,
         address?: string,
         studentGoal?: 'ACADEMIC' | 'LANGUAGES' | 'BOTH'
+
+
     ) => {
         try {
             const response = await api.post<AuthResponse>('/auth/register', {

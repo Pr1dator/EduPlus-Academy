@@ -14,7 +14,8 @@ import adminRoutes from './routes/admin.routes';
 import subscriptionRoutes from './routes/subscription.routes';
 import placementTestRoutes from './routes/placementTest.routes';
 import trainerRoutes from './routes/trainer.routes';
-import { PrismaClient } from '@prisma/client';
+import liveRoutes from './routes/live.routes';
+import notificationRoutes from './routes/notification.routes';
 
 
 const app: Application = express();
@@ -27,7 +28,7 @@ app.use(helmet({
             "frame-ancestors": ["'self'", "http://localhost:5173"],
             "img-src": ["'self'", "data:", "http://localhost:3000", "*"],
             "media-src": ["'self'", "http://localhost:3000", "*"],
-            "frame-src": ["'self'", "http://localhost:3000", "https://www.youtube.com", "https://*.youtube.com", "*"]
+            "frame-src": ["'self'", "http://localhost:3000", "https://www.youtube.com", "https://*.youtube.com", "https://meet.jit.si", "https://8x8.vc", "*"]
         },
     },
     crossOriginResourcePolicy: { policy: "cross-origin" },
@@ -57,6 +58,8 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/subscriptions', subscriptionRoutes);
 app.use('/api/tests', placementTestRoutes);
 app.use('/api/trainer', trainerRoutes);
+app.use('/api/live', liveRoutes);
+app.use('/api/notifications', notificationRoutes);
 
 
 app.get('/api/health', (req: Request, res: Response) => {

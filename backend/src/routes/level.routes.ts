@@ -7,6 +7,7 @@ router.get('/', levelController.getAllLevels);
 router.get('/levels', levelController.getAllLevels); // For compatibility
 router.get('/:id', levelController.getLevelById);
 router.post('/groups', levelController.createGroup);
+router.delete('/groups/:id', levelController.deleteGroup);
 
 // Compatibility with old "Class" naming if needed
 router.post('/', levelController.createClass);

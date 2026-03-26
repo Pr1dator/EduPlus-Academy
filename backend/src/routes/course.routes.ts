@@ -4,11 +4,11 @@ import { authMiddleware } from '../middleware/auth.middleware';
 
 const router = Router();
 
-router.post('/', courseController.createCourse);
+router.get('/meta/all', authMiddleware, courseController.getCourseMetadata);
+router.post('/', authMiddleware, courseController.createCourse);
 router.get('/', authMiddleware, courseController.getCourses);
-router.get('/:id', courseController.getCourseById);
-router.put('/:id', courseController.updateCourse);
-router.delete('/:id', courseController.deleteCourse);
-router.get('/meta/all', courseController.getCourseMetadata);
+router.get('/:id', authMiddleware, courseController.getCourseById);
+router.put('/:id', authMiddleware, courseController.updateCourse);
+router.delete('/:id', authMiddleware, courseController.deleteCourse);
 
 export default router;

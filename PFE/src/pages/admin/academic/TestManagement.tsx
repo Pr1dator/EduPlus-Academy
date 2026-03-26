@@ -163,8 +163,8 @@ const TestManagement: React.FC = () => {
         <div className="space-y-8 pb-12">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
-                    <h2 className="text-4xl font-black text-white mb-2">Tests de Niveau 🎓</h2>
-                    <p className="text-slate-400 font-medium">Gérez les examens de placement pour les nouveaux étudiants.</p>
+                    <h2 className="text-4xl font-black text-heading mb-2">Tests de Niveau 🎓</h2>
+                    <p className="text-body font-medium">Gérez les examens de placement pour les nouveaux étudiants.</p>
                 </div>
                 <button
                     onClick={() => setIsCreating(true)}
@@ -178,11 +178,11 @@ const TestManagement: React.FC = () => {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 {/* Tests List */}
                 <div className="space-y-4">
-                    <h3 className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-4 flex items-center gap-2">
+                    <h3 className="text-xs font-black text-subtle uppercase tracking-[0.2em] mb-4 flex items-center gap-2">
                         <FileText size={14} /> Catalogues de Tests
                     </h3>
                     {loading ? (
-                        <div className="bg-white/5 animate-pulse h-20 rounded-2xl border border-white/10" />
+                        <div className="bg-card animate-pulse h-20 rounded-2xl border border-divider" />
                     ) : (
                         tests.map((test) => (
                             <motion.div
@@ -191,11 +191,11 @@ const TestManagement: React.FC = () => {
                                 onClick={() => handleSelectTest(test)}
                                 className={`p-6 rounded-2xl border cursor-pointer transition-all ${selectedTest?.id === test.id
                                     ? 'bg-riot-teal/10 border-riot-teal'
-                                    : 'bg-white/5 border-white/10 hover:border-white/20'
+                                    : 'bg-card border-divider hover:border-divider'
                                     }`}
                             >
                                 <div className="flex justify-between items-start mb-4">
-                                    <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-riot-teal font-black">
+                                    <div className="w-10 h-10 rounded-xl bg-elevated flex items-center justify-center text-riot-teal font-black">
                                         {test.language === 'FRENCH' ? 'FR' :
                                             test.language === 'ENGLISH' ? 'EN' :
                                                 test.language === 'ITALIAN' ? 'IT' :
@@ -208,7 +208,7 @@ const TestManagement: React.FC = () => {
                                                 e.stopPropagation();
                                                 handleTogglePublish(test.id, test.isPublished);
                                             }}
-                                            className={`px-3 py-1 rounded-full text-[9px] font-black uppercase flex items-center gap-1 border ${test.isPublished
+                                            className={`px-3 py-1 rounded-full text-[11px] font-black uppercase flex items-center gap-1 border ${test.isPublished
                                                 ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
                                                 : 'bg-riot-red/10 text-riot-red border-riot-red/20'
                                                 }`}
@@ -228,8 +228,8 @@ const TestManagement: React.FC = () => {
                                         </button>
                                     </div>
                                 </div>
-                                <h4 className="font-bold text-white mb-1">{test.title}</h4>
-                                <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest leading-relaxed">
+                                <h4 className="font-bold text-heading mb-1">{test.title}</h4>
+                                <p className="text-xs text-subtle font-bold uppercase tracking-widest leading-relaxed">
                                     {test._count?.questions || 0} Questions • Langue: {test.language}
                                 </p>
                             </motion.div>
@@ -240,11 +240,11 @@ const TestManagement: React.FC = () => {
                 {/* Test Detail / Questions Editor */}
                 <div className="lg:col-span-2 space-y-6">
                     {selectedTest ? (
-                        <div className="bg-white/5 border border-white/10 rounded-[2.5rem] p-8">
+                        <div className="bg-card border border-divider rounded-[2.5rem] p-8">
                             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-12">
                                 <div>
-                                    <h3 className="text-2xl font-black text-white tracking-tighter mb-1 uppercase italic">{selectedTest.title}</h3>
-                                    <p className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">
+                                    <h3 className="text-2xl font-black text-heading tracking-tighter mb-1 uppercase italic">{selectedTest.title}</h3>
+                                    <p className="text-xs font-black text-subtle uppercase tracking-[0.2em]">
                                         {selectedTest.language === 'FRENCH' ? 'Français' :
                                             selectedTest.language === 'ENGLISH' ? 'Anglais' :
                                                 selectedTest.language === 'ITALIAN' ? 'Italien' :
@@ -253,14 +253,14 @@ const TestManagement: React.FC = () => {
                                     </p>
                                 </div>
                                 <div className="flex flex-wrap gap-3">
-                                    <label className="flex items-center gap-2 bg-riot-teal/10 border border-riot-teal/20 text-riot-teal font-black py-2.5 px-6 rounded-xl hover:bg-riot-teal/20 transition-all text-[10px] cursor-pointer uppercase tracking-tighter">
+                                    <label className="flex items-center gap-2 bg-riot-teal/10 border border-riot-teal/20 text-riot-teal font-black py-2.5 px-6 rounded-xl hover:bg-riot-teal/20 transition-all text-xs cursor-pointer uppercase tracking-tighter">
                                         <Upload size={14} />
                                         {importLoading ? 'Importation...' : 'Importer (PDF/DOC)'}
                                         <input type="file" className="hidden" onChange={handleFileUpload} accept=".pdf,.doc,.docx" disabled={importLoading} />
                                     </label>
                                     <button
                                         onClick={() => handleTogglePublish(selectedTest.id, selectedTest.isPublished)}
-                                        className={`flex items-center gap-2 font-black py-2.5 px-6 rounded-xl transition-all text-[10px] uppercase tracking-tighter border ${selectedTest.isPublished
+                                        className={`flex items-center gap-2 font-black py-2.5 px-6 rounded-xl transition-all text-xs uppercase tracking-tighter border ${selectedTest.isPublished
                                             ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-500 hover:bg-emerald-500/20'
                                             : 'bg-riot-red/10 border-riot-red/30 text-riot-red hover:bg-riot-red/20'
                                             }`}
@@ -270,7 +270,7 @@ const TestManagement: React.FC = () => {
                                     </button>
                                     <button
                                         onClick={handleAddQuestion}
-                                        className="flex items-center gap-2 bg-white/5 border border-white/10 text-white font-black py-2.5 px-6 rounded-xl hover:bg-white/10 transition-all text-[10px] uppercase tracking-tighter"
+                                        className="flex items-center gap-2 bg-card border border-divider text-heading font-black py-2.5 px-6 rounded-xl hover:bg-elevated transition-all text-xs uppercase tracking-tighter"
                                     >
                                         <Plus size={14} /> Question
                                     </button>
@@ -283,22 +283,22 @@ const TestManagement: React.FC = () => {
                                         key={q.id || idx}
                                         layout
                                         className={`rounded-2xl border transition-all ${editingQuestionId === q.id
-                                            ? 'bg-white/10 border-riot-teal/40 p-8 shadow-2xl'
-                                            : 'bg-white/[0.03] border-white/5 p-6 group hover:border-white/15'
+                                            ? 'bg-elevated border-riot-teal/40 p-8 shadow-2xl'
+                                            : 'bg-white/[0.03] border-divider-soft p-6 group hover:border-white/15'
                                             }`}
                                     >
                                         <div className="flex justify-between items-center mb-6">
-                                            <span className="text-[10px] font-black text-riot-teal uppercase tracking-[0.3em]"># {idx + 1}</span>
+                                            <span className="text-xs font-black text-riot-teal uppercase tracking-[0.3em]"># {idx + 1}</span>
                                             <div className="flex items-center gap-2">
                                                 {editingQuestionId === q.id ? (
                                                     <>
-                                                        <button onClick={() => setEditingQuestionId(null)} className="p-2 text-slate-500 hover:text-white transition-colors"><X size={16} /></button>
+                                                        <button onClick={() => setEditingQuestionId(null)} className="p-2 text-subtle hover:text-heading transition-colors"><X size={16} /></button>
                                                         <button onClick={handleUpdateQuestion} className="p-2 bg-riot-teal text-riot-obsidian rounded-lg hover:scale-105 transition-all"><Save size={16} /></button>
                                                     </>
                                                 ) : (
                                                     <>
-                                                        <button onClick={() => startEditing(q)} className="p-2 text-slate-500 hover:text-riot-teal transition-colors opacity-0 group-hover:opacity-100"><Edit3 size={16} /></button>
-                                                        <button onClick={() => handleDeleteQuestion(q.id)} className="p-2 text-slate-500 hover:text-riot-red transition-colors opacity-0 group-hover:opacity-100"><Trash2 size={16} /></button>
+                                                        <button onClick={() => startEditing(q)} className="p-2 text-subtle hover:text-riot-teal transition-colors opacity-0 group-hover:opacity-100"><Edit3 size={16} /></button>
+                                                        <button onClick={() => handleDeleteQuestion(q.id)} className="p-2 text-subtle hover:text-riot-red transition-colors opacity-0 group-hover:opacity-100"><Trash2 size={16} /></button>
                                                     </>
                                                 )}
                                             </div>
@@ -307,21 +307,21 @@ const TestManagement: React.FC = () => {
                                         {editingQuestionId === q.id ? (
                                             <div className="space-y-6">
                                                 <div>
-                                                    <label className="text-[9px] font-black text-slate-500 uppercase tracking-widest block mb-2">Question Text</label>
+                                                    <label className="text-xs font-black text-subtle uppercase tracking-widest block mb-2">Question Text</label>
                                                     <textarea
                                                         value={editBuffer.questionText}
                                                         onChange={(e) => setEditBuffer({ ...editBuffer, questionText: e.target.value })}
-                                                        className="w-full bg-riot-obsidian border border-white/10 rounded-xl px-4 py-3 text-white focus:border-riot-teal transition-all text-sm font-bold min-h-[80px]"
+                                                        className="w-full bg-elevated border border-divider rounded-xl px-4 py-3 text-heading focus:border-riot-teal transition-all text-sm font-bold min-h-[80px]"
                                                     />
                                                 </div>
                                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                                     {editBuffer.options.map((opt: string, optIdx: number) => (
                                                         <div key={optIdx} className="space-y-2">
                                                             <div className="flex items-center justify-between">
-                                                                <label className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Option {optIdx + 1}</label>
+                                                                <label className="text-xs font-black text-subtle uppercase tracking-widest">Option {optIdx + 1}</label>
                                                                 <button
                                                                     onClick={() => setEditBuffer({ ...editBuffer, correctOption: optIdx })}
-                                                                    className={`text-[8px] font-black px-2 py-0.5 rounded-full border transition-all ${editBuffer.correctOption === optIdx ? 'bg-emerald-500/20 border-emerald-500 text-emerald-500' : 'bg-white/5 border-white/10 text-slate-600'}`}
+                                                                    className={`text-[11px] font-black px-2 py-0.5 rounded-full border transition-all ${editBuffer.correctOption === optIdx ? 'bg-emerald-500/20 border-emerald-500 text-emerald-500' : 'bg-card border-divider text-slate-600'}`}
                                                                 >
                                                                     CORRECTE
                                                                 </button>
@@ -334,7 +334,7 @@ const TestManagement: React.FC = () => {
                                                                     newOpts[optIdx] = e.target.value;
                                                                     setEditBuffer({ ...editBuffer, options: newOpts });
                                                                 }}
-                                                                className="w-full bg-riot-obsidian border border-white/5 rounded-xl px-4 py-3 text-white focus:border-riot-teal transition-all text-xs"
+                                                                className="w-full bg-riot-obsidian border border-divider-soft rounded-xl px-4 py-3 text-heading focus:border-riot-teal transition-all text-xs"
                                                             />
                                                         </div>
                                                     ))}
@@ -342,14 +342,14 @@ const TestManagement: React.FC = () => {
                                             </div>
                                         ) : (
                                             <div>
-                                                <p className="text-white font-black mb-6 text-lg italic tracking-tight">{q.questionText}</p>
+                                                <p className="text-heading font-black mb-6 text-lg italic tracking-tight">{q.questionText}</p>
                                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                                     {q.options.map((opt: string, optIdx: number) => (
                                                         <div
                                                             key={optIdx}
-                                                            className={`p-4 rounded-xl border text-[11px] font-black uppercase tracking-wider transition-all ${optIdx === q.correctOption
+                                                            className={`p-4 rounded-xl border text-sm font-black uppercase tracking-wider transition-all ${optIdx === q.correctOption
                                                                 ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-500'
-                                                                : 'bg-white/5 border-white/5 text-slate-500'
+                                                                : 'bg-card border-divider-soft text-subtle'
                                                                 }`}
                                                         >
                                                             <span className="opacity-30 mr-2">{String.fromCharCode(65 + optIdx)}.</span> {opt}
@@ -361,14 +361,14 @@ const TestManagement: React.FC = () => {
                                     </motion.div>
                                 ))}
                                 {(!selectedTest.questions || selectedTest.questions.length === 0) && (
-                                    <div className="text-center py-20 border-2 border-dashed border-white/5 rounded-[3rem] text-slate-600 font-black italic uppercase tracking-widest opacity-50">
+                                    <div className="text-center py-20 border-2 border-dashed border-divider-soft rounded-[3rem] text-slate-600 font-black italic uppercase tracking-widest opacity-50">
                                         Libérez votre créativité... ajoutez une question !
                                     </div>
                                 )}
                             </div>
                         </div>
                     ) : (
-                        <div className="h-full flex flex-col items-center justify-center text-slate-600 border-2 border-dashed border-white/5 rounded-[2.5rem] py-24">
+                        <div className="h-full flex flex-col items-center justify-center text-slate-600 border-2 border-dashed border-divider-soft rounded-[2.5rem] py-24">
                             <FileText size={48} className="mb-4 opacity-20" />
                             <p className="font-bold italic">Sélectionnez un test pour modifier son contenu.</p>
                         </div>
@@ -391,26 +391,26 @@ const TestManagement: React.FC = () => {
                             initial={{ opacity: 0, scale: 0.9, y: 20 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
                             exit={{ opacity: 0, scale: 0.9, y: 20 }}
-                            className="bg-riot-obsidian border border-white/10 p-8 rounded-[2rem] w-full max-w-lg relative z-10 shadow-2xl"
+                            className="bg-riot-obsidian border border-divider p-8 rounded-[2rem] w-full max-w-lg relative z-10 shadow-2xl"
                         >
-                            <h3 className="text-2xl font-black text-white mb-6 uppercase tracking-tighter">Nouveau Test de Niveau</h3>
+                            <h3 className="text-2xl font-black text-heading mb-6 uppercase tracking-tighter">Nouveau Test de Niveau</h3>
                             <div className="space-y-6">
                                 <div>
-                                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-2">Titre du Test</label>
+                                    <label className="text-xs font-black text-subtle uppercase tracking-widest block mb-2">Titre du Test</label>
                                     <input
                                         type="text"
                                         value={newTestTitle}
                                         onChange={(e) => setNewTestTitle(e.target.value)}
                                         placeholder="Ex: Evaluation Initial Français"
-                                        className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-riot-teal transition-all font-bold placeholder:text-white/20"
+                                        className="w-full bg-card border border-divider rounded-xl px-4 py-3 text-heading focus:outline-none focus:border-riot-teal transition-all font-bold placeholder:text-heading/20"
                                     />
                                 </div>
                                 <div>
-                                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-2">Langue</label>
+                                    <label className="text-xs font-black text-subtle uppercase tracking-widest block mb-2">Langue</label>
                                     <select
                                         value={newTestLang}
                                         onChange={(e) => setNewTestLang(e.target.value)}
-                                        className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-riot-teal transition-all font-bold appearance-none"
+                                        className="w-full bg-card border border-divider rounded-xl px-4 py-3 text-heading focus:outline-none focus:border-riot-teal transition-all font-bold appearance-none"
                                     >
                                         <option value="FRENCH" className="text-black">Français</option>
                                         <option value="ENGLISH" className="text-black">Anglais</option>
@@ -422,7 +422,7 @@ const TestManagement: React.FC = () => {
                                 <div className="flex gap-4 pt-4">
                                     <button
                                         onClick={() => setIsCreating(false)}
-                                        className="flex-1 px-6 py-4 rounded-xl font-black bg-white/5 text-slate-400 hover:text-white transition-all uppercase text-xs"
+                                        className="flex-1 px-6 py-4 rounded-xl font-black bg-card text-body hover:text-heading transition-all uppercase text-xs"
                                     >
                                         Annuler
                                     </button>

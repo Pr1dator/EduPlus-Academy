@@ -66,7 +66,7 @@ const AdminProfile: React.FC = () => {
     return (
         <div className="max-w-5xl mx-auto space-y-10 pb-20">
             {/* Header Section */}
-            <div className="relative p-10 rounded-[3rem] bg-white/5 border border-white/10 overflow-hidden group">
+            <div className="relative p-10 rounded-[3rem] bg-card border border-divider overflow-hidden group">
                 <div className="absolute top-0 right-0 w-96 h-96 bg-logo-yellow/10 blur-[100px] rounded-full -mr-32 -mt-32 group-hover:bg-logo-yellow/15 transition-all duration-700" />
 
                 <div className="relative z-10 flex flex-col md:flex-row items-center gap-8">
@@ -81,24 +81,24 @@ const AdminProfile: React.FC = () => {
                             accept="image/*"
                             onChange={handleFileChange}
                         />
-                        <div className="w-32 h-32 rounded-[2.5rem] bg-gradient-to-br from-logo-yellow to-logo-yellow/50 flex items-center justify-center font-black text-black text-5xl shadow-2xl shadow-logo-yellow/20 border-4 border-white/10 overflow-hidden relative">
+                        <div className="w-32 h-32 rounded-[2.5rem] bg-gradient-to-br from-logo-yellow to-logo-yellow/50 flex items-center justify-center font-black text-black text-5xl shadow-2xl shadow-logo-yellow/20 border-4 border-divider overflow-hidden relative">
                             {avatar ? (
                                 <img src={avatar} alt="Profile" className="w-full h-full object-cover" />
                             ) : (
                                 user?.fullName?.charAt(0) || 'A'
                             )}
                             <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/avatar:opacity-100 transition-opacity flex items-center justify-center">
-                                <Upload size={32} className="text-white" />
+                                <Upload size={32} className="text-heading" />
                             </div>
                         </div>
                     </div>
 
                     <div className="text-center md:text-left">
                         <div className="flex items-center justify-center md:justify-start gap-3 mb-2">
-                            <h2 className="text-4xl font-black text-white tracking-tighter">Profil Administrateur</h2>
+                            <h2 className="text-4xl font-black text-heading tracking-tighter">Profil Administrateur</h2>
                             <ShieldCheck className="text-logo-yellow w-8 h-8" />
                         </div>
-                        <p className="text-slate-400 font-bold uppercase tracking-[0.3em] text-xs">
+                        <p className="text-body font-bold uppercase tracking-[0.3em] text-sm">
                             Centre de Contrôle & Sécurité
                         </p>
                     </div>
@@ -108,53 +108,53 @@ const AdminProfile: React.FC = () => {
             {/* Profile Form */}
             <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-3 gap-10">
                 <div className="lg:col-span-2 space-y-8">
-                    <div className="bg-white/5 border border-white/10 rounded-[2.5rem] p-10 space-y-8">
-                        <h3 className="text-xl font-black text-white flex items-center gap-3">
+                    <div className="bg-card border border-divider rounded-[2.5rem] p-10 space-y-8">
+                        <h3 className="text-xl font-black text-heading flex items-center gap-3">
                             <span className="w-2 h-2 bg-logo-yellow rounded-full" />
                             Informations Personnelles
                         </h3>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                             <div className="space-y-3">
-                                <label className="text-[10px] font-black uppercase text-slate-500 tracking-[0.2em] ml-2 flex items-center gap-2">
-                                    <User size={12} className="text-logo-yellow" />
+                                <label className="text-xs font-black uppercase text-subtle tracking-[0.2em] ml-2 flex items-center gap-2">
+                                    <User size={14} className="text-logo-yellow" />
                                     Nom Complet
                                 </label>
                                 <input
                                     type="text"
                                     value={fullName}
                                     onChange={(e) => setFullName(e.target.value)}
-                                    className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-5 text-white font-bold focus:outline-none focus:border-logo-yellow/40 transition-all placeholder:text-white/10"
+                                    className="w-full bg-card border border-divider rounded-2xl px-6 py-5 text-heading font-bold focus:outline-none focus:border-logo-yellow/40 transition-all placeholder:text-heading/10"
                                     placeholder="ex: Jean Dupont"
                                     required
                                 />
                             </div>
 
                             <div className="space-y-3">
-                                <label className="text-[10px] font-black uppercase text-slate-500 tracking-[0.2em] ml-2 flex items-center gap-2">
-                                    <Mail size={12} className="text-logo-yellow" />
+                                <label className="text-xs font-black uppercase text-subtle tracking-[0.2em] ml-2 flex items-center gap-2">
+                                    <Mail size={14} className="text-logo-yellow" />
                                     Email Professionnel
                                 </label>
                                 <input
                                     type="email"
                                     value={email}
                                     onChange={(e) => setEmail(e.target.value)}
-                                    className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-5 text-white font-bold focus:outline-none focus:border-logo-yellow/40 transition-all placeholder:text-white/10"
+                                    className="w-full bg-card border border-divider rounded-2xl px-6 py-5 text-heading font-bold focus:outline-none focus:border-logo-yellow/40 transition-all placeholder:text-heading/10"
                                     placeholder="admin@eduplus.com"
                                     required
                                 />
                             </div>
 
                             <div className="space-y-3">
-                                <label className="text-[10px] font-black uppercase text-slate-500 tracking-[0.2em] ml-2 flex items-center gap-2">
-                                    <Phone size={12} className="text-logo-yellow" />
+                                <label className="text-xs font-black uppercase text-subtle tracking-[0.2em] ml-2 flex items-center gap-2">
+                                    <Phone size={14} className="text-logo-yellow" />
                                     Téléphone
                                 </label>
                                 <input
                                     type="text"
                                     value={phone}
                                     onChange={(e) => setPhone(e.target.value)}
-                                    className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-5 text-white font-bold focus:outline-none focus:border-logo-yellow/40 transition-all placeholder:text-white/10"
+                                    className="w-full bg-card border border-divider rounded-2xl px-6 py-5 text-heading font-bold focus:outline-none focus:border-logo-yellow/40 transition-all placeholder:text-heading/10"
                                     placeholder="+216 -- --- ---"
                                 />
                             </div>
@@ -164,8 +164,8 @@ const AdminProfile: React.FC = () => {
 
                 {/* Account Actions */}
                 <div className="space-y-8">
-                    <div className="bg-white/5 border border-white/10 rounded-[2.5rem] p-10 space-y-8">
-                        <h3 className="text-xl font-black text-white flex items-center gap-3">
+                    <div className="bg-card border border-divider rounded-[2.5rem] p-10 space-y-8">
+                        <h3 className="text-xl font-black text-heading flex items-center gap-3">
                             <span className="w-2 h-2 bg-logo-yellow rounded-full" />
                             Validation
                         </h3>
@@ -189,10 +189,10 @@ const AdminProfile: React.FC = () => {
                                     initial={{ opacity: 0, y: 10 }}
                                     animate={{ opacity: 1, y: 0 }}
                                     exit={{ opacity: 0, y: -10 }}
-                                    className="flex items-center gap-3 p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-black uppercase tracking-widest justify-center"
+                                    className="flex items-center gap-3 p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-black uppercase tracking-widest justify-center"
                                 >
                                     <CheckCircle2 size={16} />
-                                    Mise à jour réussie
+                                    Profil mis à jour avec succès
                                 </motion.div>
                             )}
                             {error && (
@@ -200,7 +200,7 @@ const AdminProfile: React.FC = () => {
                                     initial={{ opacity: 0, y: 10 }}
                                     animate={{ opacity: 1, y: 0 }}
                                     exit={{ opacity: 0, y: -10 }}
-                                    className="flex items-center gap-3 p-4 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-400 text-[10px] font-black uppercase tracking-widest justify-center text-center"
+                                    className="flex items-center gap-3 p-4 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-400 text-xs font-black uppercase tracking-widest justify-center text-center"
                                 >
                                     <AlertCircle size={16} />
                                     {error}
@@ -209,8 +209,8 @@ const AdminProfile: React.FC = () => {
                         </AnimatePresence>
                     </div>
 
-                    <div className="bg-gradient-to-br from-white/5 to-transparent border border-white/10 rounded-[2.5rem] p-10">
-                        <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest leading-relaxed">
+                    <div className="bg-gradient-to-br from-white/5 to-transparent border border-divider rounded-[2.5rem] p-10">
+                        <p className="text-xs font-black text-subtle uppercase tracking-widest leading-relaxed">
                             Les modifications apportées ici affecteront vos identifiants de connexion et vos informations publiques sur la plateforme.
                         </p>
                     </div>

@@ -6,7 +6,7 @@ import Ecosystem from './components/home/Ecosystem';
 import Features from './components/home/Features';
 import StrategicInsights from './components/home/StrategicInsights';
 import LiveClasses from './components/home/LiveClasses';
-import About from './components/home/About';
+
 import Testimonials from './components/home/Testimonials';
 import CTA from './components/home/CTA';
 import AuthModal from './components/auth/AuthModal';
@@ -14,11 +14,13 @@ import { useState, useEffect } from 'react';
 import StudentDashboard from './pages/student/StudentDashboard';
 import TrainerDashboard from './pages/trainer/TrainerDashboard';
 import { AuthProvider } from './context/AuthContext';
+import { SocketProvider } from './context/SocketContext';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import SignupPage from './pages/auth/SignupPage';
 import LanguageTest from './pages/shared/LanguageTest';
 import VerifyPage from './pages/auth/VerifyPage';
 import PacksPage from './pages/PacksPage';
+import AboutPage from './pages/AboutPage';
 
 const LandingPage = () => (
   <main>
@@ -27,7 +29,6 @@ const LandingPage = () => (
     <Features />
     <StrategicInsights />
     <LiveClasses />
-    <About />
     <Testimonials />
     <CTA onStartClicked={() => window.location.href = '/signup'} />
     <Footer />
@@ -77,7 +78,7 @@ function AppContent() {
   };
 
   return (
-    <div className="min-h-screen bg-riot-obsidian text-white selection:bg-riot-teal/30">
+    <div className="min-h-screen bg-riot-obsidian text-heading selection:bg-riot-teal/30">
       <Routes>
         <Route path="/" element={
           <>
@@ -107,6 +108,11 @@ function AppContent() {
             />
           </>
         } />
+        <Route path="/about" element={
+          <>
+            <AboutPage />
+          </>
+        } />
       </Routes>
     </div>
   );
@@ -115,9 +121,11 @@ function AppContent() {
 function App() {
   return (
     <AuthProvider>
-      <Router>
-        <AppContent />
-      </Router>
+      <SocketProvider>
+        <Router>
+          <AppContent />
+        </Router>
+      </SocketProvider>
     </AuthProvider>
   );
 }

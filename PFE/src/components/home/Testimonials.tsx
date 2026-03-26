@@ -33,7 +33,7 @@ const Testimonials = () => {
                     className="text-center mb-24"
                 >
                     <h2 className="text-sm font-black tracking-[0.3em] uppercase text-logo-yellow mb-6">Histoires de Réussite</h2>
-                    <h3 className="text-5xl md:text-7xl font-black text-white tracking-tight mb-8">Ce que disent nos <span className="text-logo-blue italic">Étudiants</span></h3>
+                    <h3 className="text-5xl md:text-7xl font-black text-heading tracking-tight mb-8">Ce que disent nos <span className="text-logo-blue italic">Étudiants</span></h3>
                     <div className="w-24 h-1.5 bg-logo-blue/30 mx-auto rounded-full" />
                 </motion.div>
 
@@ -45,29 +45,28 @@ const Testimonials = () => {
                             whileInView={{ opacity: 1, scale: 1 }}
                             transition={{ delay: index * 0.2, type: "spring", stiffness: 100 }}
                             viewport={{ once: true }}
-                            className="p-12 rounded-[3rem] bg-white/[0.03] border border-white/10 relative group hover:bg-white/[0.06] transition-all duration-500 shadow-2xl backdrop-blur-3xl"
+                            className="p-12 rounded-[3rem] bg-card border border-divider relative group hover:bg-card-hover transition-all duration-500 shadow-2xl backdrop-blur-3xl"
                         >
                             <Quote className="absolute top-10 right-10 w-12 h-12 text-logo-blue/10 group-hover:text-logo-yellow/20 group-hover:rotate-12 transition-all duration-500" />
                             <div className="flex items-center gap-5 mb-8">
                                 <div className="relative">
-                                    <img src={testimonial.avatar} alt={testimonial.name} className="w-16 h-16 rounded-2xl border-2 border-white/10 group-hover:border-logo-blue transition-colors duration-500 object-cover" />
+                                    <img src={testimonial.avatar} alt={testimonial.name} className="w-16 h-16 rounded-2xl border-2 border-divider group-hover:border-logo-blue transition-colors duration-500 object-cover" />
                                     <div className="absolute -bottom-2 -right-2 w-6 h-6 bg-logo-yellow rounded-lg flex items-center justify-center shadow-xl transform scale-0 group-hover:scale-100 transition-transform duration-500 delay-100">
                                         <span className="text-[10px] font-black text-black">★</span>
                                     </div>
                                 </div>
                                 <div>
-                                    <h4 className="font-black text-xl text-white group-hover:text-logo-yellow transition-colors">{testimonial.name}</h4>
+                                    <h4 className="font-black text-xl text-heading group-hover:text-logo-yellow transition-colors">{testimonial.name}</h4>
                                     <p className="text-[11px] text-logo-blue font-black tracking-widest uppercase mb-1">{testimonial.role}</p>
                                 </div>
                             </div>
-                            <p className="text-slate-400 italic leading-relaxed text-lg font-medium relative z-10">
+                            <p className="text-body italic leading-relaxed text-lg font-medium relative z-10">
                                 "{testimonial.content}"
                             </p>
                         </motion.div>
                     ))}
                 </div>
             </div>
-            {/* Ambient Background Glow */}
             <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-full h-[500px] bg-logo-yellow/5 blur-[150px] rounded-full pointer-events-none -z-10" />
         </section>
     );

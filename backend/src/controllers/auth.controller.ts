@@ -2,34 +2,12 @@ import { Request, Response } from 'express';
 import prisma from '../lib/prisma';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
-import { getgroups } from 'process';
+import { getAvailableGroup } from '../lib/groupAssignment';
 
-const getAvailableGroup = async (levelId: number) => {
-    // Find a group with space
-    const groups = await prisma.group.findMany({
-        where: { levelId },
-        include: { _count: { select: { students: true } } },
-        orderBy: { name: 'asc' }
-    });
-
-    let group = groups.find(g => g._count.students < g.capacity);
-
-    if (!group) {
-        // Create new group (e.g., G{n+1})
-        const lastGroup = groups[groups.length - 1];
-        const nextNum = lastGroup ? (parseInt(lastGroup.name.replace('G', '')) || groups.length) + 1 : 1;
-
-        group = await prisma.group.create({
-            data: {
-                name: `G${nextNum}`,
-                levelId,
-                capacity: 10
-            },
-            include: { _count: { select: { students: true } } }
-        });
-    }
-    return group;
-};
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET) {
+    throw new Error('JWT_SECRET environment variable is required');
+}
 
 export const register = async (req: Request, res: Response) => {
     try {
@@ -44,11 +22,18 @@ export const register = async (req: Request, res: Response) => {
             return res.status(400).json({ status: 'error', message: 'L\'utilisateur existe déjà' });
         }
 
-        // Handle Group Assignment for Students (skip for language-only students)
-        let assignedGroupId = null;
-        if (role === 'STUDENT' && levelId && studentGoal !== 'LANGUAGES') {
-            const group = await getAvailableGroup(parseInt(levelId));
-            assignedGroupId = group.id;
+        // Auto-assign student to one group per academic pack
+        let assignedGroupIds: number[] = [];
+        if (role === 'STUDENT' && levelId && studentGoal !== 'LANGUAGES' && selectedPacks?.length > 0) {
+            const parsedLevelId = parseInt(levelId);
+            for (const selection of selectedPacks) {
+                const packIdNum = parseInt(selection.packId);
+                const pack = await prisma.pack.findUnique({ where: { id: packIdNum } });
+                if (pack && pack.category !== 'Language') {
+                    const group = await getAvailableGroup(parsedLevelId, packIdNum);
+                    assignedGroupIds.push(group.id);
+                }
+            }
         }
 
         // Hash password
@@ -77,8 +62,8 @@ export const register = async (req: Request, res: Response) => {
                 role: (role || 'STUDENT') as any,
                 studentGoal: studentGoal || 'ACADEMIC',
                 selectedLevelId: (role === 'STUDENT' && levelId) ? parseInt(levelId) : null,
-                groups: assignedGroupId ? {
-                    connect: { id: assignedGroupId }
+                groups: assignedGroupIds.length > 0 ? {
+                    connect: assignedGroupIds.map(id => ({ id }))
                 } : undefined,
                 subscriptions: role === 'STUDENT' && subscriptionData.length > 0 ? {
                     create: subscriptionData
@@ -92,15 +77,15 @@ export const register = async (req: Request, res: Response) => {
                 },
                 testResults: true,
                 groups: {
-                    include: { level: true }
+                    include: { level: true, pack: true }
                 }
             }
         });
 
-        // Update currentCount for the group
-        if (assignedGroupId) {
+        // Update currentCount for assigned groups
+        for (const groupId of assignedGroupIds) {
             await prisma.group.update({
-                where: { id: assignedGroupId },
+                where: { id: groupId },
                 data: { currentCount: { increment: 1 } }
             });
         }
@@ -108,12 +93,15 @@ export const register = async (req: Request, res: Response) => {
         // Generate JWT
         const token = jwt.sign(
             { userId: newUser.id, email: newUser.email, role: newUser.role },
-            process.env.JWT_SECRET || 'your_jwt_secret',
+            JWT_SECRET,
             { expiresIn: '24h' }
         );
 
+        // Strip password from response
+        const { password: _pw, ...userWithoutPassword } = newUser as Record<string, unknown>;
+
         // Map level data for student response
-        const userJson = newUser as any;
+        const userJson = userWithoutPassword as any;
         if (newUser.role === 'STUDENT' && newUser.groups && newUser.groups.length > 0) {
             const primaryGroup = newUser.groups[0];
             userJson.levelId = primaryGroup.levelId;
@@ -149,10 +137,10 @@ export const login = async (req: Request, res: Response) => {
                 },
                 testResults: true,
                 groups: {
-                    include: { level: true }
+                    include: { level: true, pack: true }
                 },
                 specializations: {
-                    include: { groups: true }
+                    include: { groups: { include: { pack: true } } }
                 }
             }
         });
@@ -171,12 +159,15 @@ export const login = async (req: Request, res: Response) => {
         // Generate JWT
         const token = jwt.sign(
             { userId: user.id, email: user.email, role: user.role },
-            process.env.JWT_SECRET || 'your_jwt_secret',
+            JWT_SECRET,
             { expiresIn: '24h' }
         );
 
+        // Strip password from response
+        const { password: _pw, ...userWithoutPassword } = user as Record<string, unknown>;
+
         // Map level data for student response
-        const userJson = user as any;
+        const userJson = userWithoutPassword as any;
         if (user.role === 'STUDENT' && user.groups && user.groups.length > 0) {
             const primaryGroup = user.groups[0];
             userJson.levelId = primaryGroup.levelId;

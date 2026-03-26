@@ -45,7 +45,7 @@ const DebugTrainerContext = () => {
     };
 
     return (
-        <div className="p-8 bg-black text-white min-h-screen">
+        <div className="p-8 bg-black text-heading min-h-screen">
             <h1 className="text-2xl font-bold mb-6">Debug Trainer Context</h1>
             
             <div className="space-y-4 mb-8">

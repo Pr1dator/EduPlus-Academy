@@ -9,6 +9,7 @@ export const getAllLevels = async (req: Request, res: Response) => {
                 groups: {
                     orderBy: { name: 'asc' },
                     include: {
+                        pack: true,
                         _count: {
                             select: { students: true }
                         }
@@ -28,17 +29,21 @@ export const getAllLevels = async (req: Request, res: Response) => {
 
 export const createGroup = async (req: Request, res: Response) => {
     try {
-        const { levelId } = req.body;
+        const { levelId, packId } = req.body;
 
         if (!levelId) {
             return res.status(400).json({ status: 'error', message: 'ID de niveau requis' });
         }
 
         const parsedLevelId = parseInt(levelId.toString());
+        const parsedPackId = packId ? parseInt(packId.toString()) : null;
 
-        // Find existing groups to determine the next name (G1, G2...)
+        // Find existing groups scoped to this level+pack to determine the next name
         const existingGroups = await prisma.group.findMany({
-            where: { levelId: parsedLevelId },
+            where: {
+                levelId: parsedLevelId,
+                ...(parsedPackId !== null ? { packId: parsedPackId } : { packId: null })
+            },
             orderBy: { name: 'desc' },
             take: 1
         });
@@ -54,13 +59,16 @@ export const createGroup = async (req: Request, res: Response) => {
             data: {
                 name: nextName,
                 levelId: parsedLevelId,
+                packId: parsedPackId,
                 capacity: 10
-            }
+            },
+            include: { pack: true }
         });
 
+        const packLabel = newGroup.pack?.name ? ` (${newGroup.pack.name})` : '';
         res.status(201).json({
             status: 'success',
-            message: `Groupe ${nextName} créé avec succès`,
+            message: `Groupe ${nextName}${packLabel} créé avec succès`,
             data: newGroup
         });
     } catch (error) {
@@ -83,6 +91,7 @@ export const getLevelById = async (req: Request, res: Response) => {
             include: {
                 groups: {
                     include: {
+                        pack: true,
                         students: {
                             select: { id: true, fullName: true, email: true }
                         },
@@ -107,6 +116,37 @@ export const getLevelById = async (req: Request, res: Response) => {
     } catch (error) {
         console.error('Get Level by ID error:', error);
         res.status(500).json({ status: 'error', message: 'Erreur lors de la récupération du niveau' });
+    }
+};
+
+export const deleteGroup = async (req: Request, res: Response) => {
+    try {
+        const { id } = req.params;
+        const parsedId = parseInt(id as string);
+
+        if (isNaN(parsedId)) {
+            return res.status(400).json({ status: 'error', message: 'ID de groupe invalide' });
+        }
+
+        const group = await prisma.group.findUnique({
+            where: { id: parsedId },
+            include: { _count: { select: { students: true } } }
+        });
+
+        if (!group) {
+            return res.status(404).json({ status: 'error', message: 'Groupe non trouvé' });
+        }
+
+        if (group._count.students > 0) {
+            return res.status(400).json({ status: 'error', message: 'Impossible de supprimer un groupe contenant des étudiants' });
+        }
+
+        await prisma.group.delete({ where: { id: parsedId } });
+
+        res.status(200).json({ status: 'success', message: 'Groupe supprimé avec succès' });
+    } catch (error) {
+        console.error('Delete Group error:', error);
+        res.status(500).json({ status: 'error', message: 'Échec de la suppression du groupe' });
     }
 };
 

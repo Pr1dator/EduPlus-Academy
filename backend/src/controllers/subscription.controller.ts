@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import prisma from '../lib/prisma';
+import { getAvailableGroup } from '../lib/groupAssignment';
 
 export const getAllSubscriptions = async (req: Request, res: Response) => {
     try {
@@ -67,6 +68,7 @@ export const addSubscription = async (req: any, res: Response) => {
     try {
         const userId = req.user?.userId;
         const { packId, type } = req.body;
+        const parsedPackId = parseInt(packId);
 
         if (!userId) {
             return res.status(401).json({ status: 'error', message: 'Unauthorized' });
@@ -76,7 +78,7 @@ export const addSubscription = async (req: any, res: Response) => {
         const existingSub = await prisma.userSubscription.findFirst({
             where: {
                 userId,
-                packId: parseInt(packId),
+                packId: parsedPackId,
                 status: { in: ['ACTIVE', 'PENDING', 'PAID'] }
             }
         });
@@ -95,7 +97,7 @@ export const addSubscription = async (req: any, res: Response) => {
         const subscription = await prisma.userSubscription.create({
             data: {
                 userId,
-                packId: parseInt(packId),
+                packId: parsedPackId,
                 type: type || 'GROUP',
                 price,
                 status: 'PENDING'
@@ -104,6 +106,34 @@ export const addSubscription = async (req: any, res: Response) => {
                 pack: true
             }
         });
+
+        // Auto-assign student to a group for this pack
+        const student = await prisma.user.findUnique({
+            where: { id: userId },
+            select: { selectedLevelId: true }
+        });
+
+        if (student?.selectedLevelId && subscription.pack && subscription.pack.category !== 'Language') {
+            const alreadyInGroup = await prisma.group.findFirst({
+                where: {
+                    levelId: student.selectedLevelId,
+                    packId: parsedPackId,
+                    students: { some: { id: userId } }
+                }
+            });
+
+            if (!alreadyInGroup) {
+                const group = await getAvailableGroup(student.selectedLevelId, parsedPackId);
+                await prisma.user.update({
+                    where: { id: userId },
+                    data: { groups: { connect: { id: group.id } } }
+                });
+                await prisma.group.update({
+                    where: { id: group.id },
+                    data: { currentCount: { increment: 1 } }
+                });
+            }
+        }
 
         res.status(201).json({
             status: 'success',

@@ -14,7 +14,7 @@ export const getProfile = async (req: AuthRequest, res: Response) => {
             where: { id: userId },
             include: {
                 groups: {
-                    include: { level: true }
+                    include: { level: true, pack: true }
                 },
                 subscriptions: {
                     include: {
@@ -22,7 +22,7 @@ export const getProfile = async (req: AuthRequest, res: Response) => {
                     }
                 },
                 specializations: {
-                    include: { groups: { include: { level: true } } }
+                    include: { groups: { include: { level: true, pack: true } } }
                 },
                 testResults: true
             },
@@ -56,7 +56,7 @@ export const getProfile = async (req: AuthRequest, res: Response) => {
 export const updateProfile = async (req: AuthRequest, res: Response) => {
     try {
         const userId = req.user?.userId;
-        const { fullName, email, groupIds, avatar, phone, bio } = req.body;
+        const { fullName, email, groupIds, avatar, phone, bio, isVerified, isPaymentVerified, hasPassedPlacementTest } = req.body;
 
         if (!userId) {
             return res.status(401).json({ status: 'error', message: 'Unauthorized' });
@@ -70,6 +70,11 @@ export const updateProfile = async (req: AuthRequest, res: Response) => {
             bio,
         };
 
+        // TODO: In production, restrict these flags to admin-only or server-side verification logic
+        if (typeof isVerified === 'boolean') data.isVerified = isVerified;
+        if (typeof isPaymentVerified === 'boolean') data.isPaymentVerified = isPaymentVerified;
+        if (typeof hasPassedPlacementTest === 'boolean') data.hasPassedPlacementTest = hasPassedPlacementTest;
+
         if (groupIds) {
             data.groups = {
                 set: groupIds.map((id: number) => ({ id: parseInt(id.toString()) }))
@@ -81,10 +86,10 @@ export const updateProfile = async (req: AuthRequest, res: Response) => {
             data,
             include: {
                 groups: {
-                    include: { level: true }
+                    include: { level: true, pack: true }
                 },
                 specializations: {
-                    include: { groups: { include: { level: true } } }
+                    include: { groups: { include: { level: true, pack: true } } }
                 },
                 subscriptions: {
                     include: {
@@ -186,6 +191,120 @@ export const changePassword = async (req: AuthRequest, res: Response) => {
     }
 };
 
+export const getStudentStats = async (req: AuthRequest, res: Response) => {
+    try {
+        const userId = req.user?.userId;
+
+        if (!userId) {
+            return res.status(401).json({ status: 'error', message: 'Unauthorized' });
+        }
+
+        // Get student's active subscriptions
+        const subscriptions = await prisma.userSubscription.findMany({
+            where: {
+                userId,
+                status: { in: ['ACTIVE', 'PAID'] }
+            },
+            include: { pack: true }
+        });
+
+        // Get student's groups/levels
+        const studentGroups = await prisma.group.findMany({
+            where: { students: { some: { id: userId } } },
+            select: { levelId: true, id: true }
+        });
+        const studentLevelIds = studentGroups.map(g => g.levelId);
+        const studentGroupIds = studentGroups.map(g => g.id);
+
+        // Build course filter similar to getCourses for STUDENT role
+        const subscribedAcademicSubjects = subscriptions
+            .filter(s => s.pack.category !== 'Language')
+            .map(s => s.pack.name);
+
+        const subscribedLanguages = subscriptions
+            .filter(s => s.pack.category === 'Language')
+            .map(s => s.pack.name.replace('Pack ', ''));
+
+        const testResults = await prisma.languageTestResult.findMany({
+            where: { userId }
+        });
+
+        const languageConditions = testResults
+            .filter(tr => subscribedLanguages.includes(tr.language))
+            .map(tr => {
+                const allLevels = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+                const assignedIdx = tr.assignedLevel ? allLevels.indexOf(tr.assignedLevel) : -1;
+                const accessibleLevels = assignedIdx >= 0
+                    ? allLevels.slice(0, assignedIdx + 1)
+                    : tr.assignedLevel ? [tr.assignedLevel] : allLevels;
+                return {
+                    category: { in: ['Language', 'Langues'] },
+                    language: tr.language,
+                    languageLevel: { in: accessibleLevels as any }
+                };
+            });
+
+        const courseWhere: any = {
+            published: true,
+            OR: [
+                {
+                    levelId: { in: studentLevelIds },
+                    subject: { in: subscribedAcademicSubjects },
+                    OR: [
+                        { groups: { none: {} } },
+                        { groups: { some: { id: { in: studentGroupIds } } } }
+                    ]
+                },
+                ...languageConditions
+            ]
+        };
+
+        // If student has no subscriptions, return zeros
+        const hasFilters = subscribedAcademicSubjects.length > 0 || languageConditions.length > 0;
+
+        const coursesCount = hasFilters
+            ? await prisma.course.count({ where: courseWhere })
+            : 0;
+
+        // Get recent courses for "Continue learning"
+        const recentCourses = hasFilters
+            ? await prisma.course.findMany({
+                where: courseWhere,
+                include: {
+                    author: { select: { fullName: true } },
+                    level: { select: { name: true } },
+                    _count: { select: { modules: true } }
+                },
+                orderBy: { createdAt: 'desc' },
+                take: 4
+            })
+            : [];
+
+        // Test results stats
+        const testResultsCount = testResults.length;
+        const averageScore = testResults.length > 0
+            ? Math.round(testResults.reduce((sum, tr) => sum + (tr.score || 0), 0) / testResults.length)
+            : 0;
+
+        // Active subscriptions count
+        const activeSubscriptionsCount = subscriptions.length;
+
+        res.status(200).json({
+            status: 'success',
+            data: {
+                coursesCount,
+                testResultsCount,
+                averageScore,
+                activeSubscriptionsCount,
+                recentCourses
+            }
+        });
+    } catch (error) {
+        console.error('Get student stats error:', error);
+        res.status(500).json({ status: 'error', message: 'Failed to fetch student stats' });
+    }
+};
+
 // Admin functions
 export const getAllUsers = async (req: AuthRequest, res: Response) => {
     try {
@@ -202,15 +321,17 @@ export const getAllUsers = async (req: AuthRequest, res: Response) => {
                 selectedLevelId: true,
                 selectedLevel: { select: { id: true, name: true, category: true } },
                 groups: {
-                    include: { level: true }
+                    include: { level: true, pack: true }
                 },
                 specializations: {
-                    include: { groups: { include: { level: true } } }
+                    include: { groups: { include: { level: true, pack: true } } }
                 },
                 subscriptions: {
                     include: { pack: true }
-                }
+                },
+                testResults: true
             },
+
             orderBy: { createdAt: 'desc' }
         });
 
@@ -243,10 +364,10 @@ export const adminUpdateUser = async (req: AuthRequest, res: Response) => {
                 email: true,
                 role: true,
                 groups: {
-                    include: { level: true }
+                    include: { level: true, pack: true }
                 },
                 specializations: {
-                    include: { groups: { include: { level: true } } }
+                    include: { groups: { include: { level: true, pack: true } } }
                 }
             }
         });

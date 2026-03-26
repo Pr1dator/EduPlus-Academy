@@ -10,7 +10,8 @@ export interface User {
     isVerified: boolean;
     isPaymentVerified: boolean;
     hasPassedPlacementTest: boolean;
-    studentGoal?: 'ACADEMIC' | 'LANGUAGES' | 'BOTH';
+    studentGoal?: 'ACADEMIC' | 'LANGUAGES';
+
     academicLevel?: string;
     level?: {
         id: number;

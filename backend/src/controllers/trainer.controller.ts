@@ -62,11 +62,17 @@ export const getDashboardStats = async (req: AuthRequest, res: Response) => {
         // In a real app, this would query a 'Payments' or 'Transactions' table.
         const totalRevenue = studentEnrollments.length * 150; // Mock calculation: 150 DT per enrollment
 
+        // 5. Get live sessions count for this trainer
+        const liveSessionsCount = await prisma.liveSession.count({
+            where: { trainerId }
+        });
+
         return res.status(200).json({
             status: 'success',
             data: {
                 studentCount: uniqueStudentCount,
                 activeCoursesCount,
+                liveSessionsCount,
                 recentCourses: recentCourses.map(course => ({
                     id: course.id,
                     title: course.title,

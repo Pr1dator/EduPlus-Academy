@@ -16,9 +16,12 @@ enum Role {
 }
 
 enum LanguageLevel {
-  BEGINNER
-  INTERMEDIATE
-  ADVANCED
+  A1
+  A2
+  B1
+  B2
+  C1
+  C2
 }
 
 enum SubscriptionType {
@@ -62,7 +65,8 @@ model User {
   isVerified           Boolean @default(false)
   isPaymentVerified    Boolean @default(false)
   hasPassedPlacementTest Boolean @default(false)
-  studentGoal   String?  // "ACADEMIC", "LANGUAGES", or "BOTH"
+  studentGoal   String?  // "ACADEMIC" (includes both) or "LANGUAGES"
+
   selectedLevelId Int?    // Level chosen during sign-up
   selectedLevel   Level?  @relation("UserSelectedLevel", fields: [selectedLevelId], references: [id])
 
@@ -77,6 +81,8 @@ model User {
   courses       Course[]
   enrollments   Enrollment[]
   specializations TrainerSpecialization[]
+  trainerSessions LiveSession[] @relation("TrainerSessions")
+  notificationReads NotificationRead[]
 }
 
 model TrainerSpecialization {
@@ -119,12 +125,17 @@ model Group {
   levelId       Int
   level         Level          @relation(fields: [levelId], references: [id], onDelete: Cascade)
   
+  packId        Int?
+  pack          Pack?          @relation(fields: [packId], references: [id])
+  
   students      User[]         // Implicit many-to-many
   
   courses       Course[]       // Many-to-many
   specializations TrainerSpecialization[] // Many-to-many
+  liveSessions  LiveSession[]
+  conversation  Conversation?
 
-  @@unique([name, levelId])
+  @@unique([name, levelId, packId])
 }
 
 model Pack {
@@ -136,6 +147,7 @@ model Pack {
   price       Float     @default(150.0)
   icon        String?   // e.g. "brain", "bolt", "microscope"
   
+  groups        Group[]
   subscriptions UserSubscription[]
   courses       Course[]
 }
@@ -255,6 +267,49 @@ model PlacementTestQuestion {
   order          Int           @default(0)
 }
 
+// --- LIVE SESSIONS ---
+
+model LiveSession {
+  id            Int       @id @default(autoincrement())
+  title         String
+  roomName      String    @unique
+  groupId       Int
+  group         Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  trainerId     Int
+  trainer       User      @relation("TrainerSessions", fields: [trainerId], references: [id])
+  status        String    @default("SCHEDULED") // SCHEDULED | LIVE | ENDED
+  scheduledAt   DateTime?
+  startedAt     DateTime?
+  endedAt       DateTime?
+  recordingUrl  String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+// --- NOTIFICATIONS ---
+
+model Notification {
+  id          Int      @id @default(autoincrement())
+  title       String
+  message     String
+  target      String   @default("ALL") // ALL, STUDENTS, TRAINERS
+  type        String   @default("ADMIN") // ADMIN, COURSE, LIVE, SYSTEM
+  sourceId    Int?     // Optional link to course/session ID
+  createdAt   DateTime @default(now())
+  reads       NotificationRead[]
+}
+
+model NotificationRead {
+  id             Int          @id @default(autoincrement())
+  userId         Int
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notificationId Int
+  notification   Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  readAt         DateTime     @default(now())
+
+  @@unique([userId, notificationId])
+}
+
 // --- COMMUNICATION ---
 
 model Conversation {
@@ -264,6 +319,9 @@ model Conversation {
   
   levelId   Int?     @unique // Links to a Level if it's a level broadcast chat
   level     Level?   @relation(fields: [levelId], references: [id])
+  
+  groupId   Int?     @unique // Links to a Group for class conversations
+  group     Group?   @relation(fields: [groupId], references: [id])
   
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -279,6 +337,7 @@ model ConversationParticipant {
   conversationId Int
   conversation   Conversation @relation(fields: [conversationId], references: [id])
   joinedAt       DateTime     @default(now())
+  lastReadAt     DateTime     @default(now())
 
   @@unique([userId, conversationId])
 }
@@ -286,6 +345,8 @@ model ConversationParticipant {
 model Message {
   id             Int          @id @default(autoincrement())
   content        String
+  type           String       @default("TEXT") // TEXT, VOICE, FILE
+  fileUrl        String?      // URL for voice/file messages
   createdAt      DateTime     @default(now())
   
   senderId       Int

@@ -93,7 +93,7 @@ const CourseManagementLanding: React.FC<CourseManagementLandingProps> = ({ onCre
         return (
             <div className="flex flex-col items-center justify-center py-32 space-y-6">
                 <Loader2 className="w-12 h-12 text-logo-yellow animate-spin" />
-                <p className="text-slate-500 font-bold uppercase tracking-widest text-xs tracking-tighter">Initialisation de votre espace...</p>
+                <p className="text-subtle font-bold uppercase tracking-widest text-xs tracking-tighter">Initialisation de votre espace...</p>
             </div>
         );
     }
@@ -106,7 +106,7 @@ const CourseManagementLanding: React.FC<CourseManagementLandingProps> = ({ onCre
                     <Layout className="text-red-400" size={32} />
                 </div>
                 <h3 className="text-xl font-bold text-red-400 uppercase tracking-tighter">Accès non autorisé</h3>
-                <p className="text-slate-500 font-medium text-center max-w-md">
+                <p className="text-subtle font-medium text-center max-w-md">
                     Vous devez être connecté en tant que formateur pour accéder à cette page.
                 </p>
             </div>
@@ -123,7 +123,7 @@ const CourseManagementLanding: React.FC<CourseManagementLandingProps> = ({ onCre
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: idx * 0.1 }}
-                className={`group relative bg-white/[0.02] border transition-all duration-500 overflow-hidden flex flex-col shadow-2xl backdrop-blur-md rounded-[2.5rem] ${isExpanded ? 'border-logo-yellow/30 bg-white/[0.05] ring-1 ring-logo-yellow/20' : 'border-white/10 hover:border-white/20'
+                className={`group relative bg-white/[0.02] border transition-all duration-500 overflow-hidden flex flex-col shadow-2xl backdrop-blur-md rounded-[2.5rem] ${isExpanded ? 'border-logo-yellow/30 bg-white/[0.05] ring-1 ring-logo-yellow/20' : 'border-divider hover:border-divider'
                     }`}
             >
                 {/* Visual Ambient */}
@@ -142,16 +142,16 @@ const CourseManagementLanding: React.FC<CourseManagementLandingProps> = ({ onCre
                             {item.type === 'ACADEMIC' ? <Layout size={32} /> : <BookOpen size={32} />}
                         </div>
 
-                        <div className={`p-2 rounded-xl bg-white/5 border border-white/10 text-slate-500 transition-transform duration-500 ${isExpanded ? 'rotate-180 text-logo-yellow border-logo-yellow/20' : ''}`}>
+                        <div className={`p-2 rounded-xl bg-card border border-divider text-subtle transition-transform duration-500 ${isExpanded ? 'rotate-180 text-logo-yellow border-logo-yellow/20' : ''}`}>
                             <ChevronDown size={20} />
                         </div>
                     </div>
 
                     <div className="space-y-2">
-                        <h3 className="text-3xl font-black text-white leading-tight group-hover:text-logo-yellow transition-colors break-words">
+                        <h3 className="text-3xl font-black text-heading leading-tight group-hover:text-logo-yellow transition-colors break-words">
                             {item.title}
                         </h3>
-                        <div className="flex items-center gap-2 text-slate-500 text-[10px] font-black uppercase tracking-[0.2em]">
+                        <div className="flex items-center gap-2 text-subtle text-[10px] font-black uppercase tracking-[0.2em]">
                             <Users className="w-3.5 h-3.5" />
                             {item.context.groups && item.context.groups.length > 0
                                 ? `${item.context.groups.length} Groupes Assignés`
@@ -167,24 +167,24 @@ const CourseManagementLanding: React.FC<CourseManagementLandingProps> = ({ onCre
                             animate={{ height: 'auto', opacity: 1 }}
                             exit={{ height: 0, opacity: 0 }}
                             transition={{ duration: 0.4, ease: "circOut" }}
-                            className="bg-black/20 border-t border-white/5 overflow-hidden"
+                            className="bg-black/20 border-t border-divider-soft overflow-hidden"
                         >
                             <div className="p-8 space-y-6">
                                 <div className="space-y-4">
-                                    <p className="text-[10px] font-black uppercase tracking-widest text-slate-500 ml-1">Choisir la portée de publication</p>
+                                    <p className="text-[10px] font-black uppercase tracking-widest text-subtle ml-1">Choisir la portée de publication</p>
 
                                     {/* Primary Level-Wide Action */}
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                         <button
                                             onClick={() => onManageCourses({ ...item.context, groupId: null, groupName: null })}
-                                            className="p-5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-3xl flex flex-col items-start gap-4 transition-all group/btn"
+                                            className="p-5 bg-card hover:bg-elevated border border-divider rounded-3xl flex flex-col items-start gap-4 transition-all group/btn"
                                         >
                                             <div className="w-10 h-10 rounded-xl bg-logo-yellow/10 text-logo-yellow flex items-center justify-center group-hover/btn:scale-110 transition-transform">
                                                 <Eye size={20} />
                                             </div>
                                             <div className="text-left">
-                                                <span className="block text-xs font-black text-white uppercase tracking-tight">Vue d'ensemble</span>
-                                                <span className="text-[10px] text-slate-500 font-bold">Tout le niveau</span>
+                                                <span className="block text-xs font-black text-heading uppercase tracking-tight">Vue d'ensemble</span>
+                                                <span className="text-[10px] text-subtle font-bold">Tout le niveau</span>
                                             </div>
                                         </button>
 
@@ -204,14 +204,14 @@ const CourseManagementLanding: React.FC<CourseManagementLandingProps> = ({ onCre
 
                                     {/* Group-specific Actions */}
                                     {item.context.groups && item.context.groups.length > 0 && (
-                                        <div className="pt-6 border-t border-white/5 space-y-4">
-                                            <p className="text-[10px] font-black uppercase tracking-widest text-slate-500 ml-1">Assignation Spécifique</p>
+                                        <div className="pt-6 border-t border-divider-soft space-y-4">
+                                            <p className="text-[10px] font-black uppercase tracking-widest text-subtle ml-1">Assignation Spécifique</p>
                                             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                                                 {item.context.groups.map((group: any) => (
                                                     <button
                                                         key={group.id}
                                                         onClick={() => onManageCourses({ ...item.context, groupId: group.id, groupName: group.name })}
-                                                        className="px-4 py-3 rounded-2xl bg-white/5 border border-white/5 hover:border-logo-yellow/30 hover:bg-logo-yellow/5 transition-all text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-white group/groupbtn"
+                                                        className="px-4 py-3 rounded-2xl bg-card border border-divider-soft hover:border-logo-yellow/30 hover:bg-logo-yellow/5 transition-all text-[10px] font-black uppercase tracking-widest text-body hover:text-heading group/groupbtn"
                                                     >
                                                         Groupe {group.name}
                                                     </button>
@@ -238,8 +238,8 @@ const CourseManagementLanding: React.FC<CourseManagementLandingProps> = ({ onCre
                             <Layout className="text-indigo-400" size={32} />
                         </div>
                         <div>
-                            <h3 className="text-4xl font-black text-white uppercase tracking-tighter">Mes Niveaux</h3>
-                            <p className="text-slate-500 font-bold uppercase tracking-widest text-[10px] mt-1 italic">Contenu académique assigné</p>
+                            <h3 className="text-4xl font-black text-heading uppercase tracking-tighter">Mes Niveaux</h3>
+                            <p className="text-subtle font-bold uppercase tracking-widest text-[10px] mt-1 italic">Contenu académique assigné</p>
                         </div>
                     </div>
 
@@ -254,13 +254,13 @@ const CourseManagementLanding: React.FC<CourseManagementLandingProps> = ({ onCre
             {/* Language Content Block - ONLY show if not empty */}
             {languageContexts.length > 0 && (
                 <div className="space-y-10">
-                    <div className="flex items-center gap-6 pt-10 border-t border-white/5">
+                    <div className="flex items-center gap-6 pt-10 border-t border-divider-soft">
                         <div className="w-16 h-16 rounded-3xl bg-amber-500/10 flex items-center justify-center border border-amber-500/20 shadow-inner">
                             <BookOpen className="text-amber-400" size={32} />
                         </div>
                         <div>
-                            <h3 className="text-4xl font-black text-white uppercase tracking-tighter">Mes Langues</h3>
-                            <p className="text-slate-500 font-bold uppercase tracking-widest text-[10px] mt-1 italic">Formation linguistique active</p>
+                            <h3 className="text-4xl font-black text-heading uppercase tracking-tighter">Mes Langues</h3>
+                            <p className="text-subtle font-bold uppercase tracking-widest text-[10px] mt-1 italic">Formation linguistique active</p>
                         </div>
                     </div>
 
@@ -277,12 +277,12 @@ const CourseManagementLanding: React.FC<CourseManagementLandingProps> = ({ onCre
                 <motion.div
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
-                    className="flex flex-col items-center justify-center py-40 border-2 border-dashed border-white/5 rounded-[4rem] bg-white/[0.01]"
+                    className="flex flex-col items-center justify-center py-40 border-2 border-dashed border-divider-soft rounded-[4rem] bg-white/[0.01]"
                 >
-                    <div className="w-24 h-24 rounded-full bg-white/5 flex items-center justify-center mb-8 border border-white/10">
+                    <div className="w-24 h-24 rounded-full bg-card flex items-center justify-center mb-8 border border-divider">
                         <Layout className="text-slate-600" size={40} />
                     </div>
-                    <h3 className="text-2xl font-black text-slate-400 uppercase tracking-tighter mb-2">Aucune affectation trouvée</h3>
+                    <h3 className="text-2xl font-black text-body uppercase tracking-tighter mb-2">Aucune affectation trouvée</h3>
                     <p className="text-slate-600 font-bold text-sm">Veuillez contacter l'administration pour vos accès pédagogiques.</p>
                 </motion.div>
             )}
@@ -299,12 +299,12 @@ const CourseManagementLanding: React.FC<CourseManagementLandingProps> = ({ onCre
                             <Video className="w-6 h-6 animate-pulse" />
                             <span className="text-[10px] font-black uppercase tracking-[0.3em] underline decoration-red-500/30">Live Streaming</span>
                         </div>
-                        <h3 className="text-4xl font-black text-white leading-tight">Lancer une session en direct</h3>
-                        <p className="text-slate-400 font-medium text-lg max-w-xl">
+                        <h3 className="text-4xl font-black text-heading leading-tight">Lancer une session en direct</h3>
+                        <p className="text-body font-medium text-lg max-w-xl">
                             Connectez-vous instantanément avec vos groupes et boostez l'engagement de vos étudiants.
                         </p>
                     </div>
-                    <button className="px-12 py-6 bg-red-600 text-white rounded-[2rem] font-black hover:bg-red-500 hover:scale-105 transition-all shadow-2xl shadow-red-600/30 flex items-center gap-3 group/btn">
+                    <button className="px-12 py-6 bg-red-600 text-heading rounded-[2rem] font-black hover:bg-red-500 hover:scale-105 transition-all shadow-2xl shadow-red-600/30 flex items-center gap-3 group/btn">
                         <span>Démarrer Maintenant</span>
                         <ChevronRight className="w-5 h-5 group-hover/btn:translate-x-1 transition-transform" />
                     </button>

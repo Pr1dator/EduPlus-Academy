@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import prisma from '../lib/prisma';
+import { createSystemNotification } from './notification.controller';
 
 export const createCourse = async (req: Request, res: Response) => {
     try {
@@ -56,6 +57,16 @@ export const createCourse = async (req: Request, res: Response) => {
             }
         });
 
+        // Auto-notify students about the new course
+        const author = await prisma.user.findUnique({ where: { id: parsedAuthorId }, select: { fullName: true } });
+        createSystemNotification({
+            title: '📚 Nouveau cours disponible',
+            message: `"${course.title}" vient d'être publié par ${author?.fullName || 'un formateur'}. Découvrez-le maintenant !`,
+            target: 'STUDENTS',
+            type: 'COURSE',
+            sourceId: course.id,
+        });
+
         res.status(201).json({ status: 'success', data: course });
     } catch (error) {
         console.error('Create Course error:', error);
@@ -65,7 +76,7 @@ export const createCourse = async (req: Request, res: Response) => {
 
 export const getCourses = async (req: any, res: Response) => {
     try {
-        const { levelId, groupId, subject, type, languageLevel, category, language, authorId } = req.query;
+        const { levelId, groupId, subject, type, languageLevel, category, language, authorId, title } = req.query;
         const user = req.user; // From authMiddleware
 
         // Helper for subject aliases
@@ -88,6 +99,13 @@ export const getCourses = async (req: any, res: Response) => {
 
         let where: any = {};
 
+        if (title) {
+            where.title = {
+                contains: title as string,
+                mode: 'insensitive'
+            };
+        }
+
         if (!user) {
             // Public or unauthorized access - show only published
             where.published = true;
@@ -98,7 +116,7 @@ export const getCourses = async (req: any, res: Response) => {
             const activeSubscriptions = await prisma.userSubscription.findMany({
                 where: {
                     userId: user.userId,
-                    status: { in: ['ACTIVE', 'PAID', 'PENDING'] } // Re-enabling robustness
+                    status: { in: ['ACTIVE', 'PAID'] }
                 },
                 include: { pack: true }
             });
@@ -121,23 +139,32 @@ export const getCourses = async (req: any, res: Response) => {
             });
 
             // Build language filters (Subscription + Test result required)
+            const levelHierarchy = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
             const languageConditions = testResults
                 .filter(tr => subscribedLanguages.includes(tr.language))
                 .map(tr => {
-                    const levels = ['BEGINNER'];
-                    if (tr.assignedLevel === 'INTERMEDIATE') levels.push('INTERMEDIATE');
-                    if (tr.assignedLevel === 'ADVANCED') levels.push('INTERMEDIATE', 'ADVANCED');
+                    const assignedIdx = tr.assignedLevel ? levelHierarchy.indexOf(tr.assignedLevel) : -1;
+                    const accessibleLevels = assignedIdx >= 0
+                        ? levelHierarchy.slice(0, assignedIdx + 1)
+                        : [tr.assignedLevel];
 
                     return {
                         category: { in: ['Language', 'Langues'] },
                         language: tr.language,
-                        languageLevel: { in: levels as any }
+                        languageLevel: { in: accessibleLevels as any }
                     };
                 });
 
             // Get student level/group context
+            const activePackIds = activeSubscriptions.map(s => s.packId);
             const studentGroupsWithLevel = await prisma.group.findMany({
-                where: { students: { some: { id: user.userId } } },
+                where: {
+                    students: { some: { id: user.userId } },
+                    OR: [
+                        { packId: { in: activePackIds } },
+                        { packId: null }
+                    ]
+                },
                 select: { levelId: true, id: true }
             });
             const studentLevelIds = studentGroupsWithLevel.map(g => g.levelId);
@@ -169,8 +196,21 @@ export const getCourses = async (req: any, res: Response) => {
         // Apply manual filters
         const filterConditions: any[] = [];
 
-        if (category) filterConditions.push({ category });
+        if (category) {
+            if (category === 'ACADEMIC') {
+                filterConditions.push({
+                    OR: [
+                        { category: { not: 'Language' } },
+                        { category: null }
+                    ],
+                    type: 'CLASS'
+                });
+            } else {
+                filterConditions.push({ category });
+            }
+        }
         if (levelId) filterConditions.push({ levelId: parseInt(levelId as string) });
+
 
         if (groupId) {
             const parsedGroupId = parseInt(groupId as string);
@@ -180,8 +220,6 @@ export const getCourses = async (req: any, res: Response) => {
                     { groups: { none: {} } }
                 ]
             });
-        } else if (levelId && !groupId) {
-            filterConditions.push({ groups: { none: {} } });
         }
 
         // Handle Subject vs Language smartly with Aliases
@@ -221,8 +259,11 @@ export const getCourses = async (req: any, res: Response) => {
                 level: {
                     select: { name: true }
                 },
+                pack: {
+                    select: { category: true, name: true }
+                },
                 _count: {
-                    select: { modules: true }
+                    select: { modules: true, students: true }
                 }
             },
             orderBy: { createdAt: 'desc' }
@@ -274,30 +315,40 @@ export const getCourseById = async (req: Request, res: Response) => {
 export const updateCourse = async (req: Request, res: Response) => {
     try {
         const { id } = req.params;
-        const { title, description, classId, subject, level, specialty, modules, thumbnailUrl, category, language, languageLevel, type } = req.body;
+        const { title, description, levelId, groupId, subject, modules, thumbnailUrl, category, language, languageLevel, type } = req.body;
         const parsedId = parseInt(id as string);
 
         if (isNaN(parsedId)) {
             return res.status(400).json({ status: 'error', message: 'ID de cours invalide' });
         }
 
+        const parsedLevelId = levelId ? parseInt(levelId) : null;
+        const parsedGroupId = groupId ? parseInt(groupId) : null;
+
         // Use a transaction to ensure atomic update
         const updatedCourse = await prisma.$transaction(async (tx) => {
             // 1. Delete existing modules (this will cascade to lessons)
             await tx.module.deleteMany({ where: { courseId: parsedId } });
+
+            // 2. Disconnect existing groups before reconnecting
+            await tx.course.update({
+                where: { id: parsedId },
+                data: { groups: { set: [] } }
+            });
 
             return tx.course.update({
                 where: { id: parsedId },
                 data: {
                     title,
                     description,
-                    levelId: classId ? parseInt(classId) : null,
+                    levelId: parsedLevelId,
                     subject,
                     thumbnailUrl: thumbnailUrl || null,
                     category: category || null,
                     language: language || null,
                     languageLevel: languageLevel || null,
                     type: type || undefined,
+                    groups: parsedGroupId ? { connect: [{ id: parsedGroupId }] } : undefined,
                     modules: modules ? {
                         create: modules.map((mod: any, mIndex: number) => ({
                             title: mod.title,
@@ -352,29 +403,46 @@ export const getCourseMetadata = async (req: Request, res: Response) => {
     try {
         const { category } = req.query;
 
-        const [categories, languages, levels] = await Promise.all([
+        const whereClause: any = category === 'ACADEMIC'
+            ? { OR: [{ category: { not: 'Language' } }, { category: null }] }
+            : (category ? { category: category as string } : {});
+
+        const [categories, subjects, languages, levels] = await Promise.all([
             // Always get all unique categories that have courses
             prisma.course.findMany({ select: { category: true }, distinct: ['category'] }),
 
-            // Get languages/subjects for the selected category (or all if none selected)
+            // Get unique subjects
+            prisma.course.findMany({
+                select: { subject: true },
+                distinct: ['subject'],
+                where: {
+                    ...whereClause,
+                    subject: { not: null }
+                }
+            }),
+
+            // Get languages for the selected category
             prisma.course.findMany({
                 select: { language: true },
                 distinct: ['language'],
                 where: {
-                    category: category ? (category as string) : undefined,
+                    ...whereClause,
                     language: { not: null }
                 }
             }),
 
-            // Get levels for the selected category (or all if none selected)
+            // Get levels for the selected category
             prisma.level.findMany({
                 select: { name: true },
                 distinct: ['name'],
                 where: {
-                    courses: category ? { some: { category: category as string } } : undefined
+                    courses: category === 'ACADEMIC'
+                        ? { some: { OR: [{ category: { not: 'Language' } }, { category: null }] } }
+                        : (category ? { some: { category: category as string } } : undefined)
                 }
             })
         ]);
+
 
         // Flatten levels: combine class names and language levels
         const distinctLevels = new Set<string>();
@@ -382,7 +450,6 @@ export const getCourseMetadata = async (req: Request, res: Response) => {
             if ((l as any).name) distinctLevels.add((l as any).name);
         });
 
-        // Also add language levels if relevant
         const lLevels = await prisma.course.findMany({
             select: { languageLevel: true },
             distinct: ['languageLevel'],
@@ -392,14 +459,21 @@ export const getCourseMetadata = async (req: Request, res: Response) => {
             if (l.languageLevel) distinctLevels.add(l.languageLevel);
         });
 
+        // Combine subjects and languages for the "Matière/Langue" filter
+        const allSubjects = [
+            ...subjects.map(s => s.subject),
+            ...languages.map(l => l.language)
+        ].filter(Boolean) as string[];
+
         res.status(200).json({
             status: 'success',
             data: {
                 categories: categories.map(c => c.category).filter(Boolean),
-                languages: languages.map(l => l.language).filter(Boolean),
+                languages: [...new Set(allSubjects)], // Unique combined list
                 levels: Array.from(distinctLevels)
             }
         });
+
     } catch (error) {
         console.error('Metadata error:', error);
         res.status(500).json({ status: 'error', message: 'Failed to fetch course metadata' });

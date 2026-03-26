@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import prisma from '../lib/prisma';
+import bcrypt from 'bcrypt';
 
 export const getDashboardStats = async (req: Request, res: Response) => {
     try {
@@ -44,10 +45,66 @@ export const getDashboardStats = async (req: Request, res: Response) => {
     }
 };
 
+export const createUser = async (req: Request, res: Response) => {
+    try {
+        const { fullName, email, password, role, isVerified, phone, groupIds, specializations } = req.body;
+
+        const existing = await prisma.user.findUnique({ where: { email } });
+        if (existing) {
+            return res.status(400).json({ status: 'error', message: 'Cet email est déjà utilisé' });
+        }
+
+        const hashedPassword = await bcrypt.hash(password, 10);
+
+        const newUser = await prisma.user.create({
+            data: {
+                fullName,
+                email,
+                password: hashedPassword,
+                role: role as any,
+                phone: phone || null,
+                isVerified: isVerified || false,
+                isPaymentVerified: isVerified || false,
+                groups: groupIds?.length > 0 ? {
+                    connect: groupIds.map((id: number) => ({ id }))
+                } : undefined,
+                specializations: role === 'TRAINER' && specializations?.length > 0 ? {
+                    create: specializations.map((spec: any) => ({
+                        subject: spec.subject || null,
+                        language: spec.language || null,
+                        languageLevel: spec.languageLevel || null,
+                        groups: spec.groupIds?.length > 0 ? {
+                            connect: spec.groupIds.map((id: number) => ({ id }))
+                        } : undefined
+                    }))
+                } : undefined
+            },
+            include: {
+                groups: { include: { level: true, pack: true } },
+                specializations: {
+                    include: { groups: { include: { level: true, pack: true } } }
+                },
+                subscriptions: { include: { pack: true } }
+            }
+        });
+
+        const { password: _pw, ...userWithoutPassword } = newUser as Record<string, unknown>;
+
+        res.status(201).json({
+            status: 'success',
+            message: 'Utilisateur créé avec succès',
+            data: userWithoutPassword
+        });
+    } catch (error) {
+        console.error('Create user error:', error);
+        res.status(500).json({ status: 'error', message: 'Échec de la création de l\'utilisateur' });
+    }
+};
+
 export const advancedUpdateUser = async (req: Request, res: Response) => {
     try {
         const { id } = req.params;
-        const { fullName, email, role, isVerified, groupIds, specializations } = req.body;
+        const { fullName, email, role, isVerified, phone, groupIds, specializations } = req.body;
         const userId = parseInt(id as string);
 
         await prisma.$transaction(async (tx) => {
@@ -59,6 +116,7 @@ export const advancedUpdateUser = async (req: Request, res: Response) => {
                     email,
                     role: role as any,
                     isVerified,
+                    phone: phone !== undefined ? phone : undefined,
                     // Handle groups (mainly for students or global assignment)
                     groups: groupIds ? {
                         set: groupIds.map((gid: number) => ({ id: gid }))
@@ -93,10 +151,11 @@ export const advancedUpdateUser = async (req: Request, res: Response) => {
         const updatedUser = await prisma.user.findUnique({
             where: { id: userId },
             include: {
-                groups: { include: { level: true } },
+                groups: { include: { level: true, pack: true } },
                 specializations: {
-                    include: { groups: { include: { level: true } } }
-                }
+                    include: { groups: { include: { level: true, pack: true } } }
+                },
+                subscriptions: { include: { pack: true } }
             }
         });
 

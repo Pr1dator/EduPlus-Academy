@@ -18,18 +18,26 @@ import { useNavigate } from 'react-router-dom';
 const VerifyPage: React.FC = () => {
     const { user, refreshUser } = useAuth();
     const navigate = useNavigate();
-    const [step, setStep] = useState<'EMAIL' | 'PAYMENT' | 'TEST'>('EMAIL');
+    const [step, setStep] = useState<'EMAIL' | 'PAYMENT' | 'TEST' | 'SUCCESS'>('EMAIL');
     const [paymentMethod, setPaymentMethod] = useState<'CC' | 'RIB' | 'PAYPAL' | null>(null);
     const [loading, setLoading] = useState(false);
     const [verifiedEmail, setVerifiedEmail] = useState(user?.isVerified || false);
+
+    const hasLanguagePack = user?.subscriptions?.some(
+        s => (s.pack?.category === 'Language' || s.pack?.category === 'Langues')
+    );
 
     useEffect(() => {
         if (user?.isVerified && !user?.isPaymentVerified) {
             setStep('PAYMENT');
         } else if (user?.isVerified && user?.isPaymentVerified) {
-            setStep('TEST');
+            if (hasLanguagePack) {
+                setStep('TEST');
+            } else {
+                setStep('SUCCESS');
+            }
         }
-    }, [user]);
+    }, [user, hasLanguagePack]);
 
     const handleEmailVerify = async () => {
         setLoading(true);
@@ -50,8 +58,15 @@ const VerifyPage: React.FC = () => {
         setLoading(true);
         try {
             await api.patch('/users/profile', { isPaymentVerified: true });
+            if (!hasLanguagePack) {
+                await api.patch('/users/profile', { hasPassedPlacementTest: true });
+            }
             await refreshUser();
-            setStep('TEST');
+            if (hasLanguagePack) {
+                setStep('TEST');
+            } else {
+                setStep('SUCCESS');
+            }
         } catch (error) {
             console.error('Payment failed', error);
         } finally {
@@ -66,8 +81,15 @@ const VerifyPage: React.FC = () => {
             try {
                 // In a real app, we'd upload the file and set status to PENDING_VERIFICATION
                 await api.patch('/users/profile', { isPaymentVerified: true }); // Auto-verify for demo
+                if (!hasLanguagePack) {
+                    await api.patch('/users/profile', { hasPassedPlacementTest: true });
+                }
                 await refreshUser();
-                setStep('TEST');
+                if (hasLanguagePack) {
+                    setStep('TEST');
+                } else {
+                    setStep('SUCCESS');
+                }
             } catch (error) {
                 console.error('RIB submission failed', error);
             } finally {
@@ -80,8 +102,15 @@ const VerifyPage: React.FC = () => {
         setLoading(true);
         try {
             await api.patch('/users/profile', { isPaymentVerified: true });
+            if (!hasLanguagePack) {
+                await api.patch('/users/profile', { hasPassedPlacementTest: true });
+            }
             await refreshUser();
-            setStep('TEST');
+            if (hasLanguagePack) {
+                setStep('TEST');
+            } else {
+                setStep('SUCCESS');
+            }
         } catch (error) {
             console.error('PayPal failed', error);
         } finally {
@@ -104,20 +133,20 @@ const VerifyPage: React.FC = () => {
                 <Mail className="w-10 h-10 text-logo-blue" />
             </div>
             <div className="space-y-4">
-                <h2 className="text-4xl font-black text-white">Vérifiez votre Email</h2>
-                <p className="text-slate-400 font-medium leading-relaxed">
-                    Un email de confirmation a été envoyé à <span className="text-white font-bold">{user?.email}</span>.
+                <h2 className="text-4xl font-black text-heading">Vérifiez votre Email</h2>
+                <p className="text-body font-medium leading-relaxed">
+                    Un email de confirmation a été envoyé à <span className="text-heading font-bold">{user?.email}</span>.
                     Veuillez cliquer sur le lien pour continuer.
                 </p>
             </div>
 
-            <div className="p-6 rounded-3xl bg-white/5 border border-white/10 text-left flex items-start gap-4">
+            <div className="p-6 rounded-3xl bg-card border border-divider text-left flex items-start gap-4">
                 <div className="mt-1">
                     <CheckCircle2 className={verifiedEmail ? "text-emerald-500" : "text-slate-600"} />
                 </div>
                 <div>
-                    <h4 className="text-white font-bold">Lien de confirmation</h4>
-                    <p className="text-xs text-slate-500">
+                    <h4 className="text-heading font-bold">Lien de confirmation</h4>
+                    <p className="text-xs text-subtle">
                         {verifiedEmail ? "Votre email est déjà vérifié." : "Nous attendons la confirmation de votre adresse email."}
                     </p>
                 </div>
@@ -126,7 +155,7 @@ const VerifyPage: React.FC = () => {
             <button
                 onClick={handleEmailVerify}
                 disabled={loading}
-                className="w-full py-5 rounded-2xl bg-logo-blue text-white font-black text-xl shadow-xl shadow-logo-blue/30 flex items-center justify-center gap-3 group disabled:opacity-50"
+                className="w-full py-5 rounded-2xl bg-logo-blue text-heading font-black text-xl shadow-xl shadow-logo-blue/30 flex items-center justify-center gap-3 group disabled:opacity-50"
             >
                 {loading ? <Loader2 className="animate-spin" /> : (
                     <>
@@ -146,31 +175,31 @@ const VerifyPage: React.FC = () => {
             className="space-y-8"
         >
             <div className="space-y-2">
-                <h2 className="text-3xl font-black text-white">Activation du Compte</h2>
-                <p className="text-slate-400">Choisissez votre méthode de paiement pour accéder au portail.</p>
+                <h2 className="text-3xl font-black text-heading">Activation du Compte</h2>
+                <p className="text-body">Choisissez votre méthode de paiement pour accéder au portail.</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <button
                     onClick={() => setPaymentMethod('CC')}
-                    className={`p-6 rounded-3xl border transition-all flex flex-col items-center gap-3 ${paymentMethod === 'CC' ? 'bg-logo-blue/20 border-logo-blue' : 'bg-white/5 border-white/10 hover:border-white/20'}`}
+                    className={`p-6 rounded-3xl border transition-all flex flex-col items-center gap-3 ${paymentMethod === 'CC' ? 'bg-logo-blue/20 border-logo-blue' : 'bg-card border-divider hover:border-divider'}`}
                 >
-                    <CreditCard className={paymentMethod === 'CC' ? 'text-logo-blue' : 'text-slate-400'} />
-                    <span className="text-sm font-bold text-white">Carte Bancaire</span>
+                    <CreditCard className={paymentMethod === 'CC' ? 'text-logo-blue' : 'text-body'} />
+                    <span className="text-sm font-bold text-heading">Carte Bancaire</span>
                 </button>
                 <button
                     onClick={() => setPaymentMethod('RIB')}
-                    className={`p-6 rounded-3xl border transition-all flex flex-col items-center gap-3 ${paymentMethod === 'RIB' ? 'bg-logo-blue/20 border-logo-blue' : 'bg-white/5 border-white/10 hover:border-white/20'}`}
+                    className={`p-6 rounded-3xl border transition-all flex flex-col items-center gap-3 ${paymentMethod === 'RIB' ? 'bg-logo-blue/20 border-logo-blue' : 'bg-card border-divider hover:border-divider'}`}
                 >
-                    <Building2 className={paymentMethod === 'RIB' ? 'text-logo-blue' : 'text-slate-400'} />
-                    <span className="text-sm font-bold text-white">Virement (RIB)</span>
+                    <Building2 className={paymentMethod === 'RIB' ? 'text-logo-blue' : 'text-body'} />
+                    <span className="text-sm font-bold text-heading">Virement (RIB)</span>
                 </button>
                 <button
                     onClick={() => setPaymentMethod('PAYPAL')}
-                    className={`p-6 rounded-3xl border transition-all flex flex-col items-center gap-3 ${paymentMethod === 'PAYPAL' ? 'bg-logo-blue/20 border-logo-blue' : 'bg-white/5 border-white/10 hover:border-white/20'}`}
+                    className={`p-6 rounded-3xl border transition-all flex flex-col items-center gap-3 ${paymentMethod === 'PAYPAL' ? 'bg-logo-blue/20 border-logo-blue' : 'bg-card border-divider hover:border-divider'}`}
                 >
-                    <ExternalLink className={paymentMethod === 'PAYPAL' ? 'text-logo-blue' : 'text-slate-400'} />
-                    <span className="text-sm font-bold text-white">PayPal</span>
+                    <ExternalLink className={paymentMethod === 'PAYPAL' ? 'text-logo-blue' : 'text-body'} />
+                    <span className="text-sm font-bold text-heading">PayPal</span>
                 </button>
             </div>
 
@@ -178,21 +207,21 @@ const VerifyPage: React.FC = () => {
                 <AnimatePresence mode="wait">
                     {paymentMethod === 'CC' && (
                         <motion.div key="cc" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
-                            <div className="p-4 rounded-xl bg-white/5 border border-white/10">
-                                <label className="text-[10px] font-black uppercase text-slate-500 block mb-2 tracking-widest">Numéro de Carte</label>
-                                <input type="text" placeholder="•••• •••• •••• ••••" className="w-full bg-transparent text-white font-bold outline-none" />
+                            <div className="p-4 rounded-xl bg-card border border-divider">
+                                <label className="text-[10px] font-black uppercase text-subtle block mb-2 tracking-widest">Numéro de Carte</label>
+                                <input type="text" placeholder="•••• •••• •••• ••••" className="w-full bg-transparent text-heading font-bold outline-none" />
                             </div>
                             <div className="grid grid-cols-2 gap-4">
-                                <div className="p-4 rounded-xl bg-white/5 border border-white/10">
-                                    <label className="text-[10px] font-black uppercase text-slate-500 block mb-2 tracking-widest">Expiration</label>
-                                    <input type="text" placeholder="MM/YY" className="w-full bg-transparent text-white font-bold outline-none" />
+                                <div className="p-4 rounded-xl bg-card border border-divider">
+                                    <label className="text-[10px] font-black uppercase text-subtle block mb-2 tracking-widest">Expiration</label>
+                                    <input type="text" placeholder="MM/YY" className="w-full bg-transparent text-heading font-bold outline-none" />
                                 </div>
-                                <div className="p-4 rounded-xl bg-white/5 border border-white/10">
-                                    <label className="text-[10px] font-black uppercase text-slate-500 block mb-2 tracking-widest">CVC</label>
-                                    <input type="text" placeholder="•••" className="w-full bg-transparent text-white font-bold outline-none" />
+                                <div className="p-4 rounded-xl bg-card border border-divider">
+                                    <label className="text-[10px] font-black uppercase text-subtle block mb-2 tracking-widest">CVC</label>
+                                    <input type="text" placeholder="•••" className="w-full bg-transparent text-heading font-bold outline-none" />
                                 </div>
                             </div>
-                            <button onClick={handleCCSuccess} disabled={loading} className="w-full py-4 rounded-xl bg-emerald-500 text-white font-black hover:bg-emerald-600 transition-colors flex items-center justify-center gap-2">
+                            <button onClick={handleCCSuccess} disabled={loading} className="w-full py-4 rounded-xl bg-emerald-500 text-heading font-black hover:bg-emerald-600 transition-colors flex items-center justify-center gap-2">
                                 {loading ? <Loader2 className="animate-spin" /> : "Payer par Carte"}
                             </button>
                         </motion.div>
@@ -200,35 +229,35 @@ const VerifyPage: React.FC = () => {
 
                     {paymentMethod === 'RIB' && (
                         <motion.div key="rib" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
-                            <div className="p-6 rounded-2xl bg-white/5 border border-dashed border-white/20 space-y-4">
+                            <div className="p-6 rounded-2xl bg-card border border-dashed border-divider space-y-4">
                                 <h4 className="text-sm font-bold text-logo-blue uppercase tracking-widest text-center">Coordonnées Bancaires</h4>
                                 <div className="space-y-3">
                                     <div className="flex justify-between items-center bg-black/20 p-3 rounded-lg">
-                                        <span className="text-xs text-slate-500">Banque</span>
-                                        <span className="text-sm text-white font-mono">BIAT Tunisia</span>
+                                        <span className="text-xs text-subtle">Banque</span>
+                                        <span className="text-sm text-heading font-mono">BIAT Tunisia</span>
                                     </div>
                                     <div className="flex justify-between items-center bg-black/20 p-3 rounded-lg">
-                                        <span className="text-xs text-slate-500">RIB</span>
-                                        <span className="text-sm text-white font-mono">08 001 000123456789 45</span>
+                                        <span className="text-xs text-subtle">RIB</span>
+                                        <span className="text-sm text-heading font-mono">08 001 000123456789 45</span>
                                     </div>
                                     <div className="flex justify-between items-center bg-black/20 p-3 rounded-lg">
-                                        <span className="text-xs text-slate-500">Titulaire</span>
-                                        <span className="text-sm text-white font-mono">EDUPLUS ACADEMY SARL</span>
+                                        <span className="text-xs text-subtle">Titulaire</span>
+                                        <span className="text-sm text-heading font-mono">EDUPLUS ACADEMY SARL</span>
                                     </div>
                                 </div>
                             </div>
 
                             <div className="space-y-2">
-                                <label className="text-xs font-bold text-slate-400">Preuve de virement (Capture/PDF)</label>
+                                <label className="text-xs font-bold text-body">Preuve de virement (Capture/PDF)</label>
                                 <div className="relative group">
-                                    <div className="w-full py-8 border-2 border-dashed border-white/10 rounded-2xl flex flex-col items-center justify-center text-slate-500 group-hover:border-logo-blue/50 transition-colors cursor-pointer">
+                                    <div className="w-full py-8 border-2 border-dashed border-divider rounded-2xl flex flex-col items-center justify-center text-subtle group-hover:border-logo-blue/50 transition-colors cursor-pointer">
                                         <Upload className="mb-2" />
                                         <span className="text-xs font-bold">Cliquez pour téléverser votre reçu</span>
                                     </div>
                                 </div>
                             </div>
 
-                            <button onClick={handleRIBSubmit} disabled={loading} className="w-full py-4 rounded-xl bg-logo-blue text-white font-black hover:bg-logo-blue-hover transition-colors flex items-center justify-center gap-2">
+                            <button onClick={handleRIBSubmit} disabled={loading} className="w-full py-4 rounded-xl bg-logo-blue text-heading font-black hover:bg-logo-blue-hover transition-colors flex items-center justify-center gap-2">
                                 {loading ? <Loader2 className="animate-spin" /> : "Soumettre le reçu"}
                             </button>
                         </motion.div>
@@ -238,7 +267,7 @@ const VerifyPage: React.FC = () => {
                         <motion.div key="paypal" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-6 flex flex-col items-center">
                             <div className="w-full p-8 rounded-2xl bg-[#0070ba]/10 border border-[#0070ba]/20 flex flex-col items-center text-center">
                                 <img src="https://www.paypalobjects.com/webstatic/mktg/logo/pp_cc_mark_111x69.jpg" alt="PayPal" className="h-12 mb-4" />
-                                <p className="text-slate-400 text-sm mb-6">Payez en toute sécurité via votre compte PayPal.</p>
+                                <p className="text-body text-sm mb-6">Payez en toute sécurité via votre compte PayPal.</p>
                                 <button onClick={handlePayPalSuccess} disabled={loading} className="w-full max-w-xs py-3 rounded-full bg-[#ffc439] hover:bg-[#f4bb34] text-riot-obsidian font-black flex items-center justify-center gap-2 transition-all">
                                     {loading ? <Loader2 className="animate-spin" /> : <>Payer avec <span className="text-[#003087]">PayPal</span></>}
                                 </button>
@@ -260,24 +289,52 @@ const VerifyPage: React.FC = () => {
                 <Languages className="w-10 h-10 text-emerald-500" />
             </div>
             <div className="space-y-4">
-                <h2 className="text-4xl font-black text-white">Félicitations !</h2>
-                <p className="text-slate-400 font-medium leading-relaxed">
-                    Votre compte est désormais actif. Vous pouvez passer le test de langue dès maintenant pour intégrer votre groupe, ou le faire plus tard depuis votre portail.
+                <h2 className="text-4xl font-black text-heading">Paiement Validé !</h2>
+                <p className="text-body font-medium leading-relaxed">
+                    Votre paiement a été confirmé. La dernière étape est le test de langue (QCM) pour évaluer votre niveau.
                 </p>
             </div>
 
             <div className="grid grid-cols-1 gap-4 pt-4">
                 <button
                     onClick={() => window.location.href = '/language-test'}
-                    className="w-full py-5 rounded-2xl bg-logo-blue text-white font-black text-xl shadow-xl shadow-logo-blue/30"
+                    className="w-full py-5 rounded-2xl bg-logo-blue text-heading font-black text-xl shadow-xl shadow-logo-blue/30"
                 >
                     Passer le Test de Niveau
                 </button>
                 <button
                     onClick={handleSkipTest}
-                    className="w-full py-4 rounded-2xl bg-white/5 border border-white/10 text-white font-bold hover:bg-white/10 transition-colors"
+                    className="w-full py-4 rounded-2xl bg-card border border-divider text-heading font-bold hover:bg-elevated transition-colors"
                 >
                     Passer plus tard
+                </button>
+            </div>
+        </motion.div>
+    );
+
+    const renderSuccessStep = () => (
+        <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="space-y-8"
+        >
+            <div className="w-20 h-20 rounded-3xl bg-emerald-500/20 flex items-center justify-center mx-auto mb-6">
+                <CheckCircle2 className="w-10 h-10 text-emerald-500" />
+            </div>
+            <div className="space-y-4">
+                <h2 className="text-4xl font-black text-heading">Félicitations !</h2>
+                <p className="text-body font-medium leading-relaxed">
+                    Votre paiement a été confirmé et votre compte est désormais actif. Vous pouvez dès à présent accéder à votre espace d'apprentissage.
+                </p>
+            </div>
+
+            <div className="pt-4">
+                <button
+                    onClick={() => navigate('/student-dashboard')}
+                    className="w-full py-5 rounded-2xl bg-logo-blue text-heading font-black text-xl shadow-xl shadow-logo-blue/30 flex items-center justify-center gap-3"
+                >
+                    Accéder au Dashboard
+                    <ArrowRight className="w-6 h-6" />
                 </button>
             </div>
         </motion.div>
@@ -288,19 +345,30 @@ const VerifyPage: React.FC = () => {
             <motion.div
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className="w-full max-w-3xl bg-white/[0.03] border border-white/10 rounded-[3rem] overflow-hidden shadow-2xl backdrop-blur-md"
+                className="w-full max-w-3xl bg-white/[0.03] border border-divider rounded-[3rem] overflow-hidden shadow-2xl backdrop-blur-md"
             >
                 <div className="p-10 md:p-14 text-center">
                     <div className="mb-10 flex justify-center gap-2">
-                        <div className={`h-1.5 w-12 rounded-full transition-colors ${step === 'EMAIL' ? 'bg-logo-blue' : 'bg-emerald-500'}`} />
-                        <div className={`h-1.5 w-12 rounded-full transition-colors ${step === 'PAYMENT' ? 'bg-logo-blue' : step === 'EMAIL' ? 'bg-white/10' : 'bg-emerald-500'}`} />
-                        <div className={`h-1.5 w-12 rounded-full transition-colors ${step === 'TEST' ? 'bg-logo-blue' : 'bg-white/10'}`} />
+                        {hasLanguagePack ? (
+                            <>
+                                <div className={`h-1.5 w-12 rounded-full transition-colors ${step === 'EMAIL' ? 'bg-logo-blue' : 'bg-emerald-500'}`} />
+                                <div className={`h-1.5 w-12 rounded-full transition-colors ${step === 'PAYMENT' ? 'bg-logo-blue' : step === 'EMAIL' ? 'bg-elevated' : 'bg-emerald-500'}`} />
+                                <div className={`h-1.5 w-12 rounded-full transition-colors ${step === 'TEST' ? 'bg-logo-blue' : 'bg-elevated'}`} />
+                            </>
+                        ) : (
+                            <>
+                                <div className={`h-1.5 w-12 rounded-full transition-colors ${step === 'EMAIL' ? 'bg-logo-blue' : 'bg-emerald-500'}`} />
+                                <div className={`h-1.5 w-12 rounded-full transition-colors ${step === 'PAYMENT' ? 'bg-logo-blue' : step === 'EMAIL' ? 'bg-elevated' : 'bg-emerald-500'}`} />
+                                <div className={`h-1.5 w-12 rounded-full transition-colors ${step === 'SUCCESS' ? 'bg-logo-blue' : 'bg-elevated'}`} />
+                            </>
+                        )}
                     </div>
 
                     <AnimatePresence mode="wait">
                         {step === 'EMAIL' && renderEmailStep()}
                         {step === 'PAYMENT' && renderPaymentStep()}
                         {step === 'TEST' && renderTestStep()}
+                        {step === 'SUCCESS' && renderSuccessStep()}
                     </AnimatePresence>
                 </div>
             </motion.div>

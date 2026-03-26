@@ -12,6 +12,10 @@ export const adminService = {
         const response = await api.get('/users');
         return response.data;
     },
+    createUser: async (data: any) => {
+        const response = await api.post('/admin/users', data);
+        return response.data;
+    },
     updateUser: async (id: number, data: any) => {
         const response = await api.patch(`/users/${id}`, data);
         return response.data;
@@ -56,5 +60,19 @@ export const adminService = {
     getPacks: async (params?: any) => {
         const response = await api.get('/packs', { params });
         return response.data;
-    }
+    },
+
+    // Notifications
+    getNotifications: async () => {
+        const response = await api.get('/notifications');
+        return response.data;
+    },
+    createNotification: async (data: { title: string; message: string; target: string }) => {
+        const response = await api.post('/notifications', data);
+        return response.data;
+    },
+    deleteNotification: async (id: number) => {
+        const response = await api.delete(`/notifications/${id}`);
+        return response.data;
+    },
 };

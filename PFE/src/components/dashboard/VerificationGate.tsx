@@ -19,15 +19,33 @@ const VerificationGate: React.FC<VerificationGateProps> = ({ children }) => {
     const [step, setStep] = useState<'CHOICE' | 'PAYMENT' | 'TEST'>('CHOICE');
     const [loading, setLoading] = useState(false);
 
-    const hasLanguagePack = user?.subscriptions?.some(s => s.pack.category === 'Language');
+    const hasLanguagePack = user?.subscriptions?.some(
+        s => (s.pack?.category === 'Language' || s.pack?.category === 'Langues') && (s.status === 'ACTIVE' || s.status === 'PAID')
+    );
 
-    // If user has passed placement test and has payment verified, show content
-    if (user?.hasPassedPlacementTest && user?.isPaymentVerified) {
+    // Check if there are untested active language packs
+    const testedLanguages = user?.testResults?.map((r: any) => r.language) || [];
+    const hasUntestedLanguages = hasLanguagePack && user?.subscriptions?.some(
+        s => (s.pack?.category === 'Language' || s.pack?.category === 'Langues') &&
+            (s.status === 'ACTIVE' || s.status === 'PAID') &&
+            !testedLanguages.some((tl: string) => {
+                const packName = s.pack?.name || '';
+                if (tl === 'ENGLISH' && (packName.includes('Anglais') || packName.includes('English'))) return true;
+                if (tl === 'FRENCH' && (packName.includes('Français') || packName.includes('French'))) return true;
+                if (tl === 'ITALIAN' && (packName.includes('Italien') || packName.includes('Italian'))) return true;
+                if (tl === 'SPANISH' && (packName.includes('Espagnol') || packName.includes('Spanish'))) return true;
+                if (tl === 'GERMAN' && (packName.includes('Allemand') || packName.includes('German'))) return true;
+                return false;
+            })
+    );
+
+    // If user is Admin or Trainer (Formateur), bypass the verification gate
+    if (user?.role === 'ADMIN' || user?.role === 'TRAINER') {
         return <>{children}</>;
     }
 
-    // Special case: Payment verified but NO language pack needed -> show content
-    if (user?.isPaymentVerified && !hasLanguagePack) {
+    // If payment verified and all language tests completed (or no language pack), show content
+    if (user?.isPaymentVerified && !hasUntestedLanguages) {
         return <>{children}</>;
     }
 
@@ -59,7 +77,7 @@ const VerificationGate: React.FC<VerificationGateProps> = ({ children }) => {
             <motion.div
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className="w-full max-w-2xl bg-white/[0.03] border border-white/10 rounded-[3rem] overflow-hidden shadow-2xl backdrop-blur-md"
+                className="w-full max-w-2xl bg-card border border-divider rounded-[3rem] overflow-hidden shadow-2xl backdrop-blur-md"
             >
                 <div className="p-10 md:p-14 text-center">
                     <AnimatePresence mode="wait">
@@ -75,30 +93,30 @@ const VerificationGate: React.FC<VerificationGateProps> = ({ children }) => {
                                     <ShieldCheck className="w-10 h-10 text-logo-blue" />
                                 </div>
                                 <div className="space-y-4">
-                                    <h2 className="text-4xl font-black text-white">Vérification Requise</h2>
-                                    <p className="text-slate-400 font-medium leading-relaxed">
+                                    <h2 className="text-4xl font-black text-heading">Vérification Requise</h2>
+                                    <p className="text-body font-medium leading-relaxed">
                                         Pour accéder à vos cours et outils d'apprentissage, vous devez d'abord vérifier votre compte et passer le test de niveau.
                                     </p>
                                 </div>
 
                                 <div className={`grid grid-cols-1 ${hasLanguagePack ? 'md:grid-cols-2' : ''} gap-4 pt-4`}>
-                                    <div className="p-6 rounded-3xl bg-white/5 border border-white/10 text-left space-y-3">
+                                    <div className="p-6 rounded-3xl bg-elevated border border-divider text-left space-y-3">
                                         <CreditCard className="text-logo-yellow" />
-                                        <div className="text-white font-bold">1. Paiement</div>
-                                        <p className="text-xs text-slate-500">Vérification de la carte bancaire pour les frais d'inscription.</p>
+                                        <div className="text-heading font-bold">1. Paiement</div>
+                                        <p className="text-xs text-subtle">Vérification de la carte bancaire pour les frais d'inscription.</p>
                                     </div>
                                     {hasLanguagePack && (
-                                        <div className="p-6 rounded-3xl bg-white/5 border border-white/10 text-left space-y-3">
+                                        <div className="p-6 rounded-3xl bg-elevated border border-divider text-left space-y-3">
                                             <Languages className="text-logo-blue" />
-                                            <div className="text-white font-bold">2. Test de Niveau</div>
-                                            <p className="text-xs text-slate-500">Évaluation QCM pour déterminer votre groupe linguistique.</p>
+                                            <div className="text-heading font-bold">2. Test de Niveau</div>
+                                            <p className="text-xs text-subtle">Évaluation QCM pour déterminer votre groupe linguistique.</p>
                                         </div>
                                     )}
                                 </div>
 
                                 <button
                                     onClick={() => setStep('PAYMENT')}
-                                    className="w-full py-5 rounded-2xl bg-logo-blue text-white font-black text-xl shadow-xl shadow-logo-blue/30 flex items-center justify-center gap-3 group"
+                                    className="w-full py-5 rounded-2xl bg-logo-blue text-heading font-black text-xl shadow-xl shadow-logo-blue/30 flex items-center justify-center gap-3 group"
                                 >
                                     Commencer la Vérification
                                     <ArrowRight className="w-6 h-6 group-hover:translate-x-1 transition-transform" />
@@ -115,20 +133,20 @@ const VerificationGate: React.FC<VerificationGateProps> = ({ children }) => {
                                 className="space-y-8"
                             >
                                 <div className="text-left space-y-6">
-                                    <h3 className="text-2xl font-black text-white">Informations de Paiement</h3>
+                                    <h3 className="text-2xl font-black text-heading">Informations de Paiement</h3>
                                     <div className="space-y-4">
-                                        <div className="p-4 rounded-xl bg-white/5 border border-white/10">
-                                            <label className="text-[10px] font-black uppercase text-slate-500 block mb-2 tracking-widest">Numéro de Carte</label>
-                                            <input type="text" placeholder="•••• •••• •••• ••••" className="w-full bg-transparent text-white font-bold outline-none" />
+                                        <div className="p-4 rounded-xl bg-elevated border border-divider">
+                                            <label className="text-[10px] font-black uppercase text-subtle block mb-2 tracking-widest">Numéro de Carte</label>
+                                            <input type="text" placeholder="•••• •••• •••• ••••" className="w-full bg-transparent text-heading font-bold outline-none" />
                                         </div>
                                         <div className="grid grid-cols-2 gap-4">
-                                            <div className="p-4 rounded-xl bg-white/5 border border-white/10">
-                                                <label className="text-[10px] font-black uppercase text-slate-500 block mb-2 tracking-widest">Expiration</label>
-                                                <input type="text" placeholder="MM/YY" className="w-full bg-transparent text-white font-bold outline-none" />
+                                            <div className="p-4 rounded-xl bg-elevated border border-divider">
+                                                <label className="text-[10px] font-black uppercase text-subtle block mb-2 tracking-widest">Expiration</label>
+                                                <input type="text" placeholder="MM/YY" className="w-full bg-transparent text-heading font-bold outline-none" />
                                             </div>
-                                            <div className="p-4 rounded-xl bg-white/5 border border-white/10">
-                                                <label className="text-[10px] font-black uppercase text-slate-500 block mb-2 tracking-widest">CVC</label>
-                                                <input type="text" placeholder="•••" className="w-full bg-transparent text-white font-bold outline-none" />
+                                            <div className="p-4 rounded-xl bg-elevated border border-divider">
+                                                <label className="text-[10px] font-black uppercase text-subtle block mb-2 tracking-widest">CVC</label>
+                                                <input type="text" placeholder="•••" className="w-full bg-transparent text-heading font-bold outline-none" />
                                             </div>
                                         </div>
                                     </div>
@@ -137,7 +155,7 @@ const VerificationGate: React.FC<VerificationGateProps> = ({ children }) => {
                                 <button
                                     onClick={handlePaymentComplete}
                                     disabled={loading}
-                                    className="w-full py-5 rounded-2xl bg-emerald-500 text-white font-black text-xl shadow-xl shadow-emerald-500/30 flex items-center justify-center gap-3"
+                                    className="w-full py-5 rounded-2xl bg-emerald-500 text-heading font-black text-xl shadow-xl shadow-emerald-500/30 flex items-center justify-center gap-3"
                                 >
                                     {loading ? <Loader2 className="w-6 h-6 animate-spin" /> : "Vérifier la Carte"}
                                 </button>
@@ -155,15 +173,15 @@ const VerificationGate: React.FC<VerificationGateProps> = ({ children }) => {
                                     <Languages className="w-10 h-10 text-emerald-500" />
                                 </div>
                                 <div className="space-y-4">
-                                    <h2 className="text-4xl font-black text-white">Paiement Validé !</h2>
-                                    <p className="text-slate-400 font-medium leading-relaxed">
+                                    <h2 className="text-4xl font-black text-heading">Paiement Validé !</h2>
+                                    <p className="text-body font-medium leading-relaxed">
                                         Votre paiement a été confirmé. La dernière étape est le test de langue (QCM) pour évaluer votre niveau.
                                     </p>
                                 </div>
 
                                 <button
                                     onClick={() => window.location.href = '/language-test'}
-                                    className="w-full py-5 rounded-2xl bg-logo-blue text-white font-black text-xl shadow-xl shadow-logo-blue/30"
+                                    className="w-full py-5 rounded-2xl bg-logo-blue text-heading font-black text-xl shadow-xl shadow-logo-blue/30"
                                 >
                                     Passer le Test QCM
                                 </button>

@@ -29,8 +29,8 @@ const AdminBI = () => {
                     .no-print { display: none !important; }
                     body { background: white !important; color: black !important; }
                     .bg-white\\/5 { background: #f8fafc !important; border: 1px solid #e2e8f0 !important; }
-                    .text-white { color: black !important; }
-                    .text-slate-400, .text-slate-500 { color: #64748b !important; }
+                    .text-heading { color: black !important; }
+                    .text-body, .text-subtle { color: #64748b !important; }
                     section { break-inside: avoid; }
                     h2, h3 { color: black !important; }
                     .rounded-3xl, .rounded-\\[2\\.5rem\\] { border-radius: 1rem !important; }
@@ -40,18 +40,18 @@ const AdminBI = () => {
             {/* Header */}
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 print:mb-12">
                 <div>
-                    <h2 className="text-4xl font-black text-white mb-2 tracking-tighter print:text-black">Rapport Analytics BI 📊</h2>
-                    <p className="text-slate-400 font-medium text-lg print:text-slate-600">Analyses stratégiques et monitoring multi-dimensionnel de la plateforme.</p>
+                    <h2 className="text-4xl font-black text-heading mb-2 tracking-tighter print:text-black">Rapport Analytics BI 📊</h2>
+                    <p className="text-body font-medium text-lg print:text-slate-600">Analyses stratégiques et monitoring multi-dimensionnel de la plateforme.</p>
                 </div>
                 <div className="flex items-center gap-4 no-print">
                     <motion.button
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
                         onClick={handlePrint}
-                        className="flex items-center space-x-3 bg-white/5 text-white/70 font-black py-4 px-6 rounded-2xl border border-white/10 hover:bg-white/10 transition-all text-xs"
+                        className="flex items-center space-x-3 bg-card text-heading/70 font-black py-4 px-6 rounded-2xl border border-divider hover:bg-elevated transition-all text-xs"
                     >
                         <Download size={18} />
-                        <span className="uppercase tracking-[0.2em] font-black">Exporter Rapport</span>
+                        <span className="uppercase tracking-[0.2em] font-black text-xs">Exporter Rapport</span>
                     </motion.button>
                 </div>
             </div>
@@ -59,8 +59,8 @@ const AdminBI = () => {
             {/* SECTION 1: KPI PÉDAGOGIQUES */}
             <section className="space-y-8">
                 <div className="flex flex-col">
-                    <h3 className="text-2xl font-black text-white tracking-tight uppercase tracking-[0.1em]">1. KPI Pédagogiques</h3>
-                    <p className="text-slate-500 font-bold text-sm">Performance de l'apprentissage et réussite académique</p>
+                    <h3 className="text-2xl font-black text-heading tracking-tight uppercase tracking-[0.1em]">1. KPI Pédagogiques</h3>
+                    <p className="text-subtle font-bold text-sm">Performance de l'apprentissage et réussite académique</p>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-6">
@@ -76,14 +76,14 @@ const AdminBI = () => {
                             initial={{ opacity: 0, y: 20 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: i * 0.1 }}
-                            className="bg-white/5 border border-white/10 rounded-3xl p-6 group hover:bg-white/[0.08] transition-all relative overflow-hidden"
+                            className="bg-card border border-divider rounded-3xl p-6 group hover:bg-white/[0.08] transition-all relative overflow-hidden"
                         >
                             <div className={`w-12 h-12 rounded-xl ${kpi.bg} ${kpi.color} flex items-center justify-center mb-4 group-hover:scale-110 transition-transform`}>
                                 <kpi.icon size={24} />
                             </div>
-                            <h4 className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-1">{kpi.label}</h4>
-                            <p className="text-2xl font-black text-white tracking-tighter mb-1">{kpi.value}</p>
-                            <p className="text-[9px] font-bold text-slate-600 uppercase tracking-widest">{kpi.sub}</p>
+                            <h4 className="text-xs font-black text-subtle uppercase tracking-[0.2em] mb-1">{kpi.label}</h4>
+                            <p className="text-2xl font-black text-heading tracking-tighter mb-1">{kpi.value}</p>
+                            <p className="text-[11px] font-bold text-slate-600 uppercase tracking-widest">{kpi.sub}</p>
                         </motion.div>
                     ))}
                 </div>
@@ -92,13 +92,13 @@ const AdminBI = () => {
             {/* SECTION 2: COMPORTEMENT DES ÉTUDIANTS */}
             <section className="space-y-8">
                 <div className="flex flex-col">
-                    <h3 className="text-2xl font-black text-white tracking-tight uppercase tracking-[0.1em]">2. Comportement des Étudiants</h3>
-                    <p className="text-slate-500 font-bold text-sm">Engagement, assiduité et habitudes de consommation</p>
+                    <h3 className="text-2xl font-black text-heading tracking-tight uppercase tracking-[0.1em]">2. Comportement des Étudiants</h3>
+                    <p className="text-subtle font-bold text-sm">Engagement, assiduité et habitudes de consommation</p>
                 </div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                     {/* Activity Stats */}
-                    <div className="lg:col-span-2 bg-white/5 border border-white/10 rounded-[2.5rem] p-8 flex flex-col gap-8">
+                    <div className="lg:col-span-2 bg-card border border-divider rounded-[2.5rem] p-8 flex flex-col gap-8">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                             <div className="space-y-6">
                                 {[
@@ -109,12 +109,12 @@ const AdminBI = () => {
                                     <div key={i} className="space-y-3">
                                         <div className="flex justify-between items-end">
                                             <div className="flex flex-col">
-                                                <span className="text-[10px] font-black text-white uppercase tracking-widest">{item.label}</span>
-                                                <span className="text-[9px] font-bold text-slate-500">{item.desc}</span>
+                                                <span className="text-xs font-black text-heading uppercase tracking-widest">{item.label}</span>
+                                                <span className="text-[11px] font-bold text-subtle">{item.desc}</span>
                                             </div>
-                                            <span className="text-xl font-black text-white">{item.value}</span>
+                                            <span className="text-xl font-black text-heading">{item.value}</span>
                                         </div>
-                                        <div className="h-1.5 bg-white/5 rounded-full overflow-hidden">
+                                        <div className="h-1.5 bg-card rounded-full overflow-hidden">
                                             <motion.div
                                                 initial={{ width: 0 }}
                                                 whileInView={{ width: item.value.includes('%') ? item.value : '80%' }}
@@ -124,9 +124,9 @@ const AdminBI = () => {
                                     </div>
                                 ))}
                             </div>
-                            <div className="flex flex-col justify-center items-center bg-white/[0.02] rounded-[2rem] p-6 border border-white/5 border-dashed">
+                            <div className="flex flex-col justify-center items-center bg-white/[0.02] rounded-[2rem] p-6 border border-divider-soft border-dashed">
                                 <div className="text-center mb-6">
-                                    <h5 className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-4">Consommation Replays</h5>
+                                    <h5 className="text-xs font-black text-subtle uppercase tracking-[0.2em] mb-4">Consommation Replays</h5>
                                     <div className="relative w-32 h-32 mx-auto">
                                         <svg viewBox="0 0 36 36" className="w-full h-full -rotate-90">
                                             <circle cx="18" cy="18" r="16" fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth="3" />
@@ -135,19 +135,19 @@ const AdminBI = () => {
                                             />
                                         </svg>
                                         <div className="absolute inset-0 flex items-center justify-center flex-col">
-                                            <span className="text-2xl font-black text-white">65%</span>
+                                            <span className="text-2xl font-black text-heading">65%</span>
                                             <Play size={14} className="text-purple-500" />
                                         </div>
                                     </div>
                                 </div>
-                                <p className="text-[9px] text-slate-500 text-center font-bold uppercase tracking-widest italic">Les replays sont consultés majoritairement sous 48h après le direct.</p>
+                                <p className="text-[11px] text-subtle text-center font-bold uppercase tracking-widest italic">Les replays sont consultés majoritairement sous 48h après le direct.</p>
                             </div>
                         </div>
                     </div>
 
                     {/* Top Courses Ranking */}
-                    <div className="bg-white/5 border border-white/10 rounded-[2.5rem] p-8">
-                        <h4 className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-8">Cours les plus Consultés</h4>
+                    <div className="bg-card border border-divider rounded-[2.5rem] p-8">
+                        <h4 className="text-xs font-black text-subtle uppercase tracking-[0.2em] mb-8">Cours les plus Consultés</h4>
                         <div className="space-y-6">
                             {[
                                 { rank: 1, title: 'Développement React Pro', views: '1,240', trend: 'up' },
@@ -158,10 +158,10 @@ const AdminBI = () => {
                             ].map((course, i) => (
                                 <div key={i} className="flex items-center justify-between group">
                                     <div className="flex items-center gap-4">
-                                        <span className="text-xl font-black text-white/20 group-hover:text-logo-blue transition-colors">#{course.rank}</span>
+                                        <span className="text-xl font-black text-heading/20 group-hover:text-logo-blue transition-colors">#{course.rank}</span>
                                         <div className="flex flex-col">
-                                            <span className="text-xs font-black text-white group-hover:underline cursor-pointer">{course.title}</span>
-                                            <span className="text-[9px] font-bold text-slate-500 uppercase tracking-widest">{course.views} vues</span>
+                                            <span className="text-xs font-black text-heading group-hover:underline cursor-pointer">{course.title}</span>
+                                            <span className="text-[11px] font-bold text-subtle uppercase tracking-widest">{course.views} vues</span>
                                         </div>
                                     </div>
                                     {course.trend === 'up' ? <ArrowUpRight size={14} className="text-emerald-500" /> : <ArrowDownRight size={14} className="text-red-500" />}
@@ -175,8 +175,8 @@ const AdminBI = () => {
             {/* SECTION 3: PERFORMANCE DES FORMATEURS */}
             <section className="space-y-8">
                 <div className="flex flex-col">
-                    <h3 className="text-2xl font-black text-white tracking-tight uppercase tracking-[0.1em]">3. Performance des Formateurs</h3>
-                    <p className="text-slate-500 font-bold text-sm">Efficacité pédagogique et satisfaction par contributeur</p>
+                    <h3 className="text-2xl font-black text-heading tracking-tight uppercase tracking-[0.1em]">3. Performance des Formateurs</h3>
+                    <p className="text-subtle font-bold text-sm">Efficacité pédagogique et satisfaction par contributeur</p>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -186,28 +186,28 @@ const AdminBI = () => {
                         { label: 'Complétion Cours', val: '74%', sub: 'Taux de fin de cursus', icon: BookOpen },
                         { label: 'Satisfaction', val: '4.8/5', sub: 'Basé sur 1.2k avis', icon: Star },
                     ].map((stat, i) => (
-                        <div key={i} className="bg-white/5 border border-white/10 rounded-3xl p-6 flex flex-col items-center text-center">
+                        <div key={i} className="bg-card border border-divider rounded-3xl p-6 flex flex-col items-center text-center">
                             <stat.icon size={24} className="text-logo-yellow mb-4" />
-                            <p className="text-3xl font-black text-white mb-1">{stat.val}</p>
-                            <h5 className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">{stat.label}</h5>
-                            <span className="text-[9px] font-bold text-slate-600 uppercase tracking-tighter">{stat.sub}</span>
+                            <p className="text-3xl font-black text-heading mb-1">{stat.val}</p>
+                            <h5 className="text-xs font-black text-subtle uppercase tracking-widest mb-1">{stat.label}</h5>
+                            <span className="text-[11px] font-bold text-slate-600 uppercase tracking-tighter">{stat.sub}</span>
                         </div>
                     ))}
                 </div>
 
-                <div className="bg-white/5 border border-white/10 rounded-[2.5rem] p-8">
+                <div className="bg-card border border-divider rounded-[2.5rem] p-8">
                     <div className="flex items-center justify-between mb-8">
-                        <h4 className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Top Formateurs & Capacités</h4>
-                        <span className="text-[10px] font-black text-logo-blue uppercase tracking-widest cursor-pointer hover:underline">Voir détails</span>
+                        <h4 className="text-xs font-black text-subtle uppercase tracking-[0.2em]">Top Formateurs & Capacités</h4>
+                        <span className="text-xs font-black text-logo-blue uppercase tracking-widest cursor-pointer hover:underline">Voir détails</span>
                     </div>
                     <div className="overflow-x-auto">
                         <table className="w-full text-left">
                             <thead>
-                                <tr className="border-b border-white/5">
-                                    <th className="pb-4 text-[10px] font-black text-slate-500 uppercase tracking-widest">Formateur</th>
-                                    <th className="pb-4 text-[10px] font-black text-slate-500 uppercase tracking-widest text-center">Inscrits Moy.</th>
-                                    <th className="pb-4 text-[10px] font-black text-slate-500 uppercase tracking-widest text-center">Réussite</th>
-                                    <th className="pb-4 text-[10px] font-black text-slate-500 uppercase tracking-widest text-right">Satisfaction</th>
+                                <tr className="border-b border-divider-soft">
+                                    <th className="pb-4 text-xs font-black text-subtle uppercase tracking-widest">Formateur</th>
+                                    <th className="pb-4 text-xs font-black text-subtle uppercase tracking-widest text-center">Inscrits Moy.</th>
+                                    <th className="pb-4 text-xs font-black text-subtle uppercase tracking-widest text-center">Réussite</th>
+                                    <th className="pb-4 text-xs font-black text-subtle uppercase tracking-widest text-right">Satisfaction</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -216,12 +216,12 @@ const AdminBI = () => {
                                     { name: 'Jean Dupont', students: 85, success: '82%', rating: '4.5/5' },
                                     { name: 'Ines Ben Ali', students: 210, success: '89%', rating: '4.7/5' },
                                 ].map((row, i) => (
-                                    <tr key={i} className="border-b border-white/5 group hover:bg-white/[0.02] transition-colors">
+                                    <tr key={i} className="border-b border-divider-soft group hover:bg-white/[0.02] transition-colors">
                                         <td className="py-4 flex items-center gap-3">
                                             <div className="w-8 h-8 rounded-lg bg-logo-blue/10 flex items-center justify-center font-black text-logo-blue text-xs">{row.name.charAt(0)}</div>
-                                            <span className="text-sm font-bold text-white">{row.name}</span>
+                                            <span className="text-sm font-bold text-heading">{row.name}</span>
                                         </td>
-                                        <td className="py-4 text-center text-sm font-medium text-slate-400">{row.students}</td>
+                                        <td className="py-4 text-center text-sm font-medium text-body">{row.students}</td>
                                         <td className="py-4 text-center">
                                             <span className="text-xs font-black text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded-md">{row.success}</span>
                                         </td>
@@ -242,18 +242,18 @@ const AdminBI = () => {
             {/* SECTION 4: KPI FINANCIERS */}
             <section className="space-y-8">
                 <div className="flex flex-col">
-                    <h3 className="text-2xl font-black text-white tracking-tight uppercase tracking-[0.1em]">4. KPI Financiers</h3>
-                    <p className="text-slate-500 font-bold text-sm">Suivi des revenus et flux de trésorerie</p>
+                    <h3 className="text-2xl font-black text-heading tracking-tight uppercase tracking-[0.1em]">4. KPI Financiers</h3>
+                    <p className="text-subtle font-bold text-sm">Suivi des revenus et flux de trésorerie</p>
                 </div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                     {/* Revenue Trends */}
-                    <div className="lg:col-span-2 bg-white/5 border border-white/10 rounded-[2.5rem] p-8 flex flex-col relative overflow-hidden group">
+                    <div className="lg:col-span-2 bg-card border border-divider rounded-[2.5rem] p-8 flex flex-col relative overflow-hidden group">
                         <div className="absolute inset-0 bg-gradient-to-br from-white/[0.02] to-transparent pointer-events-none" />
                         <div className="flex items-center justify-between mb-10 relative z-10">
                             <div>
-                                <h4 className="text-[10px] font-black text-slate-500 uppercase tracking-[0.3em] mb-1">Revenus par Période</h4>
-                                <p className="text-3xl font-black text-white tracking-tighter">42,500.00 DT <span className="text-sm font-bold text-emerald-500">+18%</span></p>
+                                <h4 className="text-xs font-black text-subtle uppercase tracking-[0.3em] mb-1">Revenus par Période</h4>
+                                <p className="text-3xl font-black text-heading tracking-tighter">42,500.00 DT <span className="text-sm font-bold text-emerald-500">+18%</span></p>
                             </div>
                             <BarChart3 size={24} className="text-logo-blue" />
                         </div>
@@ -264,38 +264,37 @@ const AdminBI = () => {
                                     initial={{ height: 0 }} whileInView={{ height: `${val}%` }} transition={{ delay: i * 0.05, duration: 1 }}
                                     className="flex-1 bg-gradient-to-t from-logo-blue/20 via-logo-blue/60 to-logo-blue rounded-t-lg relative group/bar"
                                 >
-                                    <div className="absolute -top-10 left-1/2 -translateX-1/2 px-2 py-1 bg-riot-obsidian border border-white/10 rounded text-[9px] text-white opacity-0 group-hover/bar:opacity-100 transition-opacity whitespace-nowrap z-50">
+                                    <div className="absolute -top-10 left-1/2 -translateX-1/2 px-2 py-1 bg-riot-obsidian border border-divider rounded text-[11px] text-heading opacity-0 group-hover/bar:opacity-100 transition-opacity whitespace-nowrap z-50">
                                         {(val * 425).toLocaleString()} DT
                                     </div>
                                 </motion.div>
                             ))}
                         </div>
                         <div className="flex justify-between mt-6 px-2">
-                            {['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'].map((m, i) => (
-                                <span key={i} className="text-[9px] font-black text-slate-600 uppercase">{m}</span>
+                            {['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'].map((m, i) => (                                    <span key={i} className="text-[11px] font-black text-slate-600 uppercase">{m}</span>
                             ))}
                         </div>
                     </div>
 
                     {/* Payment Types Distribution */}
-                    <div className="bg-white/5 border border-white/10 rounded-[2.5rem] p-8 flex flex-col items-center justify-center text-center">
-                        <h4 className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-10">Types de Paiement</h4>
+                    <div className="bg-card border border-divider rounded-[2.5rem] p-8 flex flex-col items-center justify-center text-center">
+                        <h4 className="text-xs font-black text-subtle uppercase tracking-[0.2em] mb-10">Types de Paiement</h4>
                         <div className="grid grid-cols-2 gap-8 w-full">
-                            <div className="flex flex-col items-center p-6 bg-white/[0.03] border border-white/5 rounded-3xl group hover:border-logo-blue transition-colors">
+                            <div className="flex flex-col items-center p-6 bg-white/[0.03] border border-divider-soft rounded-3xl group hover:border-logo-blue transition-colors">
                                 <Wallet size={32} className="text-logo-yellow mb-4 group-hover:scale-110 transition-transform" />
-                                <p className="text-2xl font-black text-white">35%</p>
-                                <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest mt-1">Cash</span>
-                                <p className="text-[9px] font-bold text-slate-600 mt-2 italic">Validation manuelle</p>
+                                <p className="text-2xl font-black text-heading">35%</p>
+                                <span className="text-xs font-black text-subtle uppercase tracking-widest mt-1">Cash</span>
+                                <p className="text-[11px] font-bold text-slate-600 mt-2 italic">Validation manuelle</p>
                             </div>
-                            <div className="flex flex-col items-center p-6 bg-white/[0.03] border border-white/5 rounded-3xl group hover:border-logo-blue transition-colors">
+                            <div className="flex flex-col items-center p-6 bg-white/[0.03] border border-divider-soft rounded-3xl group hover:border-logo-blue transition-colors">
                                 <CreditCard size={32} className="text-logo-blue mb-4 group-hover:scale-110 transition-transform" />
-                                <p className="text-2xl font-black text-white">65%</p>
-                                <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest mt-1">Internet</span>
-                                <p className="text-[9px] font-bold text-slate-600 mt-2 italic">Stripe / Online</p>
+                                <p className="text-2xl font-black text-heading">65%</p>
+                                <span className="text-xs font-black text-subtle uppercase tracking-widest mt-1">Internet</span>
+                                <p className="text-[11px] font-bold text-slate-600 mt-2 italic">Stripe / Online</p>
                             </div>
                         </div>
-                        <div className="mt-10 p-4 border border-white/5 border-dashed rounded-2xl w-full">
-                            <p className="text-[10px] text-slate-500 font-bold leading-relaxed">
+                        <div className="mt-10 p-4 border border-divider-soft border-dashed rounded-2xl w-full">
+                            <p className="text-xs text-subtle font-bold leading-relaxed">
                                 <span className="text-emerald-500">Tendance :</span> Les paiements par internet ont augmenté de 12% sur le dernier trimestre.
                             </p>
                         </div>

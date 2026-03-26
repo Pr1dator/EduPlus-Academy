@@ -8,7 +8,6 @@ import PaymentManagement from './finance/Payments';
 import AdminBI from './analytics/BusinessIntelligence';
 import ClassManagement from './academic/ClassManagement';
 import AdminCalendar from './core/AdminCalendar';
-import EnrollmentManagement from './academic/Enrollments';
 import AdminProfile from './core/AdminProfile';
 import AdminNotifications from './core/Notifications';
 import TestManagement from './academic/TestManagement';
@@ -33,8 +32,6 @@ const AdminDashboard: React.FC = () => {
                 return <PaymentManagement />;
             case 'bi':
                 return <AdminBI />;
-            case 'enrollments':
-                return <EnrollmentManagement />;
             case 'profile':
                 return <AdminProfile />;
             case 'notifications':
@@ -43,7 +40,7 @@ const AdminDashboard: React.FC = () => {
                 return <TestManagement />;
             default:
                 return (
-                    <div className="flex flex-col items-center justify-center h-[60vh] text-slate-500">
+                    <div className="flex flex-col items-center justify-center h-[60vh] text-subtle">
                         <span className="text-4xl mb-4">🚧</span>
                         <h3 className="text-xl font-bold italic uppercase tracking-widest text-riot-teal">En cours de développement</h3>
                         <p className="text-sm">La section "{activeItem}" sera bientôt disponible.</p>
