@@ -7,6 +7,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '../../lib/api';
 import { timeAgoShort, getImageUrl } from '../../lib/utils';
+import FloatingChatbot from './FloatingChatbot';
 
 interface QuickNotification {
     id: number;
@@ -28,7 +29,7 @@ interface DashboardLayoutProps {
     role: 'student' | 'trainer' | 'admin';
     children: ReactNode;
     activeItem: string;
-    onItemClick: (id: string) => void;
+    onItemClick: (id: string, metadata?: any) => void;
     onLogout: () => void;
 }
 
@@ -73,6 +74,12 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activ
             setQuickNotifs((prev) => prev.map((n) => (n.id === id ? { ...n, isRead: true } : n)));
             setUnreadCount((prev) => Math.max(0, prev - 1));
         } catch { /* silent */ }
+    };
+
+    const handleNotifClick = (n: QuickNotification) => {
+        if (!n.isRead) markAsReadQuick(n.id);
+        setIsNotifOpen(false);
+        onItemClick('notifications', { notifId: n.id });
     };
 
     const markAllReadQuick = async () => {
@@ -251,7 +258,7 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activ
                                                     return (
                                                         <div
                                                             key={n.id}
-                                                            onClick={() => !n.isRead && markAsReadQuick(n.id)}
+                                                            onClick={() => handleNotifClick(n)}
                                                             className={`p-4 border-b border-divider-soft cursor-pointer transition-all hover:bg-card-hover ${!n.isRead ? 'bg-card' : ''}`}
                                                         >
                                                             <div className="flex items-start gap-3">
@@ -318,7 +325,7 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activ
                                 <div className="text-right hidden sm:block">
                                     <p className="text-sm font-bold truncate max-w-[120px]">{user?.fullName || 'Utilisateur'}</p>
                                     <p className="text-[10px] text-subtle font-bold uppercase tracking-widest text-left">
-                                        {role === 'student' ? 'Étudiant' : role === 'trainer' ? 'Formateur' : 'Administrateur'}
+                                        {user?.role === 'STUDENT' ? 'Étudiant' : user?.role === 'TRAINER' ? 'Formateur' : user?.role === 'ADMIN' ? 'Administrateur' : 'Utilisateur'}
                                     </p>
                                 </div>
                                 <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-lg relative overflow-hidden ${role === 'student' ? 'bg-logo-blue' : role === 'trainer' ? 'bg-logo-yellow text-black' : 'bg-riot-teal text-riot-obsidian'
@@ -409,6 +416,9 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activ
                 <div className="p-10 max-w-7xl mx-auto print:p-0 print:max-w-none">
                     {children}
                 </div>
+
+                {/* AI Chatbot (student only) */}
+                {role === 'student' && <FloatingChatbot />}
 
                 {/* Logout Confirmation Modal */}
                 <AnimatePresence>

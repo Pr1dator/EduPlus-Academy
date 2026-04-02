@@ -176,12 +176,12 @@ const About = () => {
                             </div>
                         </div>
                         <div className="relative">
-                            <div className="aspect-square bg-gradient-to-br from-logo-blue/20 to-logo-yellow/20 rounded-3xl border border-divider flex items-center justify-center">
-                                <div className="text-center">
-                                    <div className="text-6xl font-black text-heading mb-4">EDU+</div>
-                                    <div className="text-lg font-semibold text-logo-yellow">Academy</div>
-                                    <div className="text-sm text-body mt-2">Excellence • Innovation • Impact</div>
-                                </div>
+                            <div className="aspect-square rounded-3xl overflow-hidden border border-divider">
+                                <img 
+                                    src="https://images.pexels.com/photos/4144224/pexels-photo-4144224.jpeg" 
+                                    alt="À Propos de EDU+ Academy" 
+                                    className="w-full h-full object-cover hover:scale-105 transition-transform duration-700"
+                                />
                             </div>
                         </div>
                     </div>

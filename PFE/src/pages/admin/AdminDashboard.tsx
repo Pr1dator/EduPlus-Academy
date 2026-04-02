@@ -51,11 +51,15 @@ const AdminDashboard: React.FC = () => {
 
     const { logout } = useAuth();
 
+    const handleItemClick = (id: string, metadata?: any) => {
+        setActiveItem(id);
+    };
+
     return (
         <DashboardLayout
             role="admin"
             activeItem={activeItem}
-            onItemClick={setActiveItem}
+            onItemClick={handleItemClick}
             onLogout={() => {
                 logout();
                 window.location.href = '/';

@@ -13,6 +13,62 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import { adminService } from '../../../services/adminService';
 
+// Modal component for Facture
+const FactureModal = ({ isOpen, onClose, sub }: { isOpen: boolean, onClose: () => void, sub: any }) => {
+    if (!isOpen || !sub) return null;
+    return (
+        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+            <motion.div
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                className="bg-card w-full max-w-2xl rounded-3xl border border-divider shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+            >
+                <div className="p-6 border-b border-divider flex justify-between items-center bg-elevated">
+                    <h3 className="text-xl font-black text-heading flex items-center gap-2">
+                        <FileText size={20} className="text-riot-teal" />
+                        Détails du Paiement
+                    </h3>
+                    <button onClick={onClose} className="p-2 hover:bg-white/5 rounded-xl transition-colors">
+                        <span className="text-xl font-black">×</span>
+                    </button>
+                </div>
+                
+                <div className="p-8 overflow-y-auto space-y-6">
+                    <div className="flex gap-4 items-center">
+                        <span className="text-sm font-bold text-subtle uppercase tracking-widest">Méthode :</span>
+                        <span className="px-3 py-1 rounded-lg text-xs font-black uppercase tracking-widest bg-logo-blue/10 text-logo-blue border border-logo-blue/20">
+                            {sub.paymentMethod || 'Non définie'}
+                        </span>
+                    </div>
+
+                    {sub.paymentMethod === 'STRIPE' ? (
+                        <div className="p-6 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl">
+                            <h4 className="text-emerald-500 font-bold mb-2">Paiement en ligne validé</h4>
+                            <p className="text-sm text-heading/70">ID de Transaction : <span className="font-mono text-emerald-400">{sub.stripeSessionId}</span></p>
+                        </div>
+                    ) : sub.paymentMethod === 'RIB' && sub.proofUrl ? (
+                        <div className="space-y-4">
+                            <h4 className="text-sm font-bold text-heading">Preuve de virement envoyée</h4>
+                            <div className="rounded-xl overflow-hidden border border-divider">
+                                {sub.proofUrl.endsWith('.pdf') ? (
+                                    <iframe src={`http://localhost:3000${sub.proofUrl}`} className="w-full h-64" />
+                                ) : (
+                                    <img src={`http://localhost:3000${sub.proofUrl}`} alt="Preuve" className="w-full max-h-[60vh] object-contain bg-black/20" />
+                                )}
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="text-center p-8 bg-black/20 rounded-2xl border border-dashed border-divider">
+                            <p className="text-subtle font-bold">Aucune preuve ou méthode enregistrée.</p>
+                        </div>
+                    )}
+                </div>
+            </motion.div>
+        </div>
+    );
+};
+
 const Dropdown = ({ options, value, onChange, placeholder }: { options: any[], value: string, onChange: (v: string) => void, placeholder: string }) => {
     const [isOpen, setIsOpen] = useState(false);
     const ref = useRef<HTMLDivElement>(null);
@@ -70,6 +126,7 @@ const PaymentManagement = () => {
     const [selectedStatus, setSelectedStatus] = useState("");
     const [selectedType, setSelectedType] = useState("");
     const [searchQuery, setSearchQuery] = useState("");
+    const [selectedProofInfo, setSelectedProofInfo] = useState<any>(null);
 
     const fetchSubscriptions = async () => {
         try {
@@ -287,7 +344,7 @@ const PaymentManagement = () => {
                                                         <AlertCircle size={18} />
                                                     </button>
                                                 )}
-                                                <button className="p-2 rounded-xl hover:bg-card text-subtle hover:text-riot-teal transition-all hover:scale-110" title="Facture">
+                                                <button onClick={() => setSelectedProofInfo(sub)} className="p-2 rounded-xl hover:bg-card text-subtle hover:text-riot-teal transition-all hover:scale-110" title="Facture">
                                                     <FileText size={18} />
                                                 </button>
                                             </div>
@@ -299,6 +356,14 @@ const PaymentManagement = () => {
                     </table>
                 </div>
             </div>
+
+            <AnimatePresence>
+                <FactureModal 
+                    isOpen={!!selectedProofInfo} 
+                    onClose={() => setSelectedProofInfo(null)} 
+                    sub={selectedProofInfo} 
+                />
+            </AnimatePresence>
         </div>
     );
 };

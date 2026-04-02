@@ -12,7 +12,8 @@ import {
     Video,
     Calendar,
     TrendingUp,
-    FileText
+    FileText,
+    ClipboardCheck
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useSocket } from '../../context/SocketContext';
@@ -69,13 +70,14 @@ const Sidebar: React.FC<SidebarProps> = ({ role, activeItem, onItemClick, onLogo
     }, [socket, fetchUnreadCount]);
 
     const hasActiveLanguagePack = user?.subscriptions?.some(
-        (s) => (s.pack?.category === 'Language' || s.pack?.category === 'Langues') && (s.status === 'ACTIVE' || s.status === 'PAID')
+        (s) => (s.pack?.category === 'Language' || s.pack?.category === 'Langues') && s.status === 'ACTIVE'
     );
 
     const studentItems: SidebarItem[] = [
         { label: 'Tableau de bord', icon: LayoutDashboard, id: 'dashboard' },
         { label: 'Mes Cours', icon: BookOpen, id: 'courses' },
         { label: 'Mes Directs', icon: Video, id: 'live' },
+        { label: 'Examens', icon: ClipboardCheck, id: 'exams' },
         { label: 'Ma Progression', icon: TrendingUp, id: 'progress' },
         ...(hasActiveLanguagePack ? [{ label: 'Examen de Niveau', icon: FileText, id: 'level_test' }] : []),
         { label: 'Messagerie', icon: MessageSquare, id: 'messages' },
@@ -84,6 +86,7 @@ const Sidebar: React.FC<SidebarProps> = ({ role, activeItem, onItemClick, onLogo
     const trainerItems: SidebarItem[] = [
         { label: "Vue d'ensemble", icon: LayoutDashboard, id: 'overview' },
         { label: 'Gérer les cours', icon: BookOpen, id: 'manage_courses' },
+        { label: 'Examens & Quiz', icon: ClipboardCheck, id: 'quizzes' },
         { label: 'Suivi Étudiants', icon: Users, id: 'student_tracking' },
         { label: 'Directs', icon: Video, id: 'live_sessions' },
         { label: 'Calendrier', icon: Calendar, id: 'calendar' },
@@ -108,9 +111,19 @@ const Sidebar: React.FC<SidebarProps> = ({ role, activeItem, onItemClick, onLogo
             <aside className="w-72 bg-riot-obsidian border-r border-divider-soft h-screen flex flex-col p-6 sticky top-0 overflow-hidden relative no-print">
                 {/* Logo area */}
                 <div className="flex items-center justify-between mb-12 px-2">
-                    <div className="flex items-center gap-3 cursor-pointer hover:scale-[1.02] transition-all duration-200" onClick={() => window.location.href = '/'}>
-                        <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center font-black text-black shadow-lg border border-divider-soft">
-                            E
+                    <div className="flex items-center gap-3 cursor-pointer group hover:scale-[1.02] transition-all duration-200" onClick={() => window.location.href = '/'}>
+                        <div className="relative w-10 h-10">
+                            <svg viewBox="0 0 100 100" className="absolute -top-1 -right-1 w-8 h-8 opacity-80 group-hover:scale-110 transition-transform duration-500">
+                                <path d="M10,50 Q40,10 90,40" fill="none" stroke="var(--color-logo-yellow)" strokeWidth="8" strokeLinecap="round" />
+                                <path d="M20,60 Q50,20 80,50" fill="none" stroke="var(--color-logo-blue)" strokeWidth="8" strokeLinecap="round" />
+                            </svg>
+                            <div className="absolute inset-0 bg-white rounded-xl flex items-center justify-center font-black text-xl text-black shadow-lg border border-divider-soft group-hover:shadow-logo-blue/20 transition-all">
+                                E
+                            </div>
+                            <svg viewBox="0 0 100 100" className="absolute -bottom-2 -left-2 w-8 h-8 opacity-80 group-hover:scale-110 transition-transform duration-500 rotate-180">
+                                <path d="M10,50 Q40,10 90,40" fill="none" stroke="var(--color-logo-blue)" strokeWidth="8" strokeLinecap="round" />
+                                <path d="M20,60 Q50,20 80,50" fill="none" stroke="var(--color-logo-yellow)" strokeWidth="8" strokeLinecap="round" />
+                            </svg>
                         </div>
                         <div className="flex flex-col leading-none">
                             <span className="text-lg font-black tracking-tighter text-heading uppercase">

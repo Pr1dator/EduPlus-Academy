@@ -11,6 +11,7 @@ import { adminService } from '../../../services/adminService';
 import { getImageUrl } from '../../../lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronDown, Filter } from 'lucide-react';
+import { toast } from 'react-hot-toast';
 
 // --- Sub-components ---
 
@@ -144,8 +145,9 @@ const CourseManagement = () => {
             try {
                 await adminService.deleteCourse(id);
                 setCourses(courses.filter(c => c.id !== id));
+                toast.success('Cours supprimé avec succès');
             } catch (error) {
-                alert('Erreur lors de la suppression');
+                toast.error('Erreur lors de la suppression');
             }
         }
     };

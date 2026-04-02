@@ -71,7 +71,7 @@ const LogoHeader = memo(() => (
         <div className="space-y-2">
             <h1 className="text-5xl md:text-7xl font-black text-heading tracking-tighter leading-none">
                 Créez votre <br />
-                <span className="italic text-transparent bg-clip-text bg-gradient-to-r from-logo-blue via-white to-logo-yellow">
+                <span className="italic text-transparent bg-clip-text bg-gradient-to-r from-logo-blue to-logo-yellow">
                     Futur Succès
                 </span>
             </h1>

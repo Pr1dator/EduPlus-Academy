@@ -28,6 +28,7 @@
   --color-divider-soft: var(--t-divider-soft);
   --color-surface: var(--t-surface);
   --color-overlay: var(--t-overlay);
+  --color-accent: var(--t-accent);
 }
 
 :root {
@@ -41,6 +42,7 @@
   --t-elevated: #121216;
   --t-divider: #1c1c22;
   --t-divider-soft: #111115;
+  --t-accent: #ffb400;
   --t-overlay: rgba(0, 0, 0, 0.6);
   --t-nav-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
 
@@ -59,17 +61,18 @@
 }
 
 .light {
-  --t-surface: #f8fafc;
-  --t-heading: #0f172a;
-  --t-body: #475569;
-  --t-subtle: #94a3b8;
+  --t-surface: #faf8f5;
+  --t-heading: #1c1917;
+  --t-body: #44403c;
+  --t-subtle: #78716c;
   --t-card: #ffffff;
-  --t-card-hover: #f1f5f9;
-  --t-elevated: #f1f5f9;
-  --t-divider: #e2e8f0;
-  --t-divider-soft: #f1f5f9;
+  --t-card-hover: #f5f3ef;
+  --t-elevated: #ffffff;
+  --t-divider: #e7e5e4;
+  --t-divider-soft: #f5f5f4;
+  --t-accent: #d97706;
   --t-overlay: rgba(0, 0, 0, 0.4);
-  --t-nav-shadow: 0 4px 24px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --t-nav-shadow: 0 4px 24px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
 
   color-scheme: light;
   color: var(--t-heading);

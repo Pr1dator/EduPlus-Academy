@@ -288,8 +288,10 @@ const MessagesPage: React.FC = () => {
     const [convSearch, setConvSearch] = useState('');
     const [showStudentsModal, setShowStudentsModal] = useState(false);
     const [deletingMessageId, setDeletingMessageId] = useState<number | null>(null);
+    const [typingUsers, setTypingUsers] = useState<Record<number, string[]>>({});
 
     const messagesEndRef = useRef<HTMLDivElement>(null);
+    const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const { isRecording, recordingTime, startRecording, stopRecording, cancelRecording } = useVoiceRecorder();
 
@@ -354,12 +356,33 @@ const MessagesPage: React.FC = () => {
             fetchConversations();
         };
 
+        const handleTypingStart = (data: { conversationId: number; senderName: string }) => {
+            setTypingUsers(prev => {
+                const current = prev[data.conversationId] || [];
+                if (!current.includes(data.senderName)) {
+                    return { ...prev, [data.conversationId]: [...current, data.senderName] };
+                }
+                return prev;
+            });
+        };
+
+        const handleTypingEnd = (data: { conversationId: number; senderName: string }) => {
+            setTypingUsers(prev => {
+                const current = prev[data.conversationId] || [];
+                return { ...prev, [data.conversationId]: current.filter(name => name !== data.senderName) };
+            });
+        };
+
         socket.on('new_message', handleNewMessage);
         socket.on('message_deleted', handleMessageDeleted);
+        socket.on('typing_start', handleTypingStart);
+        socket.on('typing_end', handleTypingEnd);
 
         return () => {
             socket.off('new_message', handleNewMessage);
             socket.off('message_deleted', handleMessageDeleted);
+            socket.off('typing_start', handleTypingStart);
+            socket.off('typing_end', handleTypingEnd);
         };
     }, [socket, selectedChat, fetchConversations]);
 
@@ -432,6 +455,18 @@ const MessagesPage: React.FC = () => {
         e.preventDefault();
         if (!newMessage.trim() || !selectedChat || isSending) return;
         setIsSending(true);
+        
+        // Clear typing indicator
+        if (typingTimeoutRef.current) {
+            clearTimeout(typingTimeoutRef.current);
+            typingTimeoutRef.current = null;
+        }
+        socket?.emit('typing_end', {
+            conversationId: selectedChat,
+            participantIds: activeChat?.participants.map(p => p.user.id),
+            senderName: user?.fullName
+        });
+
         try {
             await api.post('/chat/messages', {
                 content: newMessage,
@@ -444,6 +479,43 @@ const MessagesPage: React.FC = () => {
             console.error('Send failed');
         }
         setIsSending(false);
+    };
+
+    const handleMessageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        setNewMessage(e.target.value);
+        if (!selectedChat || !activeChat || !user) return;
+        
+        if (e.target.value.trim().length > 0) {
+            if (!typingTimeoutRef.current) {
+                // Not typed recently, emit start
+                socket?.emit('typing_start', {
+                    conversationId: selectedChat,
+                    participantIds: activeChat.participants.map(p => p.user.id),
+                    senderName: user.fullName
+                });
+            } else {
+                clearTimeout(typingTimeoutRef.current);
+            }
+            
+            typingTimeoutRef.current = setTimeout(() => {
+                socket?.emit('typing_end', {
+                    conversationId: selectedChat,
+                    participantIds: activeChat.participants.map(p => p.user.id),
+                    senderName: user.fullName
+                });
+                typingTimeoutRef.current = null;
+            }, 2000);
+        } else {
+            if (typingTimeoutRef.current) {
+                clearTimeout(typingTimeoutRef.current);
+                typingTimeoutRef.current = null;
+                socket?.emit('typing_end', {
+                    conversationId: selectedChat,
+                    participantIds: activeChat.participants.map(p => p.user.id),
+                    senderName: user.fullName
+                });
+            }
+        }
     };
 
     const handleSendVoice = async () => {
@@ -838,6 +910,26 @@ const MessagesPage: React.FC = () => {
                                     </div>
                                 );
                             })}
+                            
+                            {/* Typing Indicator */}
+                            {selectedChat && typingUsers[selectedChat] && typingUsers[selectedChat].length > 0 && (
+                                <div className="flex justify-start mt-4">
+                                    <div className="flex gap-2 max-w-[85%] lg:max-w-[65%]">
+                                        <div className="flex-shrink-0 w-7"></div>
+                                        <div className="flex flex-col items-start space-y-1">
+                                            <span className="text-[10px] font-bold px-1 text-subtle">
+                                                {typingUsers[selectedChat].join(', ')} {typingUsers[selectedChat].length > 1 ? 'écrivent...' : 'écrit...'}
+                                            </span>
+                                            <div className="bg-elevated border border-divider-soft text-heading rounded-2xl rounded-tl-md px-4 py-3.5 flex gap-1.5 items-center">
+                                                <div className="w-1.5 h-1.5 bg-subtle/60 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+                                                <div className="w-1.5 h-1.5 bg-subtle/60 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
+                                                <div className="w-1.5 h-1.5 bg-subtle/60 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
                             <div ref={messagesEndRef} />
                         </div>
 
@@ -882,7 +974,7 @@ const MessagesPage: React.FC = () => {
                                         <input
                                             type="text"
                                             value={newMessage}
-                                            onChange={(e) => setNewMessage(e.target.value)}
+                                            onChange={handleMessageChange}
                                             placeholder="Écrivez un message..."
                                             disabled={isUploading}
                                             className="w-full bg-card border border-divider rounded-xl py-3 px-4 text-sm font-medium focus:border-logo-blue/40 focus:outline-none transition-colors text-heading placeholder:text-subtle"

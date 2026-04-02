@@ -51,7 +51,7 @@ const SubscriptionsPage: React.FC = () => {
                             <span className="text-xs font-black uppercase tracking-[0.4em]">Portail Admissions</span>
                         </div>
                         <h2 className="text-5xl md:text-6xl font-black text-heading tracking-tight">
-                            Mes <span className="text-transparent bg-clip-text bg-gradient-to-r from-logo-yellow to-white italic">Abonnements</span>
+                            Mes <span className="text-transparent bg-clip-text bg-gradient-to-r from-logo-yellow to-logo-blue italic">Abonnements</span>
                         </h2>
                         <p className="text-body font-medium max-w-2xl leading-relaxed">
                             Gérez vos accès premium, consultez vos packs actifs et suivez l'état de votre admission EduPlus Academy.

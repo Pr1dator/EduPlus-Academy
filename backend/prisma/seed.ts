@@ -7,7 +7,7 @@ import bcrypt from 'bcrypt';
 
 const connectionString = process.env.DATABASE_URL;
 const pool = new Pool({ connectionString });
-const adapter = new PrismaPg(pool);
+const adapter = new PrismaPg(pool as any);
 const prisma = new PrismaClient({ adapter });
 
 async function main() {
@@ -260,7 +260,7 @@ async function main() {
             groupKeys: ['8ème Base:G1:201'],
             subscriptions: [
                 { packId: 201, type: 'GROUP', price: 150, status: 'ACTIVE' },
-                { packId: 203, type: 'GROUP', price: 150, status: 'PAID' },
+                { packId: 203, type: 'GROUP', price: 150, status: 'ACTIVE' },
             ]
         },
         {
@@ -280,7 +280,7 @@ async function main() {
             subscriptions: [
                 { packId: 200, type: 'GROUP', price: 150, status: 'ACTIVE' },
                 { packId: 201, type: 'GROUP', price: 150, status: 'ACTIVE' },
-                { packId: 202, type: 'GROUP', price: 150, status: 'PAID' },
+                { packId: 202, type: 'GROUP', price: 150, status: 'ACTIVE' },
             ]
         },
         {
@@ -301,7 +301,7 @@ async function main() {
             subscriptions: [
                 { packId: 301, type: 'GROUP', price: 150, status: 'ACTIVE' },
                 { packId: 302, type: 'GROUP', price: 150, status: 'ACTIVE' },
-                { packId: 305, type: 'GROUP', price: 150, status: 'PAID' },
+                { packId: 305, type: 'GROUP', price: 150, status: 'ACTIVE' },
             ]
         },
         {
@@ -398,8 +398,8 @@ async function main() {
             isVerified: true, isPaymentVerified: true,
             groupKeys: [],
             subscriptions: [
-                { packId: 402, type: 'GROUP', price: 150, status: 'PAID' },
-                { packId: 403, type: 'GROUP', price: 150, status: 'PAID' },
+                { packId: 402, type: 'GROUP', price: 150, status: 'ACTIVE' },
+                { packId: 403, type: 'GROUP', price: 150, status: 'ACTIVE' },
             ],
             languageTests: [] // Still needs placement test!
         },
@@ -1515,6 +1515,344 @@ async function main() {
     console.log('✅ Seeded conversations and messages');
 
     // ═══════════════════════════════════════════════
+    // 12. QUIZZES + QUESTIONS (per course, per trainer)
+    // ═══════════════════════════════════════════════
+    console.log('📝 Seeding quizzes and questions...');
+
+    interface QuizSeed {
+        title: string; description: string; duration: number;
+        authorEmail: string; courseTitle?: string; groupKey?: string;
+        isPublished: boolean; type: string;
+        questions: { questionText: string; options: string[]; correctOption: number; order: number }[];
+    }
+
+    const quizzesToCreate: QuizSeed[] = [
+        {
+            title: 'Quiz — Équations du 1er Degré', description: 'Vérifiez votre compréhension des équations', duration: 20,
+            authorEmail: 'trainer1@eduplus.tn', courseTitle: 'Les Équations du 1er Degré', groupKey: '7ème Base:G1:201',
+            isPublished: true, type: 'COURSE',
+            questions: [
+                { questionText: 'Résoudre : x + 5 = 12', options: ['x = 5', 'x = 7', 'x = 12', 'x = 17'], correctOption: 1, order: 1 },
+                { questionText: 'Résoudre : 3x = 15', options: ['x = 3', 'x = 5', 'x = 12', 'x = 45'], correctOption: 1, order: 2 },
+                { questionText: 'Résoudre : 2x - 4 = 10', options: ['x = 3', 'x = 5', 'x = 7', 'x = 14'], correctOption: 2, order: 3 },
+                { questionText: 'Que signifie "résoudre une équation" ?', options: ['Simplifier', 'Trouver la valeur de x', 'Développer', 'Factoriser'], correctOption: 1, order: 4 },
+                { questionText: 'Résoudre : 5(x - 2) = 15', options: ['x = 1', 'x = 3', 'x = 5', 'x = 7'], correctOption: 2, order: 5 },
+            ]
+        },
+        {
+            title: 'Quiz — Géométrie 8ème', description: 'Testez vos connaissances en géométrie', duration: 25,
+            authorEmail: 'trainer1@eduplus.tn', courseTitle: 'Géométrie dans l\'Espace — 8ème', groupKey: '8ème Base:G1:201',
+            isPublished: true, type: 'COURSE',
+            questions: [
+                { questionText: 'Un angle droit mesure :', options: ['45°', '90°', '180°', '360°'], correctOption: 1, order: 1 },
+                { questionText: 'La somme des angles d\'un triangle est :', options: ['90°', '180°', '270°', '360°'], correctOption: 1, order: 2 },
+                { questionText: 'Deux angles supplémentaires ont une somme de :', options: ['90°', '180°', '270°', '360°'], correctOption: 1, order: 3 },
+                { questionText: 'Un triangle équilatéral a :', options: ['2 côtés égaux', '3 côtés égaux', '0 côté égal', '1 angle droit'], correctOption: 1, order: 4 },
+            ]
+        },
+        {
+            title: 'Quiz — Analyse Bac', description: 'Préparation intensive aux dérivées', duration: 30,
+            authorEmail: 'trainer1@eduplus.tn', courseTitle: 'Analyse — Préparation Bac', groupKey: 'Bac:G1:301',
+            isPublished: true, type: 'COURSE',
+            questions: [
+                { questionText: 'La dérivée de x³ est :', options: ['x²', '3x²', '3x', 'x³'], correctOption: 1, order: 1 },
+                { questionText: 'La dérivée de sin(x) est :', options: ['-cos(x)', 'cos(x)', 'sin(x)', '-sin(x)'], correctOption: 1, order: 2 },
+                { questionText: 'La dérivée de eˣ est :', options: ['xeˣ', 'eˣ', 'e', '1/eˣ'], correctOption: 1, order: 3 },
+                { questionText: '∫ 2x dx = ?', options: ['x²+C', '2x²+C', 'x+C', '2+C'], correctOption: 0, order: 4 },
+                { questionText: 'La dérivée de ln(x) est :', options: ['x', '1/x', 'ln(x)/x', 'eˣ'], correctOption: 1, order: 5 },
+            ]
+        },
+        {
+            title: 'Quiz — Forces et Mouvements', description: 'Les lois de Newton', duration: 20,
+            authorEmail: 'trainer3@eduplus.tn', courseTitle: 'Forces et Mouvements', groupKey: '8ème Base:G1:201',
+            isPublished: true, type: 'COURSE',
+            questions: [
+                { questionText: 'F = m × a est la :', options: ['1ère loi', '2ème loi', '3ème loi', 'Loi de gravité'], correctOption: 1, order: 1 },
+                { questionText: 'L\'unité de force est :', options: ['kg', 'Joule', 'Newton', 'Pascal'], correctOption: 2, order: 2 },
+                { questionText: 'Le principe d\'inertie est la :', options: ['1ère loi', '2ème loi', '3ème loi', 'Loi de Ohm'], correctOption: 0, order: 3 },
+                { questionText: 'Action-réaction signifie :', options: ['F₁ = F₂', 'F₁ = -F₂', 'F₁ > F₂', 'F₁ + F₂ = 0'], correctOption: 1, order: 4 },
+            ]
+        },
+        {
+            title: 'English B1 Grammar Quiz', description: 'Test your B1 grammar knowledge', duration: 15,
+            authorEmail: 'trainer2@eduplus.tn', courseTitle: 'English Basics — Level B1',
+            isPublished: true, type: 'COURSE',
+            questions: [
+                { questionText: '"She ___ coffee every morning."', options: ['drink', 'drinks', 'drinking', 'drank'], correctOption: 1, order: 1 },
+                { questionText: '"I ___ to Paris last year."', options: ['go', 'have gone', 'went', 'going'], correctOption: 2, order: 2 },
+                { questionText: '"They ___ for 2 hours."', options: ['study', 'studied', 'have been studying', 'studies'], correctOption: 2, order: 3 },
+                { questionText: '"If it rains, I ___ stay home."', options: ['would', 'will', 'can', 'am'], correctOption: 1, order: 4 },
+            ]
+        },
+        {
+            title: 'Quiz Français A2 — Conjugaison', description: 'Testez votre conjugaison', duration: 15,
+            authorEmail: 'trainer2@eduplus.tn', courseTitle: 'Français Intermédiaire — A2',
+            isPublished: true, type: 'COURSE',
+            questions: [
+                { questionText: 'Conjuguez "parler" : Nous ___', options: ['parle', 'parlez', 'parlons', 'parlent'], correctOption: 2, order: 1 },
+                { questionText: 'Le passé composé de "finir" (je) :', options: ['j\'ai fini', 'je finis', 'j\'ai finir', 'je finissais'], correctOption: 0, order: 2 },
+                { questionText: '"Elles ___ au cinéma hier."', options: ['vont', 'allaient', 'sont allées', 'iront'], correctOption: 2, order: 3 },
+            ]
+        },
+        {
+            title: 'Quiz SVT — La Cellule', description: 'Structure cellulaire', duration: 15,
+            authorEmail: 'trainer3@eduplus.tn', courseTitle: 'La Cellule Vivante — SVT',
+            isPublished: true, type: 'COURSE',
+            questions: [
+                { questionText: 'Les chloroplastes se trouvent dans :', options: ['Cellule animale', 'Cellule végétale', 'Les deux', 'Aucune'], correctOption: 1, order: 1 },
+                { questionText: 'La cellule végétale a une :', options: ['Membrane seule', 'Paroi cellulaire', 'Coquille', 'Peau'], correctOption: 1, order: 2 },
+                { questionText: 'Le noyau contient :', options: ['L\'eau', 'L\'ADN', 'Les vitamines', 'Le sucre'], correctOption: 1, order: 3 },
+            ]
+        },
+    ];
+
+    const quizMap = new Map<string, any>();
+    let quizCount = 0;
+    for (const q of quizzesToCreate) {
+        const author = userMap.get(q.authorEmail);
+        if (!author) continue;
+        const course = q.courseTitle ? courseMap.get(q.courseTitle) : null;
+        const group = q.groupKey ? groupMap.get(q.groupKey) : null;
+
+        const existing = await prisma.quiz.findFirst({ where: { title: q.title, authorId: author.id } });
+        if (existing) { quizMap.set(q.title, existing); continue; }
+
+        const quiz = await prisma.quiz.create({
+            data: {
+                title: q.title, description: q.description, duration: q.duration,
+                authorId: author.id, courseId: course?.id || null, groupId: group?.id || null,
+                isPublished: q.isPublished, type: q.type,
+                questions: { create: q.questions }
+            }
+        });
+        quizMap.set(q.title, quiz);
+        quizCount++;
+    }
+    console.log(`✅ Seeded ${quizCount} quizzes`);
+
+    // ═══════════════════════════════════════════════
+    // 13. QUIZ ATTEMPTS (realistic scores)
+    // ═══════════════════════════════════════════════
+    console.log('🎯 Seeding quiz attempts...');
+
+    interface AttemptSeed { studentEmail: string; quizTitle: string; score: number; totalQuestions: number }
+    const attemptData: AttemptSeed[] = [
+        { studentEmail: 'yassine@eduplus.tn', quizTitle: 'Quiz — Équations du 1er Degré', score: 4, totalQuestions: 5 },
+        { studentEmail: 'amine@eduplus.tn', quizTitle: 'Quiz — Équations du 1er Degré', score: 3, totalQuestions: 5 },
+        { studentEmail: 'ali@eduplus.tn', quizTitle: 'Quiz — Équations du 1er Degré', score: 5, totalQuestions: 5 },
+        { studentEmail: 'rim@eduplus.tn', quizTitle: 'Quiz — Équations du 1er Degré', score: 2, totalQuestions: 5 },
+        { studentEmail: 'nour@eduplus.tn', quizTitle: 'Quiz — Géométrie 8ème', score: 3, totalQuestions: 4 },
+        { studentEmail: 'nour@eduplus.tn', quizTitle: 'Quiz — Forces et Mouvements', score: 2, totalQuestions: 4 },
+        { studentEmail: 'omar@eduplus.tn', quizTitle: 'Quiz — Forces et Mouvements', score: 4, totalQuestions: 4 },
+        { studentEmail: 'nour@eduplus.tn', quizTitle: 'Quiz SVT — La Cellule', score: 3, totalQuestions: 3 },
+        { studentEmail: 'sami@eduplus.tn', quizTitle: 'Quiz — Géométrie 8ème', score: 2, totalQuestions: 4 },
+        { studentEmail: 'khalil@eduplus.tn', quizTitle: 'Quiz — Analyse Bac', score: 4, totalQuestions: 5 },
+        { studentEmail: 'yasmine@eduplus.tn', quizTitle: 'Quiz — Analyse Bac', score: 3, totalQuestions: 5 },
+        { studentEmail: 'mariem@eduplus.tn', quizTitle: 'English B1 Grammar Quiz', score: 3, totalQuestions: 4 },
+        { studentEmail: 'sami@eduplus.tn', quizTitle: 'English B1 Grammar Quiz', score: 2, totalQuestions: 4 },
+        { studentEmail: 'wael@eduplus.tn', quizTitle: 'English B1 Grammar Quiz', score: 4, totalQuestions: 4 },
+        { studentEmail: 'mariem@eduplus.tn', quizTitle: 'Quiz Français A2 — Conjugaison', score: 2, totalQuestions: 3 },
+    ];
+
+    let attemptCount = 0;
+    for (const a of attemptData) {
+        const student = userMap.get(a.studentEmail);
+        const quiz = quizMap.get(a.quizTitle);
+        if (!student || !quiz) continue;
+        const existing = await prisma.quizAttempt.findFirst({ where: { userId: student.id, quizId: quiz.id } });
+        if (existing) continue;
+        await prisma.quizAttempt.create({
+            data: {
+                userId: student.id, quizId: quiz.id,
+                score: a.score, totalQuestions: a.totalQuestions,
+                startedAt: daysAgo(Math.floor(Math.random() * 14) + 1),
+                completedAt: daysAgo(Math.floor(Math.random() * 14)),
+            }
+        });
+        attemptCount++;
+    }
+    console.log(`✅ Seeded ${attemptCount} quiz attempts`);
+
+    // ═══════════════════════════════════════════════
+    // 14. LESSON PROGRESS (students completing lessons)
+    // ═══════════════════════════════════════════════
+    console.log('📈 Seeding lesson progress...');
+
+    // Get all lessons grouped by course
+    const allCourses = await prisma.course.findMany({
+        include: { modules: { include: { lessons: { select: { id: true }, orderBy: { order: 'asc' } } }, orderBy: { order: 'asc' } } }
+    });
+
+    const courseLessons = new Map<string, number[]>();
+    for (const c of allCourses) {
+        const lessonIds = c.modules.flatMap(m => m.lessons.map(l => l.id));
+        courseLessons.set(c.title, lessonIds);
+    }
+
+    // Define progress: [studentEmail, courseTitle, percentComplete]
+    const progressData: [string, string, number][] = [
+        ['yassine@eduplus.tn', 'Les Équations du 1er Degré', 100],
+        ['amine@eduplus.tn', 'Les Équations du 1er Degré', 60],
+        ['ali@eduplus.tn', 'Les Équations du 1er Degré', 80],
+        ['rim@eduplus.tn', 'Les Équations du 1er Degré', 40],
+        ['nour@eduplus.tn', 'Géométrie dans l\'Espace — 8ème', 100],
+        ['nour@eduplus.tn', 'Forces et Mouvements', 66],
+        ['nour@eduplus.tn', 'La Cellule Vivante — SVT', 100],
+        ['omar@eduplus.tn', 'Forces et Mouvements', 100],
+        ['sami@eduplus.tn', 'Géométrie dans l\'Espace — 8ème', 33],
+        ['adam@eduplus.tn', 'Fonctions et Limites — 9ème', 100],
+        ['khalil@eduplus.tn', 'Analyse — Préparation Bac', 75],
+        ['yasmine@eduplus.tn', 'Analyse — Préparation Bac', 50],
+        ['mariem@eduplus.tn', 'English Basics — Level B1', 66],
+        ['wael@eduplus.tn', 'Advanced English — Level B2', 100],
+        ['sami@eduplus.tn', 'English Basics — Level B1', 33],
+        ['mariem@eduplus.tn', 'Français Intermédiaire — A2', 100],
+        ['yasmine@eduplus.tn', 'Français Avancé — C1', 100],
+        ['amira@eduplus.tn', 'Français Avancé — C1', 50],
+        ['ayoub@eduplus.tn', 'القراءة والكتابة — الثالثة إبتدائي', 100],
+        ['yassine@eduplus.tn', 'قواعد اللغة العربية — السابعة', 100],
+        ['salma@eduplus.tn', 'قواعد اللغة العربية — السابعة', 100],
+        ['mehdi.student@eduplus.tn', 'Introduction à la Philosophie', 50],
+    ];
+
+    let progressCount = 0;
+    for (const [email, courseTitle, pct] of progressData) {
+        const student = userMap.get(email);
+        const lessons = courseLessons.get(courseTitle);
+        if (!student || !lessons || lessons.length === 0) continue;
+        const numToComplete = Math.max(1, Math.round((pct / 100) * lessons.length));
+        const lessonsToComplete = lessons.slice(0, numToComplete);
+        for (const lessonId of lessonsToComplete) {
+            const existing = await prisma.lessonProgress.findFirst({ where: { userId: student.id, lessonId } });
+            if (!existing) {
+                await prisma.lessonProgress.create({
+                    data: { userId: student.id, lessonId, completedAt: daysAgo(Math.floor(Math.random() * 20)) }
+                });
+                progressCount++;
+            }
+        }
+    }
+    console.log(`✅ Seeded ${progressCount} lesson progress records`);
+
+    // ═══════════════════════════════════════════════
+    // 15. ADDITIONAL COURSES (more content for each pack)
+    // ═══════════════════════════════════════════════
+    console.log('📖 Seeding additional courses...');
+
+    if (trainer1) {
+        const group7g1 = groupMap.get('7ème Base:G1:201');
+        await createCourseIfNotExists({
+            title: 'Calcul Numérique — 7ème', description: 'Fractions, puissances et calcul mental.',
+            published: true, authorId: trainer1.id, levelId: level7?.id,
+            type: 'CLASS' as CourseType, category: 'COLLÈGE', subject: 'Mathématiques', packId: 201,
+            groups: group7g1 ? { connect: [{ id: group7g1.id }] } : undefined,
+            modules: { create: [
+                { title: 'Les Fractions', order: 1, lessons: { create: [
+                    { title: 'Addition et soustraction de fractions', type: 'TEXT' as LessonType, content: '# Opérations sur les fractions\n\nPour additionner ou soustraire des fractions, il faut un dénominateur commun.\n\nExemple : 1/3 + 1/4 = 4/12 + 3/12 = 7/12', order: 1 },
+                    { title: 'Multiplication et division', type: 'TEXT' as LessonType, content: '# Multiplication\na/b × c/d = ac/bd\n\n# Division\na/b ÷ c/d = a/b × d/c', order: 2 },
+                ]}},
+                { title: 'Les Puissances', order: 2, lessons: { create: [
+                    { title: 'Règles des puissances', type: 'TEXT' as LessonType, content: '# Propriétés\n- aⁿ × aᵐ = aⁿ⁺ᵐ\n- aⁿ / aᵐ = aⁿ⁻ᵐ\n- (aⁿ)ᵐ = aⁿˣᵐ\n- a⁰ = 1', order: 1 },
+                ]}},
+            ]}
+        });
+
+        const groupSec = groupMap.get('1ère Secondaire:G1:301');
+        await createCourseIfNotExists({
+            title: 'Probabilités et Statistiques — 1ère Sec', description: 'Introduction aux probabilités et à l\'analyse statistique.',
+            published: true, authorId: trainer1.id, levelId: sec1?.id,
+            type: 'CLASS' as CourseType, category: 'SECOND', subject: 'Mathématiques', packId: 301,
+            groups: groupSec ? { connect: [{ id: groupSec.id }] } : undefined,
+            modules: { create: [
+                { title: 'Probabilités', order: 1, lessons: { create: [
+                    { title: 'Expérience aléatoire et événements', type: 'TEXT' as LessonType, content: '# Probabilités\nUne expérience aléatoire est une expérience dont le résultat est incertain.\nP(A) = nombre de cas favorables / nombre de cas possibles', order: 1 },
+                    { title: 'Arbre de probabilités', type: 'TEXT' as LessonType, content: '# Arbres\nOn utilise un arbre pour représenter les suites d\'expériences.\nLa probabilité d\'un chemin = produit des probabilités sur le chemin.', order: 2 },
+                ]}},
+            ]}
+        });
+    }
+
+    if (trainer3) {
+        const group9g1 = groupMap.get('9ème Base:G1:201');
+        await createCourseIfNotExists({
+            title: 'Électricité et Circuits — 9ème', description: 'Courant, tension, résistance et loi d\'Ohm.',
+            published: true, authorId: trainer3.id, levelId: level9?.id,
+            type: 'CLASS' as CourseType, category: 'COLLÈGE', subject: 'Physique-Chimie', packId: 202,
+            groups: group9g1 ? { connect: [{ id: group9g1.id }] } : undefined,
+            modules: { create: [
+                { title: 'Loi d\'Ohm', order: 1, lessons: { create: [
+                    { title: 'Tension, courant et résistance', type: 'TEXT' as LessonType, content: '# Loi d\'Ohm\nU = R × I\n- U = tension (Volts)\n- R = résistance (Ohms)\n- I = intensité (Ampères)', order: 1 },
+                    { title: 'Circuits série et parallèle', type: 'TEXT' as LessonType, content: '# Circuits\n## Série\nI est la même partout. U = U1 + U2\n## Parallèle\nU est la même partout. I = I1 + I2', order: 2 },
+                ]}},
+            ]}
+        });
+    }
+
+    if (trainer4) {
+        const group8g2 = groupMap.get('8ème Base:G2:200');
+        await createCourseIfNotExists({
+            title: 'الإنشاء والتعبير — الثامنة', description: 'تقنيات التعبير الكتابي والإنشاء الأدبي',
+            published: true, authorId: trainer4.id, levelId: level8?.id,
+            type: 'CLASS' as CourseType, category: 'COLLÈGE', subject: 'Arabe', packId: 200,
+            groups: group8g2 ? { connect: [{ id: group8g2.id }] } : undefined,
+            modules: { create: [
+                { title: 'التعبير الكتابي', order: 1, lessons: { create: [
+                    { title: 'كيفية كتابة مقال', type: 'TEXT' as LessonType, content: '# كتابة المقال\n\n1. المقدمة: تمهيد للموضوع\n2. العرض: الأفكار الرئيسية\n3. الخاتمة: خلاصة وتفتح', order: 1 },
+                ]}},
+            ]}
+        });
+    }
+
+    if (trainer2) {
+        await createCourseIfNotExists({
+            title: 'English Starter — Level A1', description: 'Your first steps in English. Alphabet, greetings, basic vocabulary.',
+            published: true, authorId: trainer2.id,
+            type: 'LANGUAGE' as CourseType, category: 'Language', language: 'Anglais', languageLevel: LanguageLevel.A1, packId: 400,
+            modules: { create: [
+                { title: 'First Steps', order: 1, lessons: { create: [
+                    { title: 'The Alphabet & Numbers', type: 'TEXT' as LessonType, content: '# The English Alphabet\nA B C D E F G H I J K L M N O P Q R S T U V W X Y Z\n\n# Numbers 1-20\none, two, three, four, five, six, seven, eight, nine, ten...', order: 1 },
+                    { title: 'Greetings & Introductions', type: 'TEXT' as LessonType, content: '# Hello!\n- Hello / Hi\n- My name is...\n- Nice to meet you\n- How are you? I\'m fine, thank you.', order: 2 },
+                ]}},
+            ]}
+        });
+
+        await createCourseIfNotExists({
+            title: 'Français Avancé — B2', description: 'Argumentation, compréhension orale avancée, et expression nuancée.',
+            published: true, authorId: trainer2.id,
+            type: 'LANGUAGE' as CourseType, category: 'Language', language: 'Français', languageLevel: LanguageLevel.B2, packId: 401,
+            modules: { create: [
+                { title: 'Argumentation', order: 1, lessons: { create: [
+                    { title: 'Construire un argument', type: 'TEXT' as LessonType, content: '# L\'argumentation\n\n1. Thèse : votre position\n2. Arguments : vos raisons\n3. Exemples : preuves concrètes\n4. Conclusion : synthèse', order: 1 },
+                ]}},
+            ]}
+        });
+    }
+
+    console.log('✅ Seeded additional courses');
+
+    // ═══════════════════════════════════════════════
+    // 16. ADDITIONAL ENROLLMENTS for new courses
+    // ═══════════════════════════════════════════════
+    console.log('🎓 Seeding additional enrollments...');
+    const extraEnrollments: [string, string][] = [
+        ['yassine@eduplus.tn', 'Calcul Numérique — 7ème'],
+        ['amine@eduplus.tn', 'Calcul Numérique — 7ème'],
+        ['ali@eduplus.tn', 'Calcul Numérique — 7ème'],
+        ['rim@eduplus.tn', 'Calcul Numérique — 7ème'],
+        ['lina@eduplus.tn', 'Probabilités et Statistiques — 1ère Sec'],
+        ['adam@eduplus.tn', 'Électricité et Circuits — 9ème'],
+    ];
+    let extraEnrollCount = 0;
+    for (const [email, title] of extraEnrollments) {
+        const student = userMap.get(email);
+        const course = courseMap.get(title);
+        if (!student || !course) continue;
+        const existing = await prisma.enrollment.findFirst({ where: { userId: student.id, courseId: course.id } });
+        if (!existing) { await prisma.enrollment.create({ data: { userId: student.id, courseId: course.id } }); extraEnrollCount++; }
+    }
+    console.log(`✅ Seeded ${extraEnrollCount} additional enrollments`);
+
+    // ═══════════════════════════════════════════════
     // FINAL SUMMARY
     // ═══════════════════════════════════════════════
     console.log('');
@@ -1523,50 +1861,31 @@ async function main() {
     console.log('════════════════════════════════════════════════════════════');
     console.log('');
     console.log('📊 Data Summary:');
-    console.log(`   Levels: ${academicLevels.length} (13 academic + language proficiency)`);
-    console.log(`   Packs: ${Object.values(subjectLists).flat().length + langData.length} (academic + language)`);
-    console.log(`   Groups: ${groupsToCreate.length} (academic + language)`);
+    console.log(`   Levels: ${academicLevels.length}`);
+    console.log(`   Packs: ${Object.values(subjectLists).flat().length + langData.length}`);
+    console.log(`   Groups: ${groupsToCreate.length}`);
     console.log(`   Users: 1 admin + ${trainerData.length} trainers + ${students.length} students`);
-    console.log(`     ↳ Verified & Active: ${students.filter(s => s.isVerified && s.isPaymentVerified).length}`);
-    console.log(`     ↳ Pending/Unverified: ${students.filter(s => !s.isVerified || !s.isPaymentVerified).length}`);
-    console.log(`   Subscriptions: ${students.reduce((sum, s) => sum + s.subscriptions.length, 0)}`);
-    console.log(`     ↳ ACTIVE: ${students.reduce((sum, s) => sum + s.subscriptions.filter(sub => sub.status === 'ACTIVE').length, 0)}`);
-    console.log(`     ↳ PAID: ${students.reduce((sum, s) => sum + s.subscriptions.filter(sub => sub.status === 'PAID').length, 0)}`);
-    console.log(`     ↳ PENDING: ${students.reduce((sum, s) => sum + s.subscriptions.filter(sub => sub.status === 'PENDING').length, 0)}`);
-    console.log(`     ↳ GROUP: ${students.reduce((sum, s) => sum + s.subscriptions.filter(sub => sub.type === 'GROUP').length, 0)}`);
-    console.log(`     ↳ INDIVIDUAL: ${students.reduce((sum, s) => sum + s.subscriptions.filter(sub => sub.type === 'INDIVIDUAL').length, 0)}`);
-    console.log(`   Courses: 14 (Math, Physics, SVT, Philosophy, Arabic, English, French)`);
-    console.log(`   Enrollments: ${enrollmentPairs.length}`);
-    console.log(`   Live Sessions: ${sessionsToCreate.length} (${sessionsToCreate.filter(s => s.status === 'ENDED').length} ended, ${sessionsToCreate.filter(s => s.status === 'SCHEDULED').length} scheduled)`);
-    console.log(`   Placement Tests: ${testsToCreate.length} (English, French, Spanish, German)`);
-    console.log(`   Notifications: ${notificationsToCreate.length} (ADMIN, COURSE, LIVE, SYSTEM)`);
-    console.log(`   Conversations: 3 (2 DMs + 1 group chat)`);
-    console.log(`   Messages: ~16 text messages`);
+    console.log(`   Courses: ~18+ (Math, Physics, SVT, Philo, Arabic, English, French)`);
+    console.log(`   Enrollments: ${enrollmentPairs.length + extraEnrollments.length}+`);
+    console.log(`   Quizzes: ${quizzesToCreate.length} with questions`);
+    console.log(`   Quiz Attempts: ${attemptData.length}+ with realistic scores`);
+    console.log(`   Lesson Progress: ${progressData.length}+ records`);
+    console.log(`   Live Sessions: ${sessionsToCreate.length}`);
+    console.log(`   Placement Tests: ${testsToCreate.length}`);
+    console.log(`   Notifications: ${notificationsToCreate.length}`);
+    console.log(`   Conversations: 3 (2 DMs + 1 group)`);
     console.log('');
-    console.log('🔑 Login Credentials (all passwords: password123):');
-    console.log('   ┌─────────────────────────────────────────────────────────┐');
-    console.log('   │ ADMIN:    admin@eduplus.tn                              │');
-    console.log('   │ TRAINERS: trainer1@eduplus.tn (Ahmed — Math)            │');
-    console.log('   │           trainer2@eduplus.tn (Sarah — Languages)       │');
-    console.log('   │           trainer3@eduplus.tn (Mehdi — Physics/SVT)     │');
-    console.log('   │           trainer4@eduplus.tn (Fatma — Arabic)          │');
-    console.log('   │ STUDENTS: yassine@eduplus.tn (7ème, verified, active)   │');
-    console.log('   │           amine@eduplus.tn   (7ème, verified)           │');
-    console.log('   │           mariem@eduplus.tn  (Languages, B1 English)    │');
-    console.log('   │           khalil@eduplus.tn  (Bac, verified)            │');
-    console.log('   │           rania@eduplus.tn   (Payment NOT verified)     │');
-    console.log('   │           ines@eduplus.tn    (NOT verified at all)      │');
-    console.log('   │           hana@eduplus.tn    (Needs placement test)     │');
-    console.log('   └─────────────────────────────────────────────────────────┘');
+    console.log('🔑 All passwords: password123');
+    console.log('   Admin:    admin@eduplus.tn');
+    console.log('   Trainers: trainer1-4@eduplus.tn');
+    console.log('   Students: yassine, amine, mariem, khalil, etc.@eduplus.tn');
     console.log('');
-    console.log('🧪 Test Scenarios:');
-    console.log('   • Login as yassine → Full student dashboard (courses, sessions, messages)');
-    console.log('   • Login as trainer1 → Course management, live sessions, student monitoring');
-    console.log('   • Login as admin → All admin features, user management, payments');
-    console.log('   • Login as rania → Redirect to verification page (payment pending)');
-    console.log('   • Login as ines → Redirect to verification page (not verified)');
-    console.log('   • Login as hana → Needs to take placement test first');
-    console.log('   • Login as mariem → Language student with test results and courses');
+    console.log('🧪 Key Test Scenarios:');
+    console.log('   • yassine → Full dashboard + quiz scores + lesson progress + recommendations');
+    console.log('   • mariem  → Language student + quiz attempts + AI recommendations');
+    console.log('   • khalil  → Bac student + analysis quiz + progression');
+    console.log('   • hana    → Needs placement test (UPGRADE recommendation trigger)');
+    console.log('   • trainer1 → Courses + quizzes + student monitoring with real data');
 }
 
 main()

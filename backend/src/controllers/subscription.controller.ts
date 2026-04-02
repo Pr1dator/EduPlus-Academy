@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import prisma from '../lib/prisma';
-import { getAvailableGroup } from '../lib/groupAssignment';
+import { assignUserToGroupForPack } from '../lib/groupAssignment';
 
 export const getAllSubscriptions = async (req: Request, res: Response) => {
     try {
@@ -40,7 +40,7 @@ export const updateSubscriptionStatus = async (req: Request, res: Response) => {
         const { id } = req.params;
         const { status } = req.body;
 
-        if (!['PENDING', 'PAID', 'ACTIVE', 'REJECTED'].includes(status)) {
+        if (!['PENDING', 'ACTIVE', 'REJECTED'].includes(status)) {
             return res.status(400).json({ status: 'error', message: 'Invalid status' });
         }
 
@@ -52,6 +52,23 @@ export const updateSubscriptionStatus = async (req: Request, res: Response) => {
                 pack: true
             }
         });
+
+        // When admin activates a subscription, auto-assign the student to a group
+        if (status === 'ACTIVE' && subscription.user && subscription.pack) {
+            const userId = subscription.userId;
+            const packId = subscription.packId;
+
+            await prisma.user.update({
+                where: { id: userId },
+                data: { isPaymentVerified: true }
+            });
+
+            try {
+                await assignUserToGroupForPack(userId, packId);
+            } catch (err) {
+                console.error(`Auto-group-assignment failed for user ${userId}, pack ${packId}:`, err);
+            }
+        }
 
         res.status(200).json({
             status: 'success',
@@ -79,7 +96,7 @@ export const addSubscription = async (req: any, res: Response) => {
             where: {
                 userId,
                 packId: parsedPackId,
-                status: { in: ['ACTIVE', 'PENDING', 'PAID'] }
+                status: { in: ['ACTIVE', 'PENDING'] }
             }
         });
 
@@ -107,33 +124,7 @@ export const addSubscription = async (req: any, res: Response) => {
             }
         });
 
-        // Auto-assign student to a group for this pack
-        const student = await prisma.user.findUnique({
-            where: { id: userId },
-            select: { selectedLevelId: true }
-        });
-
-        if (student?.selectedLevelId && subscription.pack && subscription.pack.category !== 'Language') {
-            const alreadyInGroup = await prisma.group.findFirst({
-                where: {
-                    levelId: student.selectedLevelId,
-                    packId: parsedPackId,
-                    students: { some: { id: userId } }
-                }
-            });
-
-            if (!alreadyInGroup) {
-                const group = await getAvailableGroup(student.selectedLevelId, parsedPackId);
-                await prisma.user.update({
-                    where: { id: userId },
-                    data: { groups: { connect: { id: group.id } } }
-                });
-                await prisma.group.update({
-                    where: { id: group.id },
-                    data: { currentCount: { increment: 1 } }
-                });
-            }
-        }
+        // Group assignment happens when admin activates the subscription (PENDING → ACTIVE)
 
         res.status(201).json({
             status: 'success',

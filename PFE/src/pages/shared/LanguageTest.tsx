@@ -7,6 +7,8 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { testService } from '../../services/testService';
+import { isLanguageCategory, packNameToLanguageCode } from '../../lib/utils';
+import { toast } from 'react-hot-toast';
 
 interface LanguageTestProps {
     initialLanguage?: 'FRENCH' | 'ENGLISH' | 'ITALIAN' | 'SPANISH' | 'GERMAN';
@@ -30,19 +32,8 @@ const LanguageTest: React.FC<LanguageTestProps> = ({ initialLanguage, allowedLan
         if (!user?.subscriptions) return undefined;
 
         return user.subscriptions
-            .filter((sub: any) => {
-                const cat = sub.pack?.category?.toLowerCase();
-                return cat === 'language' || cat === 'langues' || cat === 'langue';
-            })
-            .map((sub: any) => {
-                const name = (sub.pack?.name || '').toLowerCase();
-                if (name.includes('anglais') || name.includes('english')) return 'ENGLISH';
-                if (name.includes('français') || name.includes('french')) return 'FRENCH';
-                if (name.includes('italien') || name.includes('italian')) return 'ITALIAN';
-                if (name.includes('espagnol') || name.includes('spanish')) return 'SPANISH';
-                if (name.includes('allemand') || name.includes('german')) return 'GERMAN';
-                return null;
-            })
+            .filter((sub: any) => isLanguageCategory(sub.pack?.category))
+            .map((sub: any) => packNameToLanguageCode(sub.pack?.name || ''))
             .filter((lang): lang is ('FRENCH' | 'ENGLISH' | 'ITALIAN' | 'SPANISH' | 'GERMAN') => lang !== null);
     }, [allowedLanguages, user?.subscriptions]);
 
@@ -81,14 +72,14 @@ const LanguageTest: React.FC<LanguageTestProps> = ({ initialLanguage, allowedLan
             const res = await testService.getActiveTest(lang);
             if (res.data) {
                 if (!res.data.questions || res.data.questions.length === 0) {
-                    alert(`Le test pour ${langMap[lang]} a été publié mais il ne contient aucune question. Contactez un administrateur.`);
+                    toast.error(`Le test pour ${langMap[lang]} a été publié mais il ne contient aucune question. Contactez un administrateur.`);
                     setStatus('SELECT');
                     return;
                 }
                 setTest(res.data);
                 setStatus('TEST');
             } else {
-                alert(`Aucun test disponible pour ${langMap[lang]}.`);
+                toast.error(`Aucun test disponible pour ${langMap[lang]}.`);
                 if (onComplete) {
                     onComplete(null);
                 } else {
@@ -130,8 +121,10 @@ const LanguageTest: React.FC<LanguageTestProps> = ({ initialLanguage, allowedLan
             setResult(resultWithLang);
             await refreshUser();
             setStatus('RESULT');
+            toast.success("Test soumis avec succès !");
         } catch (error) {
             console.error('Submission failed:', error);
+            toast.error("Erreur lors de la soumission du test");
         } finally {
             setSubmitting(false);
         }

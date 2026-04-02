@@ -58,9 +58,31 @@ export const getDashboardStats = async (req: AuthRequest, res: Response) => {
             }
         });
 
-        // 4. Placeholder for Revenue (Simple calculation based on enrollments for now)
-        // In a real app, this would query a 'Payments' or 'Transactions' table.
-        const totalRevenue = studentEnrollments.length * 150; // Mock calculation: 150 DT per enrollment
+        // 4. Real Revenue Calculation from UserSubscriptions
+        // Find all groups led by this trainer and get their packIds
+        const trainerSpecs = await prisma.trainerSpecialization.findMany({
+            where: { trainerId },
+            include: { groups: { select: { packId: true } } }
+        });
+
+        const uniquePackIds = new Set<number>();
+        trainerSpecs.forEach(spec => {
+            spec.groups.forEach(group => {
+                if (group.packId) {
+                    uniquePackIds.add(group.packId);
+                }
+            });
+        });
+
+        const activeSubscriptions = await prisma.userSubscription.findMany({
+            where: {
+                status: 'ACTIVE',
+                packId: { in: Array.from(uniquePackIds) }
+            },
+            select: { price: true }
+        });
+
+        const totalRevenue = activeSubscriptions.reduce((sum, sub) => sum + sub.price, 0);
 
         // 5. Get live sessions count for this trainer
         const liveSessionsCount = await prisma.liveSession.count({
@@ -88,6 +110,204 @@ export const getDashboardStats = async (req: AuthRequest, res: Response) => {
 
     } catch (error) {
         console.error('Error fetching trainer stats:', error);
+        return res.status(500).json({ status: 'error', message: 'Internal Server Error' });
+    }
+};
+
+export const getStudentMonitoring = async (req: AuthRequest, res: Response) => {
+    try {
+        const trainerId = req.user?.userId ? parseInt(req.user.userId.toString()) : null;
+        if (!trainerId) {
+            return res.status(401).json({ status: 'error', message: 'Non autorisé' });
+        }
+
+        // 1. Get all courses by this trainer with their modules/lessons for total lesson count
+        const trainerCourses = await prisma.course.findMany({
+            where: { authorId: trainerId },
+            select: {
+                id: true,
+                title: true,
+                modules: {
+                    select: {
+                        lessons: { select: { id: true } }
+                    }
+                }
+            }
+        });
+
+        const courseIds = trainerCourses.map(c => c.id);
+        // Build a map of courseId -> total lesson count
+        const courseLessonCounts: Record<number, number> = {};
+        const allLessonIds: number[] = [];
+        trainerCourses.forEach(c => {
+            let count = 0;
+            c.modules.forEach(m => {
+                count += m.lessons.length;
+                m.lessons.forEach(l => allLessonIds.push(l.id));
+            });
+            courseLessonCounts[c.id] = count;
+        });
+
+        const totalLessonsAcrossCourses = allLessonIds.length;
+
+        // 2. Get all enrolled students with their user info
+        const enrollments = await prisma.enrollment.findMany({
+            where: { courseId: { in: courseIds } },
+            select: {
+                userId: true,
+                courseId: true,
+                enrolledAt: true,
+                user: {
+                    select: {
+                        id: true,
+                        fullName: true,
+                        email: true,
+                        avatar: true,
+                        updatedAt: true,
+                        groups: {
+                            include: { level: true }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Unique student IDs
+        const uniqueStudentIds = [...new Set(enrollments.map(e => e.userId))];
+
+        // 3. Get lesson progress for these students on these lessons
+        const lessonProgress = await prisma.lessonProgress.findMany({
+            where: {
+                userId: { in: uniqueStudentIds },
+                lessonId: { in: allLessonIds }
+            },
+            select: { userId: true, lessonId: true, completedAt: true }
+        });
+
+        // Build map: userId -> Set of completed lessonIds
+        const progressMap: Record<number, Set<number>> = {};
+        const lastActivityMap: Record<number, Date> = {};
+        lessonProgress.forEach(lp => {
+            if (!progressMap[lp.userId]) progressMap[lp.userId] = new Set();
+            progressMap[lp.userId].add(lp.lessonId);
+            // Track latest activity
+            const d = new Date(lp.completedAt);
+            if (!lastActivityMap[lp.userId] || d > lastActivityMap[lp.userId]) {
+                lastActivityMap[lp.userId] = d;
+            }
+        });
+
+        // 4. Get quiz attempts for these students on this trainer's quizzes
+        const trainerQuizzes = await prisma.quiz.findMany({
+            where: { authorId: trainerId },
+            select: { id: true }
+        });
+        const quizIds = trainerQuizzes.map(q => q.id);
+
+        const quizAttempts = await prisma.quizAttempt.findMany({
+            where: {
+                userId: { in: uniqueStudentIds },
+                quizId: { in: quizIds },
+                completedAt: { not: null }
+            },
+            select: { userId: true, score: true, totalQuestions: true, completedAt: true }
+        });
+
+        // Build map: userId -> { totalScore, totalQuestions, count }
+        const quizMap: Record<number, { totalScore: number; totalQuestions: number; count: number }> = {};
+        quizAttempts.forEach(a => {
+            if (!quizMap[a.userId]) quizMap[a.userId] = { totalScore: 0, totalQuestions: 0, count: 0 };
+            quizMap[a.userId].totalScore += a.score || 0;
+            quizMap[a.userId].totalQuestions += a.totalQuestions;
+            quizMap[a.userId].count += 1;
+            // Track latest quiz activity
+            if (a.completedAt) {
+                const d = new Date(a.completedAt);
+                if (!lastActivityMap[a.userId] || d > lastActivityMap[a.userId]) {
+                    lastActivityMap[a.userId] = d;
+                }
+            }
+        });
+
+        // 5. Build student list
+        const studentDataMap: Record<number, any> = {};
+        enrollments.forEach(e => {
+            if (!studentDataMap[e.userId]) {
+                const completedCount = progressMap[e.userId]?.size || 0;
+                const progressPct = totalLessonsAcrossCourses > 0
+                    ? Math.round((completedCount / totalLessonsAcrossCourses) * 100)
+                    : 0;
+                const quiz = quizMap[e.userId];
+                const avgScore = quiz && quiz.totalQuestions > 0
+                    ? Math.round((quiz.totalScore / quiz.totalQuestions) * 100)
+                    : null;
+                const lastActive = lastActivityMap[e.userId] || new Date(e.enrolledAt);
+
+                // Determine status
+                let status = 'Début';
+                if (progressPct >= 90) status = 'Presque fini';
+                else if (progressPct >= 60) status = 'En avance';
+                else if (progressPct >= 20) status = 'Régulier';
+
+                studentDataMap[e.userId] = {
+                    id: e.user.id,
+                    name: e.user.fullName,
+                    email: e.user.email,
+                    avatar: e.user.avatar,
+                    classInfo: e.user.groups.length > 0 
+                        ? e.user.groups.map((g: any) => `${g.level.name} - ${g.name}`).join(', ')
+                        : 'Sans classe',
+                    progress: progressPct,
+                    avgScore,
+                    quizCount: quiz?.count || 0,
+                    lastActive: lastActive.toISOString(),
+                    status,
+                };
+            }
+        });
+
+        const students = Object.values(studentDataMap).sort(
+            (a: any, b: any) => b.progress - a.progress
+        );
+
+        // 6. Aggregate stats
+        const totalStudents = students.length;
+        const avgCompletion = totalStudents > 0
+            ? Math.round(students.reduce((sum: number, s: any) => sum + s.progress, 0) / totalStudents)
+            : 0;
+
+        // Students inactive > 14 days
+        const twoWeeksAgo = new Date();
+        twoWeeksAgo.setDate(twoWeeksAgo.getDate() - 14);
+        const inactiveCount = students.filter(
+            (s: any) => new Date(s.lastActive) < twoWeeksAgo
+        ).length;
+
+        // New enrollments this month
+        const startOfMonth = new Date();
+        startOfMonth.setDate(1);
+        startOfMonth.setHours(0, 0, 0, 0);
+        const newEnrollmentsThisMonth = await prisma.enrollment.count({
+            where: {
+                courseId: { in: courseIds },
+                enrolledAt: { gte: startOfMonth }
+            }
+        });
+
+        return res.status(200).json({
+            status: 'success',
+            data: {
+                students,
+                stats: {
+                    avgCompletion,
+                    newEnrollmentsThisMonth,
+                    totalStudents,
+                    inactiveCount,
+                }
+            }
+        });
+    } catch (error) {
+        console.error('Error fetching student monitoring:', error);
         return res.status(500).json({ status: 'error', message: 'Internal Server Error' });
     }
 };

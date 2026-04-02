@@ -10,7 +10,7 @@ const features = [
 
 const LiveClasses = () => {
     return (
-        <section id="live" className="py-32 bg-riot-obsidian relative overflow-hidden">
+        <section id="live" className="py-32 bg-surface relative overflow-hidden section-divider-top">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
                 <div className="flex flex-col lg:flex-row gap-20 items-center">
                     <motion.div
@@ -27,11 +27,11 @@ const LiveClasses = () => {
                             Notre plateforme prend en charge l'hébergement vidéo haute vitesse, l'interaction des participants en temps réel et l'enregistrement automatique des sessions.
                         </p>
 
-                        <div className="grid grid-cols-2 gap-4">
+                        <div className="grid grid-cols-2 gap-6">
                             {features.map((f, i) => (
-                                <div key={i} className="flex items-center gap-4 p-6 bg-card border border-divider rounded-2xl transition-all hover:bg-card-hover group cursor-default">
-                                    <div className="transform group-hover:scale-125 transition-transform duration-300">{f.icon}</div>
-                                    <span className="text-[11px] font-black tracking-widest uppercase text-body">{f.title}</span>
+                                <div key={i} className="flex items-center gap-4 p-8 bg-card border border-divider rounded-[2rem] transition-all hover:bg-card-hover group cursor-default shadow-xl">
+                                    <div className="transform group-hover:scale-125 transition-transform duration-300 p-3 bg-surface rounded-xl border border-divider-soft shadow-inner">{f.icon}</div>
+                                    <span className="text-[12px] font-black tracking-widest uppercase text-heading">{f.title}</span>
                                 </div>
                             ))}
                         </div>
@@ -57,8 +57,8 @@ const LiveClasses = () => {
                                             <img src="https://i.pravatar.cc/150?u=arena" alt="Instructor" />
                                         </div>
                                         <div>
-                                            <div className="text-[13px] font-black tracking-widest text-heading uppercase mb-1">Session En Direct : Analyse Stratégique</div>
-                                            <div className="text-[10px] font-bold text-body uppercase tracking-widest">128 Participants en Ligne</div>
+                                            <div className="text-[13px] font-black tracking-widest text-white uppercase mb-1">Session En Direct : Analyse Stratégique</div>
+                                            <div className="text-[10px] font-bold text-white/70 uppercase tracking-widest">128 Participants en Ligne</div>
                                         </div>
                                     </div>
                                     <div className="px-4 py-1.5 bg-logo-yellow/20 border border-logo-yellow/40 text-logo-yellow text-[10px] font-black tracking-[0.2em] uppercase rounded-lg shadow-2xl animate-pulse">

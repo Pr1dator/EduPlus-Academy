@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
     Video,
     VideoOff,
@@ -9,13 +9,12 @@ import {
     Film,
     Play,
     ArrowLeft,
-    Users,
     Calendar
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../lib/api';
 import JitsiRoom from '../../components/live/JitsiRoom';
-import { getImageUrl } from '../../lib/utils';
+import { getImageUrl, formatSessionDate } from '../../lib/utils';
 
 interface LiveSessionData {
     id: number;
@@ -231,7 +230,7 @@ const StudentLiveSessions: React.FC = () => {
                                     </p>
                                 </div>
                                 <span className="px-3 py-1.5 rounded-lg bg-logo-yellow/10 border border-logo-yellow/20 text-logo-yellow text-[10px] font-black uppercase tracking-widest shrink-0">
-                                    Bientôt
+                                    {formatSessionDate(session.scheduledAt)}
                                 </span>
                             </div>
                         ))}

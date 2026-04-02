@@ -2,16 +2,16 @@ import { motion } from 'framer-motion';
 
 const CTA = ({ onStartClicked }: { onStartClicked: () => void }) => {
     return (
-        <section className="py-24 bg-riot-obsidian relative overflow-hidden">
-            <div className="absolute top-0 -left-20 w-96 h-96 bg-logo-blue/20 blur-[120px] rounded-full pointer-events-none" />
-            <div className="absolute bottom-0 -right-20 w-96 h-96 bg-logo-yellow/20 blur-[120px] rounded-full pointer-events-none" />
+        <section className="py-32 bg-surface relative overflow-hidden section-divider-top">
+            <div className="absolute top-0 -left-20 w-[600px] h-[600px] bg-logo-blue/10 dark:bg-logo-blue/15 blur-[150px] rounded-full pointer-events-none" />
+            <div className="absolute bottom-0 -right-20 w-[600px] h-[600px] bg-logo-yellow/10 dark:bg-logo-yellow/15 blur-[150px] rounded-full pointer-events-none" />
 
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
                 <motion.div
                     initial={{ opacity: 0, y: 20 }}
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true }}
-                    className="relative p-12 md:p-24 rounded-[4rem] overflow-hidden bg-card border border-divider backdrop-blur-2xl text-center shadow-2xl"
+                    className="relative p-16 md:p-32 rounded-[5rem] overflow-hidden bg-card border border-divider-soft backdrop-blur-3xl text-center shadow-[0_50px_100px_-20px_rgba(0,0,0,0.5)]"
                 >
                     <div className="absolute top-0 right-0 w-[400px] h-[400px] opacity-10 pointer-events-none translate-x-1/4 -translate-y-1/4">
                         <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">

@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import prisma from '../lib/prisma';
 import { getAvailableGroup } from '../lib/groupAssignment';
+import { isLanguageCategory, LANGUAGE_CATEGORIES, packNameToLanguageCode, languageCodeToLevelPrefix, languageLevelOrder } from '../lib/categoryUtils';
 
 export const getTests = async (req: Request, res: Response) => {
     try {
@@ -200,65 +201,88 @@ export const submitTest = async (req: Request, res: Response) => {
         const percentage = (score / test.questions.length) * 100;
 
         let assignedLevel = 'A1';
-        if (percentage >= 90) assignedLevel = 'C1';
-        else if (percentage >= 75) assignedLevel = 'B2';
-        else if (percentage >= 55) assignedLevel = 'B1';
-        else if (percentage >= 35) assignedLevel = 'A2';
+        if (percentage >= 95) assignedLevel = 'C2';
+        else if (percentage >= 80) assignedLevel = 'C1';
+        else if (percentage >= 65) assignedLevel = 'B2';
+        else if (percentage >= 50) assignedLevel = 'B1';
+        else if (percentage >= 30) assignedLevel = 'A2';
 
         // Store result
         const result = await prisma.languageTestResult.create({
             data: {
                 userId,
                 language: test.language,
-                score,
+                score: Math.round(percentage),
                 assignedLevel
             }
         });
 
         // Auto-assign to language group based on test result
-        const languageLevelRecord = await prisma.level.findFirst({
-            where: { name: assignedLevel, category: 'Language' }
+        // Level records are named "Anglais A1", "Français B2", etc.
+        const levelPrefix = languageCodeToLevelPrefix(test.language);
+        const fullLevelName = levelPrefix ? `${levelPrefix} ${assignedLevel}` : assignedLevel;
+
+        // Fix 1: Auto-create level if it doesn't exist (self-healing)
+        let languageLevelRecord = await prisma.level.findFirst({
+            where: { name: fullLevelName, category: 'Language' }
         });
 
-        if (languageLevelRecord) {
-            // Find the student's language pack matching this test language
-            const langNameMap: Record<string, string[]> = {
-                'ENGLISH': ['anglais', 'english'],
-                'FRENCH': ['français', 'french'],
-                'ITALIAN': ['italien', 'italian'],
-                'SPANISH': ['espagnol', 'spanish'],
-                'GERMAN': ['allemand', 'german']
-            };
-            const keywords = langNameMap[test.language] || [];
+        if (!languageLevelRecord && levelPrefix) {
+            console.log(`Auto-creating missing Language level: "${fullLevelName}"`);
+            languageLevelRecord = await prisma.level.upsert({
+                where: { name: fullLevelName },
+                update: { category: 'Language' },
+                create: {
+                    name: fullLevelName,
+                    category: 'Language',
+                    order: languageLevelOrder(levelPrefix, assignedLevel),
+                },
+            });
+        }
 
-            const langSubscription = await prisma.userSubscription.findFirst({
+        if (languageLevelRecord) {
+            // Fix 2: Also include PENDING subscriptions (student may take test before admin approves)
+            const allLangSubs = await prisma.userSubscription.findMany({
                 where: {
                     userId,
-                    status: { in: ['ACTIVE', 'PAID'] },
-                    pack: {
-                        category: 'Language',
-                        OR: keywords.map(kw => ({ name: { contains: kw, mode: 'insensitive' as const } }))
-                    }
+                    status: { in: ['ACTIVE', 'PENDING'] },
+                    pack: { category: { in: LANGUAGE_CATEGORIES } }
                 },
                 include: { pack: true }
             });
 
-            if (!langSubscription) {
-                console.warn(`No matching language pack subscription found for user ${userId}, language ${test.language}`);
+            const langSubscription = allLangSubs.find(sub =>
+                packNameToLanguageCode(sub.pack?.name || '') === test.language
+            );
+
+            // Fix 3: Fallback — find the language pack directly if no subscription matched
+            let fallbackPackId: number | null = null;
+            if (!langSubscription && levelPrefix) {
+                const langPack = await prisma.pack.findFirst({
+                    where: {
+                        category: { in: LANGUAGE_CATEGORIES },
+                        name: { contains: levelPrefix, mode: 'insensitive' },
+                    }
+                });
+                if (langPack) {
+                    fallbackPackId = langPack.id;
+                    console.log(`Using fallback pack "${langPack.name}" (id=${langPack.id}) for user ${userId}`);
+                }
             }
 
-            if (langSubscription) {
-                // Check if already in a group for this pack+level
+            const packIdForGroup = langSubscription?.packId ?? fallbackPackId;
+
+            if (packIdForGroup) {
                 const alreadyInGroup = await prisma.group.findFirst({
                     where: {
                         levelId: languageLevelRecord.id,
-                        packId: langSubscription.packId,
+                        packId: packIdForGroup,
                         students: { some: { id: userId } }
                     }
                 });
 
                 if (!alreadyInGroup) {
-                    const group = await getAvailableGroup(languageLevelRecord.id, langSubscription.packId);
+                    const group = await getAvailableGroup(languageLevelRecord.id, packIdForGroup);
                     await prisma.user.update({
                         where: { id: userId },
                         data: { groups: { connect: { id: group.id } } }
@@ -267,8 +291,25 @@ export const submitTest = async (req: Request, res: Response) => {
                         where: { id: group.id },
                         data: { currentCount: { increment: 1 } }
                     });
+                    console.log(`Assigned user ${userId} to group ${group.name} (level=${fullLevelName}, pack=${packIdForGroup})`);
                 }
+            } else {
+                console.warn(`No language pack found for user ${userId}, language ${test.language}`);
             }
+
+            // Fix 4: Update selectedLevelId so the user record reflects the language level
+            const currentUser = await prisma.user.findUnique({
+                where: { id: userId },
+                select: { selectedLevelId: true, studentGoal: true }
+            });
+            if (currentUser && (!currentUser.selectedLevelId || currentUser.studentGoal === 'LANGUAGES')) {
+                await prisma.user.update({
+                    where: { id: userId },
+                    data: { selectedLevelId: languageLevelRecord.id }
+                });
+            }
+        } else {
+            console.warn(`Could not resolve Language level for "${fullLevelName}".`);
         }
 
         // Smart Check: Does the user have other language tests remaining?
@@ -276,7 +317,7 @@ export const submitTest = async (req: Request, res: Response) => {
             where: { id: userId },
             include: {
                 subscriptions: {
-                    where: { status: { in: ['ACTIVE', 'PAID'] } },
+                    where: { status: { in: ['ACTIVE', 'PENDING'] } },
                     include: { pack: true }
                 },
                 testResults: true
@@ -285,19 +326,8 @@ export const submitTest = async (req: Request, res: Response) => {
 
         if (userWithSubs) {
             const requiredLanguages = userWithSubs.subscriptions
-                .filter(sub => {
-                    const cat = sub.pack?.category?.toLowerCase();
-                    return cat === 'language' || cat === 'langues' || cat === 'langue';
-                })
-                .map(sub => {
-                    const name = (sub.pack?.name || '').toLowerCase();
-                    if (name.includes('anglais') || name.includes('english')) return 'ENGLISH';
-                    if (name.includes('français') || name.includes('french')) return 'FRENCH';
-                    if (name.includes('italien') || name.includes('italian')) return 'ITALIAN';
-                    if (name.includes('espagnol') || name.includes('spanish')) return 'SPANISH';
-                    if (name.includes('allemand') || name.includes('german')) return 'GERMAN';
-                    return null;
-                })
+                .filter(sub => isLanguageCategory(sub.pack?.category))
+                .map(sub => packNameToLanguageCode(sub.pack?.name || ''))
                 .filter((l): l is 'FRENCH' | 'ENGLISH' | 'ITALIAN' | 'SPANISH' | 'GERMAN' => l !== null);
 
             const uniqueRequired = Array.from(new Set(requiredLanguages));

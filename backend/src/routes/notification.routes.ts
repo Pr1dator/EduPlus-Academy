@@ -9,7 +9,8 @@ router.get('/mine', authMiddleware, notificationController.getMyNotifications);
 router.get('/unread-count', authMiddleware, notificationController.getUnreadCount);
 router.patch('/read-all', authMiddleware, notificationController.markAllAsRead);
 router.patch('/:id/read', authMiddleware, notificationController.markAsRead);
-
+router.post('/:id/hide', authMiddleware, notificationController.hideNotification);
+router.post('/:id/restore', authMiddleware, notificationController.restoreNotification);
 // Admin routes
 router.post('/', authMiddleware, adminMiddleware, notificationController.createNotification);
 router.get('/', authMiddleware, adminMiddleware, notificationController.listAllNotifications);

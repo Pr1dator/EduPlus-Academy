@@ -1,16 +1,44 @@
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { TrendingUp, Users, Target, PieChart } from 'lucide-react';
+import { TrendingUp, Users, Target, GraduationCap } from 'lucide-react';
+import axios from 'axios';
 
-const stats = [
-    { label: 'TAUX DE RÉUSSITE', value: '4.9', sub: 'ÉVALUATION ÉTUDIANT', icon: <Target className="w-6 h-6" /> },
-    { label: 'PÉDAGOGIE', value: '98%', sub: 'PERFORMANCE', icon: <TrendingUp className="w-6 h-6" /> },
-    { label: 'CAPACITÉ', value: '200+', sub: 'COURS ACTIFS', icon: <Users className="w-6 h-6" /> },
-    { label: 'PRÉCISION', value: 'BI', sub: 'MODULE DE DÉCISION', icon: <PieChart className="w-6 h-6" /> }
-];
+const API_URL = 'http://localhost:5000/api';
 
 const StrategicInsights = () => {
+    const [statsData, setStatsData] = useState({
+        students: 500,
+        trainers: 25,
+        courses: 50
+    });
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        const fetchStats = async () => {
+            try {
+                const response = await axios.get(`${API_URL}/users/public-stats`);
+                if (response.data.status === 'success') {
+                    setStatsData(response.data.data);
+                }
+            } catch (error) {
+                console.error("Failed to fetch public stats:", error);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchStats();
+    }, []);
+
+    const stats = [
+        { label: 'ÉTUDIANTS', value: loading ? "..." : `+${statsData.students > 10 ? statsData.students : 500}`, icon: <Users className="w-6 h-6" /> },
+        { label: 'FORMATEURS', value: loading ? "..." : `+${statsData.trainers > 2 ? statsData.trainers : 25}`, icon: <Target className="w-6 h-6" /> },
+        { label: 'COURS ACTIFS', value: loading ? "..." : `+${statsData.courses > 5 ? statsData.courses : 50}`, icon: <GraduationCap className="w-6 h-6" /> },
+        { label: 'PÉDAGOGIE', value: '98%', icon: <TrendingUp className="w-6 h-6" /> }
+    ];
+
     return (
-        <section className="py-32 bg-riot-obsidian relative overflow-hidden">
+        <section className="py-32 bg-surface relative overflow-hidden">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-24 items-center">
                     <motion.div
@@ -27,19 +55,19 @@ const StrategicInsights = () => {
                             <h3 className="text-5xl md:text-6xl font-black mb-8 text-heading tracking-tight leading-tight">Perspectives <span className="text-logo-yellow">Stratégiques</span></h3>
                             <p className="text-body text-xl font-medium leading-relaxed mb-12">
                                 Tirez parti de données de haute précision pour évaluer la performance pédagogique et la santé financière.
-                                Notre module BI intégré transforme le comportement des étudiants en intelligence exploitable pour EduPlus.
+                                Notre plateforme intègre les statistiques en temps réel pour garantir l'excellence de notre académie.
                             </p>
 
                             <div className="space-y-8">
-                                <div className="p-6 bg-elevated border border-divider-soft rounded-2xl flex items-center justify-between group-hover:border-logo-blue/30 transition-all">
-                                    <span className="font-black text-[11px] tracking-[0.2em] text-subtle uppercase">État du Moteur d'Analyse</span>
+                                <div className="p-6 bg-elevated border border-divider rounded-2xl flex items-center justify-between group-hover:border-logo-blue/30 transition-all">
+                                    <span className="font-black text-[11px] tracking-[0.2em] text-subtle uppercase">État du Moteur</span>
                                     <span className="flex items-center gap-3 text-heading text-[11px] font-black uppercase tracking-widest">
-                                        <span className="w-2.5 h-2.5 rounded-full bg-logo-yellow animate-pulse shadow-[0_0_10px_rgba(255,180,0,1)]" /> Entièrement Opérationnel
+                                        <span className="w-2.5 h-2.5 rounded-full bg-logo-yellow animate-pulse shadow-[0_0_10px_rgba(255,180,0,1)]" /> En Temps Réel
                                     </span>
                                 </div>
                                 <button
                                     onClick={() => window.location.href = '/packs'}
-                                    className="w-full md:w-auto px-10 py-5 bg-elevated border border-divider text-heading font-black rounded-2xl hover:bg-logo-yellow hover:text-black hover:border-logo-yellow transition-all duration-300 shadow-xl active:scale-95"
+                                    className="w-full md:w-auto px-10 py-5 bg-elevated border border-divider text-heading font-black rounded-2xl hover:bg-logo-yellow hover:text-black transition-all duration-300 shadow-xl active:scale-95"
                                 >
                                     Découvrir Nos Packs
                                 </button>

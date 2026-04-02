@@ -14,6 +14,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import api from '../../lib/api';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'react-hot-toast';
 
 const VerifyPage: React.FC = () => {
     const { user, refreshUser } = useAuth();
@@ -22,10 +23,40 @@ const VerifyPage: React.FC = () => {
     const [paymentMethod, setPaymentMethod] = useState<'CC' | 'RIB' | 'PAYPAL' | null>(null);
     const [loading, setLoading] = useState(false);
     const [verifiedEmail, setVerifiedEmail] = useState(user?.isVerified || false);
+    const [ribFile, setRibFile] = useState<File | null>(null);
 
     const hasLanguagePack = user?.subscriptions?.some(
         s => (s.pack?.category === 'Language' || s.pack?.category === 'Langues')
     );
+
+    useEffect(() => {
+        const queryParams = new URLSearchParams(window.location.search);
+        const stripeStatus = queryParams.get('stripe');
+        const sessionId = queryParams.get('session_id');
+
+        const verifyStripe = async () => {
+            if (stripeStatus === 'success' && sessionId) {
+                setLoading(true);
+                try {
+                    await api.get(`/payments/verify-session?session_id=${sessionId}`);
+                    await refreshUser();
+                    // Clean URL
+                    window.history.replaceState({}, document.title, window.location.pathname);
+                } catch (error) {
+                    console.error('Failed to verify session:', error);
+                } finally {
+                    setLoading(false);
+                }
+            } else if (stripeStatus === 'success') {
+                 // Fallback if no session_id
+                 refreshUser();
+            }
+        };
+
+        verifyStripe();
+
+        // Let the effect run whenever user or hasLanguagePack changes
+    }, [window.location.search]); // We want to run this specifically on load/url change
 
     useEffect(() => {
         if (user?.isVerified && !user?.isPaymentVerified) {
@@ -47,8 +78,10 @@ const VerifyPage: React.FC = () => {
             await refreshUser();
             setVerifiedEmail(true);
             setStep('PAYMENT');
+            toast.success('Email vérifié avec succès');
         } catch (error) {
             console.error('Email verification failed', error);
+            toast.error('Erreur lors de la vérification');
         } finally {
             setLoading(false);
         }
@@ -57,7 +90,31 @@ const VerifyPage: React.FC = () => {
     const handleCCSuccess = async () => {
         setLoading(true);
         try {
-            await api.patch('/users/profile', { isPaymentVerified: true });
+            const res = await api.post('/payments/create-checkout-session');
+            if (res.data?.data?.url) {
+                window.location.href = res.data.data.url;
+            }
+        } catch (error) {
+            console.error('Payment failed', error);
+            setLoading(false);
+        }
+    };
+
+    const handleRIBSubmit = async () => {
+        if (!ribFile) {
+            toast.error("Veuillez téléverser un fichier");
+            return;
+        }
+        setLoading(true);
+        try {
+            const formData = new FormData();
+            formData.append('image', ribFile);
+            const uploadRes = await api.post('/upload/image', formData, {
+                headers: { 'Content-Type': 'multipart/form-data' }
+            });
+
+            await api.post('/payments/rib', { proofUrl: uploadRes.data.data.url });
+
             if (!hasLanguagePack) {
                 await api.patch('/users/profile', { hasPassedPlacementTest: true });
             }
@@ -67,35 +124,13 @@ const VerifyPage: React.FC = () => {
             } else {
                 setStep('SUCCESS');
             }
+            toast.success('Reçu soumis avec succès');
         } catch (error) {
-            console.error('Payment failed', error);
+            console.error('RIB submission failed', error);
+            toast.error('Erreur lors de la soumission du RIB');
         } finally {
             setLoading(false);
         }
-    };
-
-    const handleRIBSubmit = async () => {
-        setLoading(true);
-        // Simulate upload and submission
-        setTimeout(async () => {
-            try {
-                // In a real app, we'd upload the file and set status to PENDING_VERIFICATION
-                await api.patch('/users/profile', { isPaymentVerified: true }); // Auto-verify for demo
-                if (!hasLanguagePack) {
-                    await api.patch('/users/profile', { hasPassedPlacementTest: true });
-                }
-                await refreshUser();
-                if (hasLanguagePack) {
-                    setStep('TEST');
-                } else {
-                    setStep('SUCCESS');
-                }
-            } catch (error) {
-                console.error('RIB submission failed', error);
-            } finally {
-                setLoading(false);
-            }
-        }, 2000);
     };
 
     const handlePayPalSuccess = async () => {
@@ -111,8 +146,10 @@ const VerifyPage: React.FC = () => {
             } else {
                 setStep('SUCCESS');
             }
+            toast.success('Paiement PayPal réussi');
         } catch (error) {
             console.error('PayPal failed', error);
+            toast.error('Erreur lors du paiement PayPal');
         } finally {
             setLoading(false);
         }
@@ -207,19 +244,12 @@ const VerifyPage: React.FC = () => {
                 <AnimatePresence mode="wait">
                     {paymentMethod === 'CC' && (
                         <motion.div key="cc" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
-                            <div className="p-4 rounded-xl bg-card border border-divider">
-                                <label className="text-[10px] font-black uppercase text-subtle block mb-2 tracking-widest">Numéro de Carte</label>
-                                <input type="text" placeholder="•••• •••• •••• ••••" className="w-full bg-transparent text-heading font-bold outline-none" />
-                            </div>
-                            <div className="grid grid-cols-2 gap-4">
-                                <div className="p-4 rounded-xl bg-card border border-divider">
-                                    <label className="text-[10px] font-black uppercase text-subtle block mb-2 tracking-widest">Expiration</label>
-                                    <input type="text" placeholder="MM/YY" className="w-full bg-transparent text-heading font-bold outline-none" />
-                                </div>
-                                <div className="p-4 rounded-xl bg-card border border-divider">
-                                    <label className="text-[10px] font-black uppercase text-subtle block mb-2 tracking-widest">CVC</label>
-                                    <input type="text" placeholder="•••" className="w-full bg-transparent text-heading font-bold outline-none" />
-                                </div>
+                            <div className="p-6 rounded-2xl bg-card border border-dashed border-logo-blue space-y-4 text-center">
+                                <CreditCard className="w-12 h-12 text-logo-blue mx-auto" />
+                                <h4 className="text-sm font-bold text-heading">Paiement Sécurisé par Stripe</h4>
+                                <p className="text-xs text-subtle">
+                                    Vous allez être redirigé vers l'interface de paiement sécurisée de Stripe pour valider votre carte et régler votre abonnement.
+                                </p>
                             </div>
                             <button onClick={handleCCSuccess} disabled={loading} className="w-full py-4 rounded-xl bg-emerald-500 text-heading font-black hover:bg-emerald-600 transition-colors flex items-center justify-center gap-2">
                                 {loading ? <Loader2 className="animate-spin" /> : "Payer par Carte"}
@@ -250,9 +280,17 @@ const VerifyPage: React.FC = () => {
                             <div className="space-y-2">
                                 <label className="text-xs font-bold text-body">Preuve de virement (Capture/PDF)</label>
                                 <div className="relative group">
-                                    <div className="w-full py-8 border-2 border-dashed border-divider rounded-2xl flex flex-col items-center justify-center text-subtle group-hover:border-logo-blue/50 transition-colors cursor-pointer">
-                                        <Upload className="mb-2" />
-                                        <span className="text-xs font-bold">Cliquez pour téléverser votre reçu</span>
+                                    <input
+                                        type="file"
+                                        accept="image/*,.pdf"
+                                        onChange={(e) => setRibFile(e.target.files?.[0] || null)}
+                                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                                    />
+                                    <div className={`w-full py-8 border-2 border-dashed ${ribFile ? 'border-logo-blue bg-logo-blue/5' : 'border-divider'} rounded-2xl flex flex-col items-center justify-center text-subtle group-hover:border-logo-blue/50 transition-colors`}>
+                                        <Upload className={`mb-2 ${ribFile ? 'text-logo-blue' : ''}`} />
+                                        <span className={`text-xs font-bold ${ribFile ? 'text-heading' : ''}`}>
+                                            {ribFile ? ribFile.name : "Cliquez pour téléverser votre reçu"}
+                                        </span>
                                     </div>
                                 </div>
                             </div>

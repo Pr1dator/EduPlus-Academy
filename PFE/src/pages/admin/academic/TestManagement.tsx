@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { testService } from '../../../services/testService';
+import { toast } from 'react-hot-toast';
 
 interface Test {
     id: number;
@@ -54,8 +55,10 @@ const TestManagement: React.FC = () => {
             setNewTestTitle('');
             setIsCreating(false);
             fetchTests();
+            toast.success('Test créé avec succès');
         } catch (error) {
             console.error(error);
+            toast.error('Erreur lors de la création du test');
         }
     };
 
@@ -76,8 +79,10 @@ const TestManagement: React.FC = () => {
                 setSelectedTest({ ...selectedTest, isPublished: !currentStatus });
             }
             fetchTests();
+            toast.success(currentStatus ? 'Test dépublié' : 'Test publié');
         } catch (error) {
             console.error(error);
+            toast.error('Erreur lors du changement de statut');
         }
     };
 
@@ -89,9 +94,10 @@ const TestManagement: React.FC = () => {
                 setSelectedTest(null);
             }
             fetchTests();
+            toast.success('Test supprimé');
         } catch (error) {
             console.error(error);
-            alert('Échec de la suppression du test.');
+            toast.error('Échec de la suppression du test.');
         }
     };
 
@@ -108,8 +114,10 @@ const TestManagement: React.FC = () => {
             const updatedTest = { ...selectedTest, questions: [...(selectedTest.questions || []), res.data] };
             setSelectedTest(updatedTest);
             startEditing(res.data);
+            toast.success('Question ajoutée');
         } catch (error) {
             console.error(error);
+            toast.error('Erreur lors de l’ajout de la question');
         }
     };
 
@@ -127,8 +135,10 @@ const TestManagement: React.FC = () => {
             );
             setSelectedTest({ ...selectedTest, questions: updatedQuestions });
             setEditingQuestionId(null);
+            toast.success('Question mise à jour');
         } catch (error) {
             console.error(error);
+            toast.error('Erreur lors de la mise à jour de la question');
         }
     };
 
@@ -138,8 +148,10 @@ const TestManagement: React.FC = () => {
             const updatedQuestions = selectedTest.questions.filter((q: any) => q.id !== id);
             setSelectedTest({ ...selectedTest, questions: updatedQuestions });
             if (editingQuestionId === id) setEditingQuestionId(null);
+            toast.success('Question supprimée');
         } catch (error) {
             console.error(error);
+            toast.error('Erreur lors de la suppression de la question');
         }
     };
 
@@ -150,9 +162,9 @@ const TestManagement: React.FC = () => {
         try {
             setImportLoading(true);
             await testService.importQuestions(selectedTest.id, file);
-            alert("Fichier importé avec succès ! L'analyse IA sera bientôt disponible.");
+            toast.success("Fichier importé avec succès ! L'analyse IA sera bientôt disponible.", { duration: 5000 });
         } catch (error) {
-            alert("Échec de l'importuration.");
+            toast.error("Échec de l'importation.");
         } finally {
             setImportLoading(false);
             e.target.value = '';

@@ -24,7 +24,7 @@ const testimonials = [
 
 const Testimonials = () => {
     return (
-        <section className="py-32 bg-riot-obsidian relative overflow-hidden">
+        <section id="testimonials" className="py-32 bg-surface relative overflow-hidden section-divider-top">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
                 <motion.div
                     initial={{ opacity: 0, y: 20 }}
@@ -67,7 +67,7 @@ const Testimonials = () => {
                     ))}
                 </div>
             </div>
-            <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-full h-[500px] bg-logo-yellow/5 blur-[150px] rounded-full pointer-events-none -z-10" />
+            <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-full h-[500px] bg-logo-blue/5 dark:bg-logo-blue/10 blur-[150px] rounded-full pointer-events-none -z-10" />
         </section>
     );
 };

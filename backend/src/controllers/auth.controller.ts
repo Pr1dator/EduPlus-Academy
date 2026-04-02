@@ -2,7 +2,6 @@ import { Request, Response } from 'express';
 import prisma from '../lib/prisma';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
-import { getAvailableGroup } from '../lib/groupAssignment';
 
 const JWT_SECRET = process.env.JWT_SECRET;
 if (!JWT_SECRET) {
@@ -20,20 +19,6 @@ export const register = async (req: Request, res: Response) => {
 
         if (existingUser) {
             return res.status(400).json({ status: 'error', message: 'L\'utilisateur existe déjà' });
-        }
-
-        // Auto-assign student to one group per academic pack
-        let assignedGroupIds: number[] = [];
-        if (role === 'STUDENT' && levelId && studentGoal !== 'LANGUAGES' && selectedPacks?.length > 0) {
-            const parsedLevelId = parseInt(levelId);
-            for (const selection of selectedPacks) {
-                const packIdNum = parseInt(selection.packId);
-                const pack = await prisma.pack.findUnique({ where: { id: packIdNum } });
-                if (pack && pack.category !== 'Language') {
-                    const group = await getAvailableGroup(parsedLevelId, packIdNum);
-                    assignedGroupIds.push(group.id);
-                }
-            }
         }
 
         // Hash password
@@ -62,9 +47,6 @@ export const register = async (req: Request, res: Response) => {
                 role: (role || 'STUDENT') as any,
                 studentGoal: studentGoal || 'ACADEMIC',
                 selectedLevelId: (role === 'STUDENT' && levelId) ? parseInt(levelId) : null,
-                groups: assignedGroupIds.length > 0 ? {
-                    connect: assignedGroupIds.map(id => ({ id }))
-                } : undefined,
                 subscriptions: role === 'STUDENT' && subscriptionData.length > 0 ? {
                     create: subscriptionData
                 } : undefined
@@ -81,14 +63,6 @@ export const register = async (req: Request, res: Response) => {
                 }
             }
         });
-
-        // Update currentCount for assigned groups
-        for (const groupId of assignedGroupIds) {
-            await prisma.group.update({
-                where: { id: groupId },
-                data: { currentCount: { increment: 1 } }
-            });
-        }
 
         // Generate JWT
         const token = jwt.sign(

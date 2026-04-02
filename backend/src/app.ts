@@ -16,6 +16,9 @@ import placementTestRoutes from './routes/placementTest.routes';
 import trainerRoutes from './routes/trainer.routes';
 import liveRoutes from './routes/live.routes';
 import notificationRoutes from './routes/notification.routes';
+import paymentRoutes from './routes/payment.routes';
+import quizRoutes from './routes/quiz.routes';
+import aiChatRoutes from './routes/aiChat.routes';
 
 
 const app: Application = express();
@@ -40,6 +43,10 @@ app.use(cors({
     credentials: true
 }));
 app.use(morgan('dev'));
+
+// STRIPE WEBHOOK NEEDS RAW BODY
+app.use('/api/payments/webhook', express.raw({ type: 'application/json' }));
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
@@ -58,8 +65,11 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/subscriptions', subscriptionRoutes);
 app.use('/api/tests', placementTestRoutes);
 app.use('/api/trainer', trainerRoutes);
+app.use('/api/payments', paymentRoutes);
 app.use('/api/live', liveRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/quizzes', quizRoutes);
+app.use('/api/ai-chat', aiChatRoutes);
 
 
 app.get('/api/health', (req: Request, res: Response) => {

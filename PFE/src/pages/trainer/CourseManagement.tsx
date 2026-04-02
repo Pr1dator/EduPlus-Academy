@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import api from '../../lib/api';
 import { getImageUrl } from '../../lib/utils';
+import { toast } from 'react-hot-toast';
 
 interface CourseManagementProps {
     initialCourses?: any[];
@@ -102,9 +103,10 @@ const CourseManagement: React.FC<CourseManagementProps> = ({
         try {
             await api.delete(`/courses/${id}`);
             setLocalCourses(prev => prev.filter(c => c.id !== id));
+            toast.success("Cours supprimé avec succès");
         } catch (error) {
             console.error("Delete failed", error);
-            alert("Erreur lors de la suppression du cours.");
+            toast.error("Erreur lors de la suppression du cours.");
         }
     };
 

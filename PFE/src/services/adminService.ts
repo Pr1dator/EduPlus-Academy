@@ -6,6 +6,10 @@ export const adminService = {
         const response = await api.get('/admin/stats');
         return response.data;
     },
+    getBIStats: async (params?: { startDate?: string; endDate?: string; levelId?: number }) => {
+        const response = await api.get('/admin/bi', { params });
+        return response.data;
+    },
 
     // Users
     getUsers: async () => {

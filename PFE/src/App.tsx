@@ -11,6 +11,7 @@ import Testimonials from './components/home/Testimonials';
 import CTA from './components/home/CTA';
 import AuthModal from './components/auth/AuthModal';
 import { useState, useEffect } from 'react';
+import { Toaster } from 'react-hot-toast';
 import StudentDashboard from './pages/student/StudentDashboard';
 import TrainerDashboard from './pages/trainer/TrainerDashboard';
 import { AuthProvider } from './context/AuthContext';
@@ -21,6 +22,7 @@ import LanguageTest from './pages/shared/LanguageTest';
 import VerifyPage from './pages/auth/VerifyPage';
 import PacksPage from './pages/PacksPage';
 import AboutPage from './pages/AboutPage';
+import ProtectedRoute from './components/auth/ProtectedRoute';
 
 const LandingPage = () => (
   <main>
@@ -78,7 +80,35 @@ function AppContent() {
   };
 
   return (
-    <div className="min-h-screen bg-riot-obsidian text-heading selection:bg-riot-teal/30">
+    <div className="min-h-screen bg-riot-obsidian text-heading selection:bg-riot-teal/30 relative">
+      <Toaster
+        position="top-center"
+        toastOptions={{
+          duration: 3000,
+          style: {
+            background: 'var(--color-card)',
+            color: 'var(--color-heading)',
+            border: '1px solid var(--color-divider)',
+            borderRadius: '1rem',
+            padding: '16px',
+            boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+            fontSize: '0.875rem',
+            fontWeight: 500,
+          },
+          success: {
+            iconTheme: {
+              primary: 'var(--color-success)',
+              secondary: 'var(--color-card)',
+            },
+          },
+          error: {
+            iconTheme: {
+              primary: 'var(--color-error)',
+              secondary: 'var(--color-card)',
+            },
+          },
+        }}
+      />
       <Routes>
         <Route path="/" element={
           <>
@@ -91,9 +121,21 @@ function AppContent() {
             />
           </>
         } />
-        <Route path="/student-dashboard" element={<StudentDashboard />} />
-        <Route path="/trainer-dashboard" element={<TrainerDashboard />} />
-        <Route path="/admin" element={<AdminDashboard />} />
+        <Route path="/student-dashboard" element={
+          <ProtectedRoute allowedRoles={['STUDENT']}>
+            <StudentDashboard />
+          </ProtectedRoute>
+        } />
+        <Route path="/trainer-dashboard" element={
+          <ProtectedRoute allowedRoles={['TRAINER']}>
+            <TrainerDashboard />
+          </ProtectedRoute>
+        } />
+        <Route path="/admin" element={
+          <ProtectedRoute allowedRoles={['ADMIN']}>
+            <AdminDashboard />
+          </ProtectedRoute>
+        } />
         <Route path="/signup" element={<SignupPage />} />
         <Route path="/language-test" element={<LanguageTest />} />
         <Route path="/verify" element={<VerifyPage />} />

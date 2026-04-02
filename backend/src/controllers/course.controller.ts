@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import prisma from '../lib/prisma';
 import { createSystemNotification } from './notification.controller';
+import { AuthRequest } from '../middleware/auth.middleware';
 
 export const createCourse = async (req: Request, res: Response) => {
     try {
@@ -57,15 +58,31 @@ export const createCourse = async (req: Request, res: Response) => {
             }
         });
 
-        // Auto-notify students about the new course
+        // Resolve relevant packs for the course to target notifications
         const author = await prisma.user.findUnique({ where: { id: parsedAuthorId }, select: { fullName: true } });
-        createSystemNotification({
-            title: '📚 Nouveau cours disponible',
-            message: `"${course.title}" vient d'être publié par ${author?.fullName || 'un formateur'}. Découvrez-le maintenant !`,
-            target: 'STUDENTS',
-            type: 'COURSE',
-            sourceId: course.id,
-        });
+        
+        if (parsedGroupId) {
+            const group = await prisma.group.findUnique({ where: { id: parsedGroupId }, select: { packId: true } });
+            createSystemNotification({
+                title: '📚 Nouveau cours disponible',
+                message: `"${course.title}" vient d'être publié par ${author?.fullName || 'un formateur'}. Découvrez-le maintenant !`,
+                target: 'GROUP',
+                type: 'COURSE',
+                sourceId: course.id,
+                groupId: parsedGroupId,
+                packId: group?.packId || undefined,
+            });
+        } else {
+            // Target students who are eligible for this course based on their packs and level.
+            // For now, we will create a 'STUDENTS' notification, but the backend fetch/socket will filter it.
+            createSystemNotification({
+                title: '📚 Nouveau cours disponible',
+                message: `"${course.title}" vient d'être publié par ${author?.fullName || 'un formateur'}. Découvrez-le maintenant !`,
+                target: 'STUDENTS',
+                type: 'COURSE',
+                sourceId: course.id,
+            });
+        }
 
         res.status(201).json({ status: 'success', data: course });
     } catch (error) {
@@ -74,28 +91,103 @@ export const createCourse = async (req: Request, res: Response) => {
     }
 };
 
+export const getSubjectAliases = (sub: string) => {
+    const results = [sub, sub.toLowerCase(), sub.toUpperCase(), sub.charAt(0).toUpperCase() + sub.slice(1)];
+    const s = sub.toLowerCase();
+    if (s.includes('math')) results.push('Mathématiques', 'Math', 'math', 'Maths', 'maths');
+    if (s.includes('phys') || s.includes('chimie')) results.push('Physique-Chimie', 'Physique', 'physique', 'Chimie', 'chimie');
+    if (s.includes('svt')) results.push('SVT', 'svt', 'Svt', 'Science', 'Sciences');
+
+    // Language mappings
+    if (s.includes('angl') || s.includes('engl')) results.push('Anglais', 'ANGLAIS', 'ENGLISH', 'English', 'engl');
+    if (s.includes('fran') || s.includes('fren')) results.push('Français', 'FRANCAIS', 'FRENCH', 'French', 'fren');
+    if (s.includes('esp') || s.includes('span')) results.push('Espagnol', 'ESPAGNOL', 'SPANISH', 'Spanish', 'span');
+    if (s.includes('ital')) results.push('Italien', 'ITALIEN', 'ITALIAN', 'Italian');
+    if (s.includes('alle') || s.includes('germ')) results.push('Allemand', 'ALLEMAND', 'GERMAN', 'German');
+
+    return [...new Set(results)]; // Unique
+};
+
+export const getStudentCourseWhereClause = async (userId: number) => {
+    const activeSubscriptions = await prisma.userSubscription.findMany({
+        where: {
+            userId: userId,
+            status: 'ACTIVE'
+        },
+        include: { pack: true }
+    });
+
+    // Academic subjects the student has paid for
+    const subscribedAcademicSubjects = activeSubscriptions
+        .filter(s => s.pack.category !== 'Language')
+        .map(s => s.pack.name);
+
+    const subjectFilters = subscribedAcademicSubjects.flatMap(getSubjectAliases);
+
+    // Languages the student has paid for
+    const subscribedLanguages = activeSubscriptions
+        .filter(s => s.pack.category === 'Language' || s.pack.category === 'Langues')
+        .map(s => s.pack.name.replace('Pack ', '').trim());
+    const subscribedLanguageAliases = subscribedLanguages.flatMap(getSubjectAliases);
+
+    // Get language test results
+    const testResults = await prisma.languageTestResult.findMany({
+        where: { userId: userId }
+    });
+
+    // Build language filters (Subscription + Test result required)
+    const levelHierarchy = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+    const languageConditions = testResults
+        .filter(tr => subscribedLanguageAliases.includes(tr.language))
+        .map(tr => {
+            const assignedIdx = tr.assignedLevel ? levelHierarchy.indexOf(tr.assignedLevel) : -1;
+            const accessibleLevels = assignedIdx >= 0
+                ? levelHierarchy.slice(0, assignedIdx + 1)
+                : [tr.assignedLevel];
+
+            return {
+                category: { in: ['Language', 'Langues', 'Langue', 'language', 'langues'] },
+                language: { in: getSubjectAliases(tr.language) },
+                languageLevel: { in: accessibleLevels as any }
+            };
+        });
+
+    // Get student level/group context
+    const activePackIds = activeSubscriptions.map(s => s.packId);
+    const studentGroupsWithLevel = await prisma.group.findMany({
+        where: {
+            students: { some: { id: userId } },
+            OR: [
+                { packId: { in: activePackIds } },
+                { packId: null }
+            ]
+        },
+        select: { levelId: true, id: true }
+    });
+    const studentLevelIds = studentGroupsWithLevel.map(g => g.levelId);
+    const studentGroupIds = studentGroupsWithLevel.map(g => g.id);
+
+    return {
+        OR: [
+            // Academic path: Level/Group match AND Subject match
+            {
+                levelId: { in: studentLevelIds },
+                subject: { in: subjectFilters },
+                OR: [
+                    { groups: { none: {} } },
+                    { groups: { some: { id: { in: studentGroupIds } } } }
+                ]
+            },
+            // Language path: Subscription + Placement match
+            ...languageConditions
+        ]
+    };
+};
+
 export const getCourses = async (req: any, res: Response) => {
     try {
         const { levelId, groupId, subject, type, languageLevel, category, language, authorId, title } = req.query;
         const user = req.user; // From authMiddleware
-
-        // Helper for subject aliases
-        const getSubjectAliases = (sub: string) => {
-            const results = [sub, sub.toLowerCase(), sub.toUpperCase(), sub.charAt(0).toUpperCase() + sub.slice(1)];
-            const s = sub.toLowerCase();
-            if (s.includes('math')) results.push('Mathématiques', 'Math', 'math', 'Maths', 'maths');
-            if (s.includes('phys') || s.includes('chimie')) results.push('Physique-Chimie', 'Physique', 'physique', 'Chimie', 'chimie');
-            if (s.includes('svt')) results.push('SVT', 'svt', 'Svt', 'Science', 'Sciences');
-
-            // Language mappings
-            if (s.includes('angl') || s.includes('engl')) results.push('Anglais', 'ANGLAIS', 'ENGLISH', 'English', 'engl');
-            if (s.includes('fran') || s.includes('fren')) results.push('Français', 'FRANCAIS', 'FRENCH', 'French', 'fren');
-            if (s.includes('esp') || s.includes('span')) results.push('Espagnol', 'ESPAGNOL', 'SPANISH', 'Spanish', 'span');
-            if (s.includes('ital')) results.push('Italien', 'ITALIEN', 'ITALIAN', 'Italian');
-            if (s.includes('alle') || s.includes('germ')) results.push('Allemand', 'ALLEMAND', 'GERMAN', 'German');
-
-            return [...new Set(results)]; // Unique
-        };
 
         let where: any = {};
 
@@ -111,78 +203,7 @@ export const getCourses = async (req: any, res: Response) => {
             where.published = true;
         } else if (user.role === 'STUDENT') {
             where.published = true;
-
-            // Get active subscriptions and their pack names/categories
-            const activeSubscriptions = await prisma.userSubscription.findMany({
-                where: {
-                    userId: user.userId,
-                    status: { in: ['ACTIVE', 'PAID'] }
-                },
-                include: { pack: true }
-            });
-
-            // Academic subjects the student has paid for
-            const subscribedAcademicSubjects = activeSubscriptions
-                .filter(s => s.pack.category !== 'Language')
-                .map(s => s.pack.name);
-
-            const subjectFilters = subscribedAcademicSubjects.flatMap(getSubjectAliases);
-
-            // Languages the student has paid for
-            const subscribedLanguages = activeSubscriptions
-                .filter(s => s.pack.category === 'Language')
-                .map(s => s.pack.name.replace('Pack ', ''));
-
-            // Get language test results
-            const testResults = await prisma.languageTestResult.findMany({
-                where: { userId: user.userId }
-            });
-
-            // Build language filters (Subscription + Test result required)
-            const levelHierarchy = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
-            const languageConditions = testResults
-                .filter(tr => subscribedLanguages.includes(tr.language))
-                .map(tr => {
-                    const assignedIdx = tr.assignedLevel ? levelHierarchy.indexOf(tr.assignedLevel) : -1;
-                    const accessibleLevels = assignedIdx >= 0
-                        ? levelHierarchy.slice(0, assignedIdx + 1)
-                        : [tr.assignedLevel];
-
-                    return {
-                        category: { in: ['Language', 'Langues'] },
-                        language: tr.language,
-                        languageLevel: { in: accessibleLevels as any }
-                    };
-                });
-
-            // Get student level/group context
-            const activePackIds = activeSubscriptions.map(s => s.packId);
-            const studentGroupsWithLevel = await prisma.group.findMany({
-                where: {
-                    students: { some: { id: user.userId } },
-                    OR: [
-                        { packId: { in: activePackIds } },
-                        { packId: null }
-                    ]
-                },
-                select: { levelId: true, id: true }
-            });
-            const studentLevelIds = studentGroupsWithLevel.map(g => g.levelId);
-            const studentGroupIds = studentGroupsWithLevel.map(g => g.id);
-
-            where.OR = [
-                // Academic path: Level/Group match AND Subject match
-                {
-                    levelId: { in: studentLevelIds },
-                    subject: { in: subjectFilters },
-                    OR: [
-                        { groups: { none: {} } },
-                        { groups: { some: { id: { in: studentGroupIds } } } }
-                    ]
-                },
-                // Language path: Subscription + Placement match
-                ...languageConditions
-            ];
+            where.OR = (await getStudentCourseWhereClause(user.userId)).OR;
         } else if (user.role === 'TRAINER') {
             // Trainers see only their own courses by default
             where.authorId = user.userId;
@@ -399,6 +420,79 @@ export const deleteCourse = async (req: Request, res: Response) => {
         res.status(500).json({ status: 'error', message: 'Erreur lors de la suppression du cours' });
     }
 };
+
+export const toggleLessonComplete = async (req: AuthRequest, res: Response) => {
+    try {
+        const userId = req.user?.userId;
+        const lessonId = parseInt(req.params.lessonId as string);
+
+        if (!userId || isNaN(lessonId)) {
+            return res.status(400).json({ status: 'error', message: 'Paramètres invalides' });
+        }
+
+        const existing = await prisma.lessonProgress.findUnique({
+            where: { userId_lessonId: { userId, lessonId } }
+        });
+
+        if (existing) {
+            await prisma.lessonProgress.delete({ where: { id: existing.id } });
+            return res.status(200).json({ status: 'success', data: { completed: false, lessonId } });
+        }
+
+        await prisma.lessonProgress.create({ data: { userId, lessonId } });
+        res.status(200).json({ status: 'success', data: { completed: true, lessonId } });
+    } catch (error) {
+        console.error('Toggle lesson complete error:', error);
+        res.status(500).json({ status: 'error', message: 'Échec du changement de statut' });
+    }
+};
+
+export const getCourseProgress = async (req: AuthRequest, res: Response) => {
+    try {
+        const userId = req.user?.userId;
+        const courseId = parseInt(req.params.id as string);
+
+        if (!userId || isNaN(courseId)) {
+            return res.status(400).json({ status: 'error', message: 'Paramètres invalides' });
+        }
+
+        const course = await prisma.course.findUnique({
+            where: { id: courseId },
+            select: {
+                modules: {
+                    select: { lessons: { select: { id: true } } }
+                }
+            }
+        });
+
+        if (!course) {
+            return res.status(404).json({ status: 'error', message: 'Cours non trouvé' });
+        }
+
+        const allLessonIds = course.modules.flatMap(m => m.lessons.map(l => l.id));
+
+        const completedLessons = await prisma.lessonProgress.findMany({
+            where: { userId, lessonId: { in: allLessonIds } },
+            select: { lessonId: true }
+        });
+
+        res.status(200).json({
+            status: 'success',
+            data: {
+                completedLessonIds: completedLessons.map(lp => lp.lessonId),
+                totalLessons: allLessonIds.length,
+                completedCount: completedLessons.length,
+                progressPercent: allLessonIds.length > 0
+                    ? Math.round((completedLessons.length / allLessonIds.length) * 100)
+                    : 0
+            }
+        });
+    } catch (error) {
+        console.error('Get course progress error:', error);
+        res.status(500).json({ status: 'error', message: 'Échec de la récupération de la progression' });
+    }
+};
+
 export const getCourseMetadata = async (req: Request, res: Response) => {
     try {
         const { category } = req.query;

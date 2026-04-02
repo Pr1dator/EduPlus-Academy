@@ -69,6 +69,8 @@ const TrainerLiveSessions: React.FC = () => {
     const [showCreateModal, setShowCreateModal] = useState(false);
     const [newTitle, setNewTitle] = useState('');
     const [selectedGroupId, setSelectedGroupId] = useState<number | null>(null);
+    const [startInstantly, setStartInstantly] = useState(true);
+    const [scheduledAt, setScheduledAt] = useState('');
 
     // Recording modal state
     const [uploadSessionId, setUploadSessionId] = useState<number | null>(null);
@@ -154,16 +156,27 @@ const TrainerLiveSessions: React.FC = () => {
 
     const handleCreate = async () => {
         if (!selectedGroupId || !newTitle.trim()) return;
+        if (!startInstantly && !scheduledAt) return;
+        
         setActionLoading(true);
         try {
             const res = await api.post('/live/sessions', {
                 groupId: selectedGroupId,
-                title: newTitle.trim()
+                title: newTitle.trim(),
+                startInstantly,
+                scheduledAt: startInstantly ? null : scheduledAt
             });
-            setSessions(prev => [res.data.data, ...prev]);
+            const newSession = res.data.data;
+            setSessions(prev => [newSession, ...prev]);
             setShowCreateModal(false);
             setNewTitle('');
             setSelectedGroupId(null);
+            setStartInstantly(true);
+            setScheduledAt('');
+            
+            if (startInstantly) {
+                handleJoin(newSession);
+            }
         } catch (error) {
             console.error('Failed to create session', error);
         } finally {
@@ -554,8 +567,44 @@ const TrainerLiveSessions: React.FC = () => {
                                 </div>
 
                                 <div className="space-y-2">
+                                    <label className="text-xs font-black uppercase tracking-widest text-subtle">Mode de démarrage</label>
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <button
+                                            onClick={() => setStartInstantly(true)}
+                                            className={`py-3 px-4 rounded-xl border text-sm font-bold flex items-center justify-center gap-2 transition-all ${startInstantly
+                                                ? 'bg-logo-yellow/10 border-logo-yellow/30 text-heading'
+                                                : 'bg-elevated border-divider-soft text-body hover:border-divider'
+                                                }`}
+                                        >
+                                            <Play className="w-4 h-4" /> Maintenant
+                                        </button>
+                                        <button
+                                            onClick={() => setStartInstantly(false)}
+                                            className={`py-3 px-4 rounded-xl border text-sm font-bold flex items-center justify-center gap-2 transition-all ${!startInstantly
+                                                ? 'bg-logo-yellow/10 border-logo-yellow/30 text-heading'
+                                                : 'bg-elevated border-divider-soft text-body hover:border-divider'
+                                                }`}
+                                        >
+                                            <Clock className="w-4 h-4" /> Programmer
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {!startInstantly && (
+                                    <div className="space-y-2 animate-in fade-in slide-in-from-top-2 duration-300">
+                                        <label className="text-xs font-black uppercase tracking-widest text-subtle">Date et Heure</label>
+                                        <input
+                                            type="datetime-local"
+                                            value={scheduledAt}
+                                            onChange={(e) => setScheduledAt(e.target.value)}
+                                            className="w-full bg-elevated border border-divider rounded-xl py-3.5 px-4 text-sm text-heading focus:outline-none focus:border-logo-yellow/40 transition-all font-bold"
+                                        />
+                                    </div>
+                                )}
+
+                                <div className="space-y-2">
                                     <label className="text-xs font-black uppercase tracking-widest text-subtle">Choisir un Groupe</label>
-                                    <div className="grid grid-cols-1 gap-2 max-h-[300px] overflow-y-auto pr-1">
+                                    <div className="grid grid-cols-1 gap-2 max-h-[250px] overflow-y-auto pr-1">
                                         {groups.map(group => (
                                             <button
                                                 key={group.id}

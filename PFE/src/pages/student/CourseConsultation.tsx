@@ -30,7 +30,8 @@ import {
     Layers,
     Award,
     ChevronRight,
-    Zap
+    Zap,
+    CheckCircle2
 } from 'lucide-react';
 
 import { useAuth } from '../../context/AuthContext';
@@ -62,9 +63,10 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
     const [isFullscreen, setIsFullscreen] = useState(false);
     const [isTransitioning, setIsTransitioning] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
+    const [completedLessonIds, setCompletedLessonIds] = useState<Set<number>>(new Set());
 
     const [activeHub, setActiveHub] = useState<'academic' | 'languages'>(
-        filterContext?.language ? 'languages' : 'academic'
+        (filterContext?.language || user?.studentGoal === 'LANGUAGES') ? 'languages' : 'academic'
     );
 
     const handleHubChange = (hub: 'academic' | 'languages') => {
@@ -192,9 +194,13 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
     const handleCourseClick = async (course: any) => {
         setIsLoading(true);
         try {
-            const response = await api.get(`/courses/${course.id}`);
+            const [response, progressRes] = await Promise.all([
+                api.get(`/courses/${course.id}`),
+                api.get(`/courses/${course.id}/progress`).catch(() => ({ data: { data: { completedLessonIds: [] } } }))
+            ]);
             const fullCourse = response.data.data;
             setSelectedCourse(fullCourse);
+            setCompletedLessonIds(new Set(progressRes.data.data.completedLessonIds));
             if (fullCourse.modules?.length > 0 && fullCourse.modules[0].lessons?.length > 0) {
                 setActiveLesson(fullCourse.modules[0].lessons[0]);
             }
@@ -232,6 +238,23 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
     const goToNextLesson = () => {
         if (currentLessonIdx < totalLessons - 1) setActiveLesson(allLessons[currentLessonIdx + 1]);
     };
+
+    const handleToggleComplete = async () => {
+        if (!activeLesson) return;
+        try {
+            const res = await api.post(`/courses/lessons/${activeLesson.id}/toggle-complete`);
+            setCompletedLessonIds(prev => {
+                const next = new Set(prev);
+                if (res.data.data.completed) next.add(activeLesson.id);
+                else next.delete(activeLesson.id);
+                return next;
+            });
+        } catch (err) {
+            console.error('Toggle complete failed:', err);
+        }
+    };
+
+    const completedCount = completedLessonIds.size;
 
     // ── Get lesson icon ──
     const getLessonIcon = (type: string) => {
@@ -292,22 +315,24 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
                     </div>
 
                     {/* Hub Switcher */}
-                    <div className="flex items-center p-1.5 bg-white/[0.03] border border-divider-soft rounded-2xl w-fit">
-                        <button
-                            onClick={() => handleHubChange('academic')}
-                            className={`px-5 py-2.5 rounded-xl text-[11px] font-bold flex items-center gap-2.5 transition-all ${activeHub === 'academic' ? 'bg-indigo-500 text-heading shadow-lg shadow-indigo-500/20' : 'text-subtle hover:text-heading'}`}
-                        >
-                            <GraduationCap className="w-4 h-4" />
-                            Académique
-                        </button>
-                        <button
-                            onClick={() => handleHubChange('languages')}
-                            className={`px-5 py-2.5 rounded-xl text-[11px] font-bold flex items-center gap-2.5 transition-all ${activeHub === 'languages' ? 'bg-amber-500 text-heading shadow-lg shadow-amber-500/20' : 'text-subtle hover:text-heading'}`}
-                        >
-                            <Globe className="w-4 h-4" />
-                            Langues
-                        </button>
-                    </div>
+                    {user?.studentGoal !== 'LANGUAGES' && (
+                        <div className="flex items-center p-1.5 bg-white/[0.03] border border-divider-soft rounded-2xl w-fit">
+                            <button
+                                onClick={() => handleHubChange('academic')}
+                                className={`px-5 py-2.5 rounded-xl text-[11px] font-bold flex items-center gap-2.5 transition-all ${activeHub === 'academic' ? 'bg-indigo-500 text-heading shadow-lg shadow-indigo-500/20' : 'text-subtle hover:text-heading'}`}
+                            >
+                                <GraduationCap className="w-4 h-4" />
+                                Académique
+                            </button>
+                            <button
+                                onClick={() => handleHubChange('languages')}
+                                className={`px-5 py-2.5 rounded-xl text-[11px] font-bold flex items-center gap-2.5 transition-all ${activeHub === 'languages' ? 'bg-amber-500 text-heading shadow-lg shadow-amber-500/20' : 'text-subtle hover:text-heading'}`}
+                            >
+                                <Globe className="w-4 h-4" />
+                                Langues
+                            </button>
+                        </div>
+                    )}
                 </div>
 
                 {/* Search */}
@@ -507,12 +532,12 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
                     {/* Lesson counter */}
                     <div className="flex items-center gap-3">
                         <span className="text-xs text-subtle font-medium">
-                            Leçon {currentLessonIdx + 1} / {totalLessons}
+                            {completedCount}/{totalLessons} complétées
                         </span>
                         <div className="w-24 h-1.5 bg-card rounded-full overflow-hidden">
                             <div
-                                className={`h-full rounded-full transition-all duration-500 ${theme.primary.replace('text-', 'bg-')}`}
-                                style={{ width: totalLessons > 0 ? `${((currentLessonIdx + 1) / totalLessons) * 100}%` : '0%' }}
+                                className="h-full rounded-full transition-all duration-500 bg-emerald-500"
+                                style={{ width: totalLessons > 0 ? `${(completedCount / totalLessons) * 100}%` : '0%' }}
                             />
                         </div>
                     </div>
@@ -577,6 +602,18 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
                                 >
                                     <SkipBack className="w-4 h-4" /> Précédent
                                 </button>
+                                {activeLesson && !previewId && (
+                                    <button
+                                        onClick={handleToggleComplete}
+                                        className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${completedLessonIds.has(activeLesson.id)
+                                            ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                                            : 'bg-white/[0.03] text-body hover:text-heading hover:bg-card border border-divider-soft'
+                                        }`}
+                                    >
+                                        <CheckCircle2 className="w-4 h-4" />
+                                        {completedLessonIds.has(activeLesson.id) ? 'Complétée ✓' : 'Marquer terminée'}
+                                    </button>
+                                )}
                                 <button
                                     onClick={goToNextLesson}
                                     disabled={currentLessonIdx >= totalLessons - 1}
@@ -639,7 +676,7 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
                                     Programme
                                 </h3>
                                 <span className="text-[11px] text-slate-600 font-medium">
-                                    {currentLessonIdx + 1}/{totalLessons}
+                                    {completedCount}/{totalLessons}
                                 </span>
                             </div>
 
@@ -647,8 +684,8 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
                             <div className="px-5 py-2">
                                 <div className="w-full h-1 bg-card rounded-full overflow-hidden">
                                     <div
-                                        className={`h-full rounded-full transition-all duration-500 ${theme.primary.replace('text-', 'bg-')}`}
-                                        style={{ width: totalLessons > 0 ? `${((currentLessonIdx + 1) / totalLessons) * 100}%` : '0%' }}
+                                        className="h-full rounded-full transition-all duration-500 bg-emerald-500"
+                                        style={{ width: totalLessons > 0 ? `${(completedCount / totalLessons) * 100}%` : '0%' }}
                                     />
                                 </div>
                             </div>
@@ -689,9 +726,11 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
                                                             {lesson.type}
                                                         </span>
                                                     </div>
-                                                    {isActive && (
+                                                    {completedLessonIds.has(lesson.id) ? (
+                                                        <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                                                    ) : isActive ? (
                                                         <div className={`w-1.5 h-1.5 rounded-full ${theme.primary.replace('text-', 'bg-')} shrink-0`} />
-                                                    )}
+                                                    ) : null}
                                                 </motion.button>
                                             );
                                         })}

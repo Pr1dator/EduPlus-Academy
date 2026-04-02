@@ -47,9 +47,32 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                     localStorage.setItem('user', JSON.stringify(updatedUser));
                     setUser(updatedUser);
                 })
-                .catch(err => console.error('Initial refresh failed', err));
+                .catch(err => {
+                    console.error('Initial refresh failed', err);
+                    if (err.response?.status === 401) {
+                        logout();
+                    }
+                });
         }
         setIsLoading(false);
+
+        // SYNC ACROSS TABS
+        const handleStorageChange = (e: StorageEvent) => {
+            if (e.key === 'token') {
+                const newToken = e.newValue;
+                setToken(newToken);
+                if (!newToken) {
+                    setUser(null);
+                }
+            }
+            if (e.key === 'user') {
+                const newUser = e.newValue ? JSON.parse(e.newValue) : null;
+                setUser(newUser);
+            }
+        };
+
+        window.addEventListener('storage', handleStorageChange);
+        return () => window.removeEventListener('storage', handleStorageChange);
     }, []);
 
     const login = async (email: string, password: string) => {

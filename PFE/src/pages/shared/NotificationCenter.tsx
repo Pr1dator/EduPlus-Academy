@@ -10,10 +10,13 @@ import {
     BookOpen,
     Radio,
     Settings,
+    Trash2,
+    ArrowLeft,
     type LucideIcon
 } from 'lucide-react';
 import api from '../../lib/api';
 import { timeAgo } from '../../lib/utils';
+import { toast } from 'react-hot-toast';
 
 interface UserNotification {
     id: number;
@@ -38,11 +41,12 @@ const typeConfig: Record<string, { icon: LucideIcon; color: string; bgColor: str
 
 const getTypeConfig = (type: string) => typeConfig[type] || typeConfig.ADMIN;
 
-const NotificationCenter = () => {
+const NotificationCenter = ({ initialNotificationId }: { initialNotificationId?: number | null }) => {
     const [notifications, setNotifications] = useState<UserNotification[]>([]);
     const [loading, setLoading] = useState(true);
     const [filter, setFilter] = useState<FilterType>('all');
     const [markingAll, setMarkingAll] = useState(false);
+    const [selectedNotification, setSelectedNotification] = useState<UserNotification | null>(null);
 
     const fetchNotifications = useCallback(async () => {
         try {
@@ -61,12 +65,26 @@ const NotificationCenter = () => {
         fetchNotifications();
     }, [fetchNotifications]);
 
+    // Handle initial selection from props
+    useEffect(() => {
+        if (initialNotificationId && notifications.length > 0) {
+            const found = notifications.find(n => n.id === initialNotificationId);
+            if (found) {
+                handleSelectNotification(found);
+            }
+        }
+    }, [initialNotificationId, notifications]);
+
     const markAsRead = async (id: number) => {
         try {
             await api.patch(`/notifications/${id}/read`);
             setNotifications((prev) =>
                 prev.map((n) => (n.id === id ? { ...n, isRead: true, readAt: new Date().toISOString() } : n))
             );
+            // Also update selected if it's the current one
+            if (selectedNotification?.id === id) {
+                setSelectedNotification(prev => prev ? { ...prev, isRead: true, readAt: new Date().toISOString() } : null);
+            }
         } catch {
             console.error('Failed to mark as read');
         }
@@ -86,6 +104,50 @@ const NotificationCenter = () => {
         }
     };
 
+    const handleRestore = async (id: number) => {
+        try {
+            await api.post(`/notifications/${id}/restore`);
+            fetchNotifications(); // Refresh the list
+        } catch (err) {
+            toast.error('Erreur lors de la restauration');
+        }
+    };
+
+    const handleDelete = async (e: React.MouseEvent, id: number) => {
+        e.stopPropagation();
+        try {
+            await api.post(`/notifications/${id}/hide`);
+            // Optimistically remove
+            setNotifications(prev => prev.filter(n => n.id !== id));
+            
+            // Show toast with undo
+            toast((t) => (
+                <div className="flex items-center justify-between w-full">
+                    <span className="text-sm font-bold">Notification supprimée</span>
+                    <button 
+                        onClick={() => {
+                            toast.dismiss(t.id);
+                            handleRestore(id);
+                        }}
+                        className="ml-4 px-3 py-1.5 bg-elevated border border-divider hover:bg-card-hover rounded-lg text-xs font-black uppercase tracking-widest transition-all"
+                    >
+                        Annuler
+                    </button>
+                </div>
+            ), { duration: 5000, position: 'bottom-right' });
+            
+        } catch (err) {
+            toast.error('Erreur de suppression');
+        }
+    };
+
+    const handleSelectNotification = (notif: UserNotification) => {
+        setSelectedNotification(notif);
+        if (!notif.isRead) {
+            markAsRead(notif.id);
+        }
+    };
+
     const filtered = notifications.filter((n) => {
         if (filter === 'unread') return !n.isRead;
         if (filter === 'read') return n.isRead;
@@ -94,6 +156,63 @@ const NotificationCenter = () => {
 
     const unreadCount = notifications.filter((n) => !n.isRead).length;
 
+    // Detailed View
+    if (selectedNotification) {
+        const cfg = getTypeConfig(selectedNotification.type);
+        const Icon = cfg.icon;
+        
+        return (
+            <div className="space-y-6 pb-12">
+                <button 
+                    onClick={() => setSelectedNotification(null)}
+                    className="flex items-center gap-2 text-subtle hover:text-heading transition-colors font-bold text-sm"
+                >
+                    <ArrowLeft size={16} />
+                    Retour aux notifications
+                </button>
+                
+                <div className="bg-card border border-divider rounded-[2rem] p-8 md:p-12">
+                    <div className="flex items-start justify-between mb-8">
+                        <div className="flex items-center gap-4">
+                            <div className={`w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0 ${cfg.bgColor} ${cfg.color}`}>
+                                <Icon size={24} />
+                            </div>
+                            <div>
+                                <h2 className="text-2xl font-black text-heading mb-1">{selectedNotification.title}</h2>
+                                <div className="flex items-center gap-3">
+                                    <span className={`text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md border ${cfg.bgColor} ${cfg.color} ${cfg.borderColor}`}>
+                                        {cfg.label}
+                                    </span>
+                                    <span className="text-[11px] text-subtle font-black uppercase tracking-widest flex items-center gap-1">
+                                        <Clock size={12} />
+                                        {new Date(selectedNotification.createdAt).toLocaleString('fr-FR')}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        <button 
+                            onClick={(e) => {
+                                handleDelete(e, selectedNotification.id);
+                                setSelectedNotification(null);
+                            }}
+                            className="p-3 bg-elevated border border-divider rounded-xl text-subtle hover:text-red-400 hover:border-red-400/30 transition-all"
+                            title="Supprimer"
+                        >
+                            <Trash2 size={18} />
+                        </button>
+                    </div>
+                    
+                    <div className="prose prose-invert max-w-none">
+                        <p className="text-body text-lg leading-relaxed whitespace-pre-wrap">
+                            {selectedNotification.message}
+                        </p>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
+    // List View
     return (
         <div className="space-y-8 pb-12">
             {/* Header */}
@@ -167,7 +286,7 @@ const NotificationCenter = () => {
                                     initial={{ opacity: 0, y: 10 }}
                                     animate={{ opacity: 1, y: 0 }}
                                     exit={{ opacity: 0, height: 0 }}
-                                    onClick={() => !notif.isRead && markAsRead(notif.id)}
+                                    onClick={() => handleSelectNotification(notif)}
                                     className={`group relative p-6 rounded-[2rem] border transition-all cursor-pointer ${
                                         notif.isRead
                                             ? 'bg-card border-divider-soft hover:bg-card-hover'
@@ -185,9 +304,9 @@ const NotificationCenter = () => {
                                         </div>
 
                                         {/* Content */}
-                                        <div className="flex-1 min-w-0">
+                                        <div className="flex-1 min-w-0 pr-12">
                                             <div className="flex items-center gap-3 mb-1">
-                                                <h4 className={`font-bold text-base ${
+                                                <h4 className={`font-bold text-base truncate ${
                                                     notif.isRead ? 'text-body' : 'text-heading'
                                                 }`}>
                                                     {notif.title}
@@ -196,7 +315,7 @@ const NotificationCenter = () => {
                                                     <Circle size={8} className="text-logo-blue fill-logo-blue flex-shrink-0" />
                                                 )}
                                             </div>
-                                            <p className={`text-sm leading-relaxed ${
+                                            <p className={`text-sm leading-relaxed truncate ${
                                                 notif.isRead ? 'text-subtle' : 'text-body'
                                             }`}>
                                                 {notif.message}
@@ -218,6 +337,15 @@ const NotificationCenter = () => {
                                             </div>
                                         </div>
                                     </div>
+
+                                    {/* Delete Button */}
+                                    <button
+                                        onClick={(e) => handleDelete(e, notif.id)}
+                                        className="absolute right-6 top-1/2 -translate-y-1/2 p-3 bg-card border border-divider rounded-xl text-subtle hover:text-red-400 hover:border-red-400/30 transition-all opacity-0 group-hover:opacity-100"
+                                        title="Supprimer"
+                                    >
+                                        <Trash2 size={16} />
+                                    </button>
                                 </motion.div>
                             );
                         })}

@@ -18,6 +18,7 @@ import ProfilePage from '../shared/ProfilePage';
 import CourseConsultation from '../student/CourseConsultation';
 import CourseManagementLanding from './CourseManagementLanding';
 import TrainerLiveSessions from './TrainerLiveSessions';
+import TrainerQuizManagement from './TrainerQuizManagement';
 import NotificationCenter from '../shared/NotificationCenter';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../lib/api';
@@ -36,10 +37,12 @@ interface DashboardStats {
         updatedAt: string;
     }>;
     totalRevenue: string;
+    liveSessionsCount?: number;
 }
 
 const TrainerDashboard: React.FC = () => {
     const [activeItem, setActiveItem] = useState('overview');
+    const [selectedNotifId, setSelectedNotifId] = useState<number | null>(null);
     const [editingCourseId, setEditingCourseId] = useState<number | null>(null);
     const [previewCourseId, setPreviewCourseId] = useState<number | null>(null);
     const [stats, setStats] = useState<DashboardStats | null>(null);
@@ -143,7 +146,7 @@ const TrainerDashboard: React.FC = () => {
                             <div className="lg:col-span-2 space-y-6">
                                 <div className="flex items-center justify-between mb-4">
                                     <h3 className="text-2xl font-black">Cours Récents</h3>
-                                    <button onClick={() => setActiveItem('manage_courses')} className="text-logo-yellow text-sm font-bold hover:underline">Voir tout</button>
+                                    <button onClick={() => setActiveItem('manage_courses')} className="text-accent text-sm font-bold hover:underline">Voir tout</button>
                                 </div>
                                 <div className="space-y-4">
                                     {isLoading ? (
@@ -168,10 +171,10 @@ const TrainerDashboard: React.FC = () => {
                                                         <div className="flex items-center gap-2 mb-1">
                                                             <span className="text-[8px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full bg-riot-teal/10 text-riot-teal border border-riot-teal/10">{course.category}</span>
                                                             {course.language && (
-                                                                <span className="text-[8px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full bg-logo-yellow/10 text-logo-yellow border border-logo-yellow/10">{course.language}</span>
+                                                                <span className="text-[8px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full bg-logo-yellow/10 text-accent border border-logo-yellow/10">{course.language}</span>
                                                             )}
                                                         </div>
-                                                        <h4 className="font-bold text-lg group-hover:text-logo-yellow transition-colors">{course.title}</h4>
+                                                        <h4 className="font-bold text-lg group-hover:text-accent transition-colors">{course.title}</h4>
                                                         <p className="text-subtle text-sm">
                                                             {course.studentCount} Étudiants • Mis à jour le {new Date(course.updatedAt).toLocaleDateString()}
                                                         </p>
@@ -193,7 +196,7 @@ const TrainerDashboard: React.FC = () => {
                             {/* Quick Actions */}
                             <div className="space-y-6">
                                 <h3 className="text-2xl font-black">Actions Rapides</h3>
-                                <button onClick={() => setActiveItem('manage_courses')} className="w-full p-8 rounded-[2.5rem] bg-indigo-500 text-heading flex flex-col items-center justify-center gap-4 hover:scale-[1.02] transition-transform shadow-xl shadow-indigo-500/10 group">
+                                <button onClick={() => setActiveItem('manage_courses')} className="w-full p-8 rounded-[2.5rem] bg-logo-blue text-heading flex flex-col items-center justify-center gap-4 hover:scale-[1.02] transition-transform shadow-xl shadow-logo-blue/10 group">
                                     <div className="w-16 h-16 rounded-full bg-elevated flex items-center justify-center group-hover:scale-110 transition-transform">
                                         <Plus className="w-8 h-8" />
                                     </div>
@@ -283,6 +286,8 @@ const TrainerDashboard: React.FC = () => {
                         }}
                     />
                 );
+            case 'quizzes':
+                return <TrainerQuizManagement />;
             case 'live_sessions':
                 return <TrainerLiveSessions />;
             case 'student_tracking':
@@ -290,7 +295,7 @@ const TrainerDashboard: React.FC = () => {
             case 'messages':
                 return <MessagesPage />;
             case 'notifications':
-                return <NotificationCenter />;
+                return <NotificationCenter initialNotificationId={selectedNotifId} />;
             case 'profile':
                 return <ProfilePage />;
 
@@ -305,11 +310,20 @@ const TrainerDashboard: React.FC = () => {
         }
     };
 
+    const handleItemClick = (id: string, metadata?: any) => {
+        setActiveItem(id);
+        if (id === 'notifications' && metadata?.notifId) {
+            setSelectedNotifId(metadata.notifId);
+        } else if (id !== 'notifications') {
+            setSelectedNotifId(null);
+        }
+    };
+
     return (
         <DashboardLayout
             role="trainer"
             activeItem={activeItem}
-            onItemClick={setActiveItem}
+            onItemClick={handleItemClick}
             onLogout={() => {
                 logout();
                 window.location.href = '/';

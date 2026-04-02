@@ -17,7 +17,9 @@ import {
     ChevronDown,
     BookOpen
 } from 'lucide-react';
+import { toast } from 'react-hot-toast';
 import api from '../../../lib/api';
+import { isLanguageCategory } from '../../../lib/utils';
 
 // ──────────────────────────────────────────────
 // Types
@@ -324,7 +326,7 @@ const StudentDetailModal = ({
                         <motion.button
                             whileHover={{ scale: 1.05 }}
                             whileTap={{ scale: 0.95 }}
-                            onClick={onAddGroup}
+                            onClick={(e) => { e.stopPropagation(); onAddGroup(); }}
                             className="p-3 rounded-2xl bg-logo-yellow/10 border border-logo-yellow/20 text-logo-yellow hover:bg-logo-yellow/20 transition-all flex items-center gap-2"
                             title="Ajouter un groupe à ce niveau"
                         >
@@ -648,6 +650,21 @@ const ClassManagement: React.FC = () => {
     const [selectedLevel, setSelectedLevel] = useState<LevelData | null>(null);
     const [levelForNewGroup, setLevelForNewGroup] = useState<LevelData | null>(null);
 
+    const handleAddGroupForLevel = (lvl: LevelData) => {
+        if (isLanguageCategory(lvl.category)) {
+            const prefix = lvl.name.split(' ')[0];
+            const matchingPack = packs.find(p =>
+                isLanguageCategory(p.category) &&
+                p.name.toLowerCase().includes(prefix.toLowerCase())
+            );
+            if (matchingPack) {
+                handleCreateGroup(lvl.id, matchingPack.id);
+                return;
+            }
+        }
+        setLevelForNewGroup(lvl);
+    };
+
     const fetchLevelsData = async () => {
         setIsLoading(true);
         try {
@@ -682,8 +699,10 @@ const ClassManagement: React.FC = () => {
                 const updatedLevel = updatedLevelsRes.data.data.find((l: any) => l.id === levelId);
                 if (updatedLevel) setSelectedLevel(updatedLevel);
             }
+            toast.success('Groupe créé avec succès');
         } catch (error) {
             console.error("Failed to create group", error);
+            toast.error("Échec de la création du groupe");
         }
     };
 
@@ -700,9 +719,10 @@ const ClassManagement: React.FC = () => {
                 const updatedLevel = updatedLevelsRes.data.data.find((l: any) => l.id === selectedLevel.id);
                 if (updatedLevel) setSelectedLevel(updatedLevel);
             }
+            toast.success('Groupe supprimé avec succès');
         } catch (error: any) {
             const msg = error.response?.data?.message || "Échec de la suppression du groupe";
-            alert(msg);
+            toast.error(msg);
         }
     };
 
@@ -912,7 +932,7 @@ const ClassManagement: React.FC = () => {
                                     whileTap={{ scale: 0.98 }}
                                     onClick={(e) => {
                                         e.stopPropagation();
-                                        setLevelForNewGroup(lvl);
+                                        handleAddGroupForLevel(lvl);
                                     }}
                                     className="flex-1 py-3.5 rounded-xl bg-logo-yellow/10 border border-logo-yellow/30 text-logo-yellow font-black uppercase tracking-[0.15em] text-xs flex items-center justify-center gap-2 hover:bg-logo-yellow/30 transition-all shadow-lg shadow-logo-yellow/10"
                                 >
@@ -940,7 +960,7 @@ const ClassManagement: React.FC = () => {
                         level={selectedLevel}
                         onClose={() => setSelectedLevel(null)}
                         onRefresh={fetchLevelsData}
-                        onAddGroup={() => setLevelForNewGroup(selectedLevel)}
+                        onAddGroup={() => handleAddGroupForLevel(selectedLevel!)}
                         onDeleteGroup={handleDeleteGroup}
                     />
                 )}

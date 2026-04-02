@@ -81,7 +81,7 @@ const PacksDiscoveryModal: React.FC<PacksDiscoveryModalProps> = ({ isOpen, onClo
                                             <span className="text-[10px] font-black uppercase tracking-[0.4em] text-logo-yellow">Elite Curriculum</span>
                                         </div>
                                         <h2 className="text-4xl md:text-5xl font-black text-heading tracking-tight">
-                                            Découvrez nos <span className="text-transparent bg-clip-text bg-gradient-to-r from-logo-blue to-white italic">Packs Premium</span>
+                                            Découvrez nos <span className="text-transparent bg-clip-text bg-gradient-to-r from-logo-blue to-logo-yellow italic">Packs Premium</span>
                                         </h2>
                                     </div>
                                     <button onClick={onClose} className="p-3 hover:bg-elevated rounded-full transition-colors group">

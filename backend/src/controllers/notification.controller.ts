@@ -2,14 +2,17 @@ import { Response } from 'express';
 import prisma from '../lib/prisma';
 import { AuthRequest } from '../middleware/auth.middleware';
 import { getIO } from '../socket';
+import { getStudentCourseWhereClause } from './course.controller';
 
 // ─── Reusable helper: create a notification programmatically ───
 export const createSystemNotification = async (params: {
     title: string;
     message: string;
-    target: 'ALL' | 'STUDENTS' | 'TRAINERS';
+    target: 'ALL' | 'STUDENTS' | 'TRAINERS' | 'GROUP' | 'PACK';
     type: 'ADMIN' | 'COURSE' | 'LIVE' | 'SYSTEM';
     sourceId?: number;
+    groupId?: number;
+    packId?: number;
 }) => {
     try {
         const notification = await prisma.notification.create({
@@ -19,6 +22,8 @@ export const createSystemNotification = async (params: {
                 target: params.target,
                 type: params.type,
                 sourceId: params.sourceId || null,
+                groupId: params.groupId || null,
+                packId: params.packId || null,
             },
         });
 
@@ -27,9 +32,17 @@ export const createSystemNotification = async (params: {
             if (params.target === 'ALL') {
                 io.emit('new_notification', notification);
             } else if (params.target === 'STUDENTS') {
-                io.to('role_STUDENT').emit('new_notification', notification);
+                // To avoid spamming students with irrelevant course notifications,
+                // we do not broadcast broad COURSE notifications instantly.
+                if (params.type !== 'COURSE') {
+                    io.to('role_STUDENT').emit('new_notification', notification);
+                }
             } else if (params.target === 'TRAINERS') {
                 io.to('role_TRAINER').emit('new_notification', notification);
+            } else if (params.target === 'GROUP' && params.groupId) {
+                io.to(`group_${params.groupId}`).emit('new_notification', notification);
+            } else if (params.target === 'PACK' && params.packId) {
+                io.to(`pack_${params.packId}`).emit('new_notification', notification);
             }
         } catch (socketErr) {
             console.error('Socket notification emission failed:', socketErr);
@@ -42,13 +55,13 @@ export const createSystemNotification = async (params: {
 // ─── Admin: Create notification ───
 export const createNotification = async (req: AuthRequest, res: Response) => {
     try {
-        const { title, message, target } = req.body;
+        const { title, message, target, groupId, packId } = req.body;
 
         if (!title || !message) {
             return res.status(400).json({ status: 'error', message: 'Titre et message requis' });
         }
 
-        const validTargets = ['ALL', 'STUDENTS', 'TRAINERS'];
+        const validTargets = ['ALL', 'STUDENTS', 'TRAINERS', 'GROUP', 'PACK'];
         if (target && !validTargets.includes(target)) {
             return res.status(400).json({ status: 'error', message: 'Cible invalide' });
         }
@@ -59,6 +72,8 @@ export const createNotification = async (req: AuthRequest, res: Response) => {
                 message,
                 target: target || 'ALL',
                 type: 'ADMIN',
+                groupId: groupId ? parseInt(groupId.toString()) : null,
+                packId: packId ? parseInt(packId.toString()) : null,
             },
         });
 
@@ -70,6 +85,10 @@ export const createNotification = async (req: AuthRequest, res: Response) => {
                 io.to('role_STUDENT').emit('new_notification', notification);
             } else if (notification.target === 'TRAINERS') {
                 io.to('role_TRAINER').emit('new_notification', notification);
+            } else if (notification.target === 'GROUP' && notification.groupId) {
+                io.to(`group_${notification.groupId}`).emit('new_notification', notification);
+            } else if (notification.target === 'PACK' && notification.packId) {
+                io.to(`pack_${notification.packId}`).emit('new_notification', notification);
             }
         } catch (socketErr) {
             console.error('Socket notification emission failed:', socketErr);
@@ -149,13 +168,85 @@ export const getMyNotifications = async (req: AuthRequest, res: Response) => {
         }
 
         const targetFilter = role === 'STUDENT'
-            ? ['ALL', 'STUDENTS']
+            ? ['ALL', 'STUDENTS', 'GROUP', 'PACK']
             : role === 'TRAINER'
-                ? ['ALL', 'TRAINERS']
-                : ['ALL', 'STUDENTS', 'TRAINERS'];
+                ? ['ALL', 'TRAINERS', 'GROUP']
+                : ['ALL', 'STUDENTS', 'TRAINERS', 'GROUP', 'PACK'];
+
+        // For students/trainers, only show notifications for THEIR groups/packs
+        let userGroupIds: number[] = [];
+        let userPackIds: number[] = [];
+
+        let accessibleCourseIds: number[] = [];
+
+        if (role === 'STUDENT') {
+            const studentData = await prisma.user.findUnique({
+                where: { id: userId },
+                include: {
+                    groups: { select: { id: true } },
+                    subscriptions: {
+                        where: { status: 'ACTIVE' },
+                        select: { packId: true }
+                    }
+                }
+            });
+            if (studentData) {
+                userGroupIds = studentData.groups.map(g => g.id);
+                userPackIds = studentData.subscriptions.map(s => s.packId);
+            }
+
+            // Find all courses this student is eligible for
+            const studentWhere = await getStudentCourseWhereClause(userId);
+            const courses = await prisma.course.findMany({
+                where: studentWhere,
+                select: { id: true }
+            });
+            accessibleCourseIds = courses.map(c => c.id);
+
+        } else if (role === 'TRAINER') {
+            const specs = await prisma.trainerSpecialization.findMany({
+                where: { trainerId: userId },
+                include: { groups: { select: { id: true } } }
+            });
+            userGroupIds = Array.from(new Set(specs.flatMap(s => s.groups.map(g => g.id))));
+        }
+
+        const notificationWhere = {
+            target: { in: targetFilter },
+            hidden: { none: { userId } },
+            OR: [
+                { target: 'ALL' },
+                { 
+                    AND: [
+                        { target: 'STUDENTS' },
+                        { type: { not: 'COURSE' } }
+                    ]
+                },
+                {
+                    AND: [
+                        { target: 'STUDENTS' },
+                        { type: 'COURSE' },
+                        { sourceId: { in: accessibleCourseIds } }
+                    ]
+                },
+                { target: 'TRAINERS' },
+                { 
+                    AND: [
+                        { target: 'GROUP' },
+                        { groupId: { in: userGroupIds } }
+                    ]
+                },
+                { 
+                    AND: [
+                        { target: 'PACK' },
+                        { packId: { in: userPackIds } }
+                    ]
+                }
+            ]
+        };
 
         const notifications = await prisma.notification.findMany({
-            where: { target: { in: targetFilter } },
+            where: notificationWhere,
             orderBy: { createdAt: 'desc' },
             include: {
                 reads: {
@@ -179,8 +270,46 @@ export const getMyNotifications = async (req: AuthRequest, res: Response) => {
 
         res.json({ status: 'success', data });
     } catch (error) {
-        console.error('Get my notifications error:', error);
-        res.status(500).json({ status: 'error', message: 'Échec de récupération' });
+        console.error('Get my active courses error:', error);
+        res.status(500).json({ status: 'error', message: 'Failed to fetch active courses' });
+    }
+};
+
+// ─── User: Hide Notification ───
+export const hideNotification = async (req: AuthRequest, res: Response) => {
+    try {
+        const userId = req.user!.userId;
+        const notificationId = parseInt(req.params.id as string);
+        if (isNaN(notificationId)) return res.status(400).json({ status: 'error', message: 'ID invalide' });
+
+        await prisma.notificationHidden.upsert({
+            where: { userId_notificationId: { userId, notificationId } },
+            create: { userId, notificationId },
+            update: {}
+        });
+
+        res.json({ status: 'success', message: 'Notification masquée' });
+    } catch (error) {
+        console.error('Hide notification error:', error);
+        res.status(500).json({ status: 'error', message: 'Échec du masquage de la notification' });
+    }
+};
+
+// ─── User: Restore Notification ───
+export const restoreNotification = async (req: AuthRequest, res: Response) => {
+    try {
+        const userId = req.user!.userId;
+        const notificationId = parseInt(req.params.id as string);
+        if (isNaN(notificationId)) return res.status(400).json({ status: 'error', message: 'ID invalide' });
+
+        await prisma.notificationHidden.deleteMany({
+            where: { userId, notificationId }
+        });
+
+        res.json({ status: 'success', message: 'Notification restaurée' });
+    } catch (error) {
+        console.error('Restore notification error:', error);
+        res.status(500).json({ status: 'error', message: 'Échec de la restauration de la notification' });
     }
 };
 
@@ -202,19 +331,90 @@ export const getUnreadCount = async (req: AuthRequest, res: Response) => {
         }
 
         const targetFilter = role === 'STUDENT'
-            ? ['ALL', 'STUDENTS']
+            ? ['ALL', 'STUDENTS', 'GROUP', 'PACK']
             : role === 'TRAINER'
-                ? ['ALL', 'TRAINERS']
-                : ['ALL', 'STUDENTS', 'TRAINERS'];
+                ? ['ALL', 'TRAINERS', 'GROUP']
+                : ['ALL', 'STUDENTS', 'TRAINERS', 'GROUP', 'PACK'];
+
+        let userGroupIds: number[] = [];
+        let userPackIds: number[] = [];
+
+        let accessibleCourseIds: number[] = [];
+
+        if (role === 'STUDENT') {
+            const studentData = await prisma.user.findUnique({
+                where: { id: userId },
+                include: {
+                    groups: { select: { id: true } },
+                    subscriptions: {
+                        where: { status: 'ACTIVE' },
+                        select: { packId: true }
+                    }
+                }
+            });
+            if (studentData) {
+                userGroupIds = studentData.groups.map(g => g.id);
+                userPackIds = studentData.subscriptions.map(s => s.packId);
+            }
+
+            // Find all courses this student is eligible for
+            const studentWhere = await getStudentCourseWhereClause(userId);
+            const courses = await prisma.course.findMany({
+                where: studentWhere,
+                select: { id: true }
+            });
+            accessibleCourseIds = courses.map(c => c.id);
+
+        } else if (role === 'TRAINER') {
+            const specs = await prisma.trainerSpecialization.findMany({
+                where: { trainerId: userId },
+                include: { groups: { select: { id: true } } }
+            });
+            userGroupIds = Array.from(new Set(specs.flatMap(s => s.groups.map(g => g.id))));
+        }
+
+        const notificationWhere = {
+            target: { in: targetFilter },
+            hidden: { none: { userId } },
+            OR: [
+                { target: 'ALL' },
+                { 
+                    AND: [
+                        { target: 'STUDENTS' },
+                        { type: { not: 'COURSE' } }
+                    ]
+                },
+                {
+                    AND: [
+                        { target: 'STUDENTS' },
+                        { type: 'COURSE' },
+                        { sourceId: { in: accessibleCourseIds } }
+                    ]
+                },
+                { target: 'TRAINERS' },
+                { 
+                    AND: [
+                        { target: 'GROUP' },
+                        { groupId: { in: userGroupIds } }
+                    ]
+                },
+                { 
+                    AND: [
+                        { target: 'PACK' },
+                        { packId: { in: userPackIds } }
+                    ]
+                }
+            ]
+        };
 
         const totalCount = await prisma.notification.count({
-            where: { target: { in: targetFilter } },
+            where: notificationWhere,
         });
 
         const readCount = await prisma.notificationRead.count({
             where: {
                 userId,
-                notification: { target: { in: targetFilter } },
+                notification: notificationWhere,
             },
         });
 

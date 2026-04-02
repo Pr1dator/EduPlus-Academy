@@ -22,8 +22,8 @@ const stakeholderSolutions = [
 
 const Ecosystem = () => {
     return (
-        <section className="py-32 bg-riot-obsidian relative overflow-hidden">
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-logo-blue/5 blur-[160px] rounded-full pointer-events-none" />
+        <section className="py-16 bg-surface relative overflow-hidden section-divider-top">
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-logo-blue/5 dark:bg-logo-blue/10 blur-[160px] rounded-full pointer-events-none" />
 
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
                 <motion.div

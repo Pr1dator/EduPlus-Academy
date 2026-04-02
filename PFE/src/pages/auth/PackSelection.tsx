@@ -247,8 +247,8 @@ const PackSelection: React.FC<PackSelectionProps> = ({ onComplete, onBack }) => 
                         />
                     ))}
                 </div>
-                <div className="text-[10px] font-black uppercase text-indigo-400 tracking-[0.4em]">
-                    Elite Admission <span className="text-slate-600 mx-2">/</span> Phase {step === 'GOAL' ? '01' : step === 'LEVEL' ? '02' : step === 'PACK' ? (studentGoal === 'LANGUAGES' ? '02' : '03') : (studentGoal === 'LANGUAGES' ? '03' : '04')}
+                <div className="text-[10px] font-black uppercase text-subtle tracking-[0.4em]">
+                    Elite Admission <span className="text-divider mx-2">/</span> Phase {step === 'GOAL' ? '01' : step === 'LEVEL' ? '02' : step === 'PACK' ? (studentGoal === 'LANGUAGES' ? '02' : '03') : (studentGoal === 'LANGUAGES' ? '03' : '04')}
                 </div>
             </div>
 
@@ -257,7 +257,7 @@ const PackSelection: React.FC<PackSelectionProps> = ({ onComplete, onBack }) => 
                     <motion.div key="goal" initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 1.02 }} className="space-y-16">
                         <div className="text-center space-y-6">
                             <span className="text-amber-500 font-black text-[11px] uppercase tracking-[0.4em]">Bienvenue</span>
-                            <h2 className="text-5xl md:text-7xl font-black text-heading tracking-tight">Quel est votre <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-white italic">Objectif</span> ?</h2>
+                            <h2 className="text-5xl md:text-7xl font-black text-heading tracking-tight">Quel est votre <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-logo-blue italic">Objectif</span> ?</h2>
                             <p className="text-subtle font-medium text-lg max-w-2xl mx-auto">Choisissez votre parcours pour personnaliser votre expérience d'apprentissage.</p>
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
@@ -277,7 +277,7 @@ const PackSelection: React.FC<PackSelectionProps> = ({ onComplete, onBack }) => 
                                         <div className="text-6xl">{goal.icon}</div>
                                         <div className="space-y-3">
                                             <h3 className="text-3xl font-black text-heading leading-tight tracking-tight">{goal.title}</h3>
-                                            <p className={`text-sm font-medium ${studentGoal === goal.id ? 'text-slate-300' : 'text-subtle'}`}>{goal.desc}</p>
+                                            <p className={`text-sm font-medium ${studentGoal === goal.id ? 'text-heading/80' : 'text-subtle'}`}>{goal.desc}</p>
                                         </div>
                                     </div>
                                     {studentGoal === goal.id && (
@@ -343,7 +343,7 @@ const PackSelection: React.FC<PackSelectionProps> = ({ onComplete, onBack }) => 
                     <motion.div key="level" initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 1.02 }} className="space-y-16">
                         <div className="text-center space-y-6">
                             <span className="text-amber-500 font-black text-[11px] uppercase tracking-[0.4em]">Academy Enrollment</span>
-                            <h2 className="text-5xl md:text-7xl font-black text-heading tracking-tight">Définissez votre <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-white italic">Niveau</span></h2>
+                            <h2 className="text-5xl md:text-7xl font-black text-heading tracking-tight">Définissez votre <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-logo-blue italic">Niveau</span></h2>
 
                             {/* Level Category Filter */}
                             <div className="flex flex-wrap justify-center gap-4 mt-12 bg-white/[0.03] p-3 rounded-[2.5rem] border border-divider-soft max-w-fit mx-auto backdrop-blur-xl">
@@ -511,7 +511,7 @@ const PackSelection: React.FC<PackSelectionProps> = ({ onComplete, onBack }) => 
                                                     <PackIcon className="w-10 h-10 md:w-12 md:h-12 relative z-10" />
                                                 </div>
                                                 <div className="space-y-3">
-                                                    <span className="text-[10px] font-black uppercase tracking-[0.6em] text-indigo-400/80 mb-2 block">
+                                                    <span className="text-[10px] font-black uppercase tracking-[0.6em] text-subtle mb-2 block">
                                                         {isSelected ? 'Sélectionné' : 'Premium Track'}
                                                     </span>
                                                     <h2 className="text-3xl md:text-4xl font-black text-heading tracking-tight group-hover:text-amber-400 transition-colors line-clamp-1 italic">{pack.name}</h2>
@@ -519,7 +519,7 @@ const PackSelection: React.FC<PackSelectionProps> = ({ onComplete, onBack }) => 
                                             </div>
 
                                             <div className="flex justify-center mb-10 relative z-10">
-                                                <div className="bg-card text-indigo-200 px-8 py-3 rounded-2xl text-[11px] font-black uppercase tracking-[0.2em] border border-divider backdrop-blur-md">
+                                                <div className="bg-card text-subtle px-8 py-3 rounded-2xl text-[11px] font-black uppercase tracking-[0.2em] border border-divider backdrop-blur-md">
                                                     {pack.hours} Heures d'apprentissage
                                                 </div>
                                             </div>
@@ -611,7 +611,7 @@ const PackSelection: React.FC<PackSelectionProps> = ({ onComplete, onBack }) => 
                                                     </div>
                                                     <div>
                                                         <span className="text-2xl font-black block mb-2">{mode.label}</span>
-                                                        <p className={`text-sm font-medium ${currentMode === mode.id ? 'text-slate-600' : 'text-body opacity-60'}`}>{mode.desc}</p>
+                                                        <p className={`text-sm font-medium ${currentMode === mode.id ? 'text-heading/70' : 'text-body opacity-60'}`}>{mode.desc}</p>
                                                     </div>
                                                 </button>
                                             ))}

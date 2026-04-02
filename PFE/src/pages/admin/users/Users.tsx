@@ -18,6 +18,7 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import { adminService } from '../../../services/adminService';
 import { getImageUrl } from '../../../lib/utils';
+import { toast } from 'react-hot-toast';
 
 // --- Sub-components ---
 
@@ -914,8 +915,9 @@ const UserManagement = () => {
             try {
                 await adminService.deleteUser(id);
                 setUsers(users.filter(u => u.id !== id));
+                toast.success('Utilisateur supprimé');
             } catch (error) {
-                alert('Erreur lors de la suppression');
+                toast.error('Erreur lors de la suppression');
             }
         }
     };
@@ -925,8 +927,9 @@ const UserManagement = () => {
             const newStatus = !user.isVerified;
             await adminService.updateUser(user.id, { isVerified: newStatus });
             setUsers(users.map(u => u.id === user.id ? { ...u, isVerified: newStatus } : u));
+            toast.success(newStatus ? 'Compte vérifié' : 'Compte suspendu');
         } catch (error) {
-            alert('Erreur lors de la mise à jour du statut');
+            toast.error('Erreur lors de la mise à jour du statut');
         }
     };
 
@@ -935,9 +938,10 @@ const UserManagement = () => {
             const response = await adminService.createUser(newData);
             setUsers([response.data, ...users]);
             setIsAddModalOpen(false);
+            toast.success('Utilisateur créé avec succès');
         } catch (error: any) {
             const msg = error?.response?.data?.message || 'Erreur lors de la création';
-            alert(msg);
+            toast.error(msg);
         }
     };
 
@@ -946,8 +950,9 @@ const UserManagement = () => {
             const response = await adminService.advancedUpdateUser(editingUser.id, updatedData);
             setUsers(users.map(u => u.id === editingUser.id ? { ...u, ...response.data } : u));
             setEditingUser(null);
+            toast.success('Utilisateur mis à jour');
         } catch (error) {
-            alert('Erreur lors de la mise à jour avancée');
+            toast.error('Erreur lors de la mise à jour avancée');
         }
     };
 

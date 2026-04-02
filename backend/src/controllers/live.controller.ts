@@ -7,7 +7,7 @@ import { createSystemNotification } from './notification.controller';
 export const createSession = async (req: AuthRequest, res: Response) => {
     try {
         const trainerId = req.user?.userId;
-        const { groupId, title, scheduledAt } = req.body;
+        const { groupId, title, scheduledAt, startInstantly } = req.body;
 
         if (!trainerId) {
             return res.status(401).json({ status: 'error', message: 'Non autorisé' });
@@ -43,8 +43,9 @@ export const createSession = async (req: AuthRequest, res: Response) => {
                 roomName,
                 groupId: parsedGroupId,
                 trainerId,
-                status: 'SCHEDULED',
-                scheduledAt: scheduledAt ? new Date(scheduledAt) : null
+                status: startInstantly ? 'LIVE' : 'SCHEDULED',
+                scheduledAt: scheduledAt ? new Date(scheduledAt) : null,
+                startedAt: startInstantly ? new Date() : null
             },
             include: {
                 group: { include: { level: true, pack: true } },
@@ -52,16 +53,39 @@ export const createSession = async (req: AuthRequest, res: Response) => {
             }
         });
 
-        // Auto-notify students about the scheduled session
+        // Auto-notify students
         const trainerName = session.trainer?.fullName || 'un formateur';
         const groupLabel = session.group?.level?.name ? `${session.group.level.name}` : 'votre groupe';
-        createSystemNotification({
-            title: '🎥 Nouvelle session programmée',
-            message: `${trainerName} a programmé "${title}" pour ${groupLabel}. Préparez-vous !`,
-            target: 'STUDENTS',
-            type: 'LIVE',
-            sourceId: session.id,
-        });
+
+        if (startInstantly) {
+            createSystemNotification({
+                title: '🔴 Session en direct maintenant !',
+                message: `${trainerName} vient de lancer "${title}". Rejoignez la session en direct !`,
+                target: 'GROUP',
+                type: 'LIVE',
+                sourceId: session.id,
+                groupId: session.groupId,
+                packId: session.group?.packId || undefined
+            });
+        } else {
+            const timeStr = session.scheduledAt ? new Date(session.scheduledAt).toLocaleString('fr-FR', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                hour: '2-digit',
+                minute: '2-digit'
+            }) : 'bientôt';
+
+            createSystemNotification({
+                title: '🎥 Nouvelle session programmée',
+                message: `${trainerName} a programmé "${title}" pour ${groupLabel}. Prévue pour ${timeStr}.`,
+                target: 'GROUP',
+                type: 'LIVE',
+                sourceId: session.id,
+                groupId: session.groupId,
+                packId: session.group?.packId || undefined
+            });
+        }
 
         res.status(201).json({ status: 'success', data: session });
     } catch (error) {
@@ -95,7 +119,7 @@ export const getSessions = async (req: AuthRequest, res: Response) => {
             const activeSubs = await prisma.userSubscription.findMany({
                 where: {
                     userId,
-                    status: { in: ['ACTIVE', 'PAID'] }
+                    status: 'ACTIVE'
                 },
                 select: { packId: true }
             });
@@ -147,14 +171,16 @@ export const startSession = async (req: AuthRequest, res: Response) => {
             }
         });
 
-        // Auto-notify students that the session is now LIVE
+        // Auto-notify students in this group that the session is now LIVE
         const liveTrainerName = updated.trainer?.fullName || 'Votre formateur';
         createSystemNotification({
             title: '🔴 Session en direct maintenant !',
             message: `${liveTrainerName} vient de lancer "${updated.title}". Rejoignez la session en direct !`,
-            target: 'STUDENTS',
+            target: 'GROUP',
             type: 'LIVE',
             sourceId: updated.id,
+            groupId: updated.groupId,
+            packId: updated.group?.packId || undefined,
         });
 
         res.status(200).json({ status: 'success', data: updated });
@@ -212,14 +238,16 @@ export const updateRecording = async (req: AuthRequest, res: Response) => {
             }
         });
 
-        // Notify students that a recording is available
+        // Notify students in this group that a recording is available
         const recTrainerName = updated.trainer?.fullName || 'Votre formateur';
         createSystemNotification({
             title: '🎬 Enregistrement disponible',
             message: `L'enregistrement de "${updated.title}" par ${recTrainerName} est maintenant disponible. Regardez le replay !`,
-            target: 'STUDENTS',
+            target: 'GROUP',
             type: 'LIVE',
             sourceId: updated.id,
+            groupId: updated.groupId,
+            packId: updated.group?.packId || undefined,
         });
 
         res.status(200).json({ status: 'success', data: updated });

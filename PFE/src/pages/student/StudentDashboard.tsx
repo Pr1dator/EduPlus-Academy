@@ -13,7 +13,7 @@ import { useAuth } from '../../context/AuthContext';
 import LanguageTest from '../shared/LanguageTest';
 import NotificationCenter from '../shared/NotificationCenter';
 import api from '../../lib/api';
-import { Zap, BookOpen, ClipboardCheck, Trophy } from 'lucide-react';
+import { Zap, BookOpen, ClipboardCheck, Trophy, Sparkles, Bot, RefreshCw, ArrowRight } from 'lucide-react';
 
 interface StudentStats {
     coursesCount: number;
@@ -37,6 +37,10 @@ const StudentDashboard: React.FC = () => {
     const [activeItem, setActiveItem] = useState('dashboard');
     const [stats, setStats] = useState<StudentStats | null>(null);
     const [statsLoading, setStatsLoading] = useState(true);
+    const [selectedNotifId, setSelectedNotifId] = useState<number | null>(null);
+    const [recommendations, setRecommendations] = useState<any[]>([]);
+    const [recsLoading, setRecsLoading] = useState(false);
+    const [recsLoaded, setRecsLoaded] = useState(false);
 
     const navigate = useNavigate();
 
@@ -57,11 +61,26 @@ const StudentDashboard: React.FC = () => {
         fetchStats();
     }, []);
 
+    const fetchRecommendations = useCallback(async () => {
+        try {
+            setRecsLoading(true);
+            const res = await api.get('/users/recommendations');
+            if (res.data.status === 'success') {
+                setRecommendations(res.data.data.recommendations);
+                setRecsLoaded(true);
+            }
+        } catch (error) {
+            console.error('Failed to fetch recommendations', error);
+        } finally {
+            setRecsLoading(false);
+        }
+    }, []);
+
     useEffect(() => {
-        if (user && (!user.isVerified || !user.isPaymentVerified)) {
+        if (user && !user.isVerified) {
             navigate('/verify');
         }
-    }, [user?.isVerified, user?.isPaymentVerified]);
+    }, [user?.isVerified]);
 
     useEffect(() => {
         if (activeItem === 'dashboard') {
@@ -78,7 +97,7 @@ const StudentDashboard: React.FC = () => {
             .filter((sub: any) => {
                 const cat = sub.pack?.category;
                 const isLanguage = cat === 'Language' || cat === 'Langues';
-                const isAccepted = sub.status === 'ACTIVE' || sub.status === 'PAID';
+                const isAccepted = sub.status === 'ACTIVE';
                 return isLanguage && isAccepted;
             })
             .map((sub: any) => {
@@ -219,6 +238,122 @@ const StudentDashboard: React.FC = () => {
                             </div>
                         </div>
 
+                        {/* AI Recommendations Section */}
+                        <div className="space-y-6">
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-3">
+                                    <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-purple-500/20 to-pink-500/20 flex items-center justify-center">
+                                        <Sparkles className="w-5 h-5 text-purple-400" />
+                                    </div>
+                                    <div>
+                                        <h3 className="text-2xl font-black text-heading">Recommandé pour vous</h3>
+                                        <p className="text-subtle text-xs font-bold uppercase tracking-widest flex items-center gap-1">
+                                            <Bot size={12} /> Propulsé par IA
+                                        </p>
+                                    </div>
+                                </div>
+                                <button
+                                    onClick={fetchRecommendations}
+                                    disabled={recsLoading}
+                                    className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-purple-500/10 to-pink-500/10 border border-purple-500/20 text-purple-400 hover:from-purple-500/20 hover:to-pink-500/20 font-bold text-sm transition-all disabled:opacity-50"
+                                >
+                                    <RefreshCw className={`w-4 h-4 ${recsLoading ? 'animate-spin' : ''}`} />
+                                    {recsLoaded ? 'Actualiser' : 'Générer'}
+                                </button>
+                            </div>
+
+                            {recsLoading ? (
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    {[1, 2, 3, 4].map(i => (
+                                        <div key={i} className="p-6 rounded-3xl bg-card border border-divider animate-pulse">
+                                            <div className="flex items-start gap-4">
+                                                <div className="w-12 h-12 rounded-2xl bg-elevated" />
+                                                <div className="flex-1 space-y-3">
+                                                    <div className="h-4 bg-elevated rounded w-3/4" />
+                                                    <div className="h-3 bg-elevated rounded w-full" />
+                                                    <div className="h-3 bg-elevated rounded w-2/3" />
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : recommendations.length > 0 ? (
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    {recommendations.map((rec: any, i: number) => {
+                                        const typeStyles: Record<string, { bg: string; border: string; text: string; badgeBg: string }> = {
+                                            REVIEW: { bg: 'from-red-500/5 to-orange-500/5', border: 'border-red-500/20', text: 'text-red-400', badgeBg: 'bg-red-500/10' },
+                                            ADVANCE: { bg: 'from-emerald-500/5 to-teal-500/5', border: 'border-emerald-500/20', text: 'text-emerald-400', badgeBg: 'bg-emerald-500/10' },
+                                            EXPLORE: { bg: 'from-blue-500/5 to-cyan-500/5', border: 'border-blue-500/20', text: 'text-blue-400', badgeBg: 'bg-blue-500/10' },
+                                            PRACTICE: { bg: 'from-purple-500/5 to-pink-500/5', border: 'border-purple-500/20', text: 'text-purple-400', badgeBg: 'bg-purple-500/10' },
+                                            UPGRADE: { bg: 'from-amber-500/10 to-yellow-500/5', border: 'border-amber-500/30', text: 'text-amber-400', badgeBg: 'bg-amber-500/10' },
+                                        };
+                                        const typeLabels: Record<string, string> = {
+                                            REVIEW: 'Révision', ADVANCE: 'Avancer', EXPLORE: 'Découvrir', PRACTICE: 'Pratique', UPGRADE: 'Nouveau Pack'
+                                        };
+                                        const priorityColors: Record<string, string> = {
+                                            HIGH: 'bg-red-500/20 text-red-400', MEDIUM: 'bg-logo-yellow/20 text-accent', LOW: 'bg-emerald-500/20 text-emerald-400'
+                                        };
+                                        const style = typeStyles[rec.type] || typeStyles.EXPLORE;
+
+                                        return (
+                                            <motion.div
+                                                key={i}
+                                                initial={{ opacity: 0, y: 15 }}
+                                                animate={{ opacity: 1, y: 0 }}
+                                                transition={{ delay: i * 0.08 }}
+                                                className={`group p-6 rounded-3xl bg-gradient-to-br ${style.bg} border ${style.border} hover:scale-[1.01] transition-all cursor-default`}
+                                            >
+                                                <div className="flex items-start gap-4">
+                                                    <div className={`w-12 h-12 rounded-2xl ${style.badgeBg} flex items-center justify-center text-2xl flex-shrink-0`}>
+                                                        {rec.icon}
+                                                    </div>
+                                                    <div className="flex-1 min-w-0">
+                                                        <div className="flex items-center gap-2 mb-2 flex-wrap">
+                                                            <span className={`text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full ${style.badgeBg} ${style.text}`}>
+                                                                {typeLabels[rec.type] || rec.type}
+                                                            </span>
+                                                            <span className={`text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full ${priorityColors[rec.priority] || priorityColors.MEDIUM}`}>
+                                                                {rec.priority === 'HIGH' ? '⚡ Prioritaire' : rec.priority === 'MEDIUM' ? 'Recommandé' : 'Optionnel'}
+                                                            </span>
+                                                        </div>
+                                                        <h4 className="font-bold text-heading mb-1 text-sm">{rec.title}</h4>
+                                                        <p className="text-body text-xs leading-relaxed">{rec.reason}</p>
+                                                        {rec.type === 'UPGRADE' ? (
+                                                            <button
+                                                                onClick={() => setActiveItem('abonnements')}
+                                                                className="mt-3 flex items-center gap-1.5 text-xs font-bold text-amber-400 hover:text-amber-300 hover:underline transition-colors"
+                                                            >
+                                                                <Zap size={12} className="fill-current" /> Découvrir les packs <ArrowRight size={12} />
+                                                            </button>
+                                                        ) : rec.courseId ? (
+                                                            <button
+                                                                onClick={() => setActiveItem('courses')}
+                                                                className={`mt-3 flex items-center gap-1 text-xs font-bold ${style.text} hover:underline`}
+                                                            >
+                                                                Voir le cours <ArrowRight size={12} />
+                                                            </button>
+                                                        ) : null}
+                                                    </div>
+                                                </div>
+                                            </motion.div>
+                                        );
+                                    })}
+                                </div>
+                            ) : !recsLoaded ? (
+                                <div className="p-10 rounded-3xl bg-gradient-to-br from-purple-500/5 to-pink-500/5 border border-dashed border-purple-500/20 text-center">
+                                    <Sparkles className="w-10 h-10 text-purple-400/40 mx-auto mb-4" />
+                                    <p className="text-heading font-bold mb-1">Découvrez vos recommandations personnalisées</p>
+                                    <p className="text-subtle text-sm mb-4">Notre IA analyse vos performances et votre progression pour vous guider.</p>
+                                    <button
+                                        onClick={fetchRecommendations}
+                                        className="px-6 py-3 rounded-2xl bg-purple-500/20 text-purple-400 font-bold text-sm hover:bg-purple-500/30 transition-all inline-flex items-center gap-2"
+                                    >
+                                        <Sparkles size={16} /> Générer mes recommandations
+                                    </button>
+                                </div>
+                            ) : null}
+                        </div>
+
                         {/* Courses Section - Real Data */}
                         <div className="space-y-6">
                             <div className="flex items-center justify-between">
@@ -297,9 +432,9 @@ const StudentDashboard: React.FC = () => {
                     />
                 );
             case 'notifications':
-                return <NotificationCenter />;
+                return <NotificationCenter initialNotificationId={selectedNotifId} />;
             case 'profile':
-                return <ProfilePage onNavigate={setActiveItem} />;
+                return <ProfilePage onNavigate={handleItemClick} />;
             default:
                 return (
                     <div className="flex flex-col items-center justify-center h-[60vh] text-subtle">
@@ -316,11 +451,20 @@ const StudentDashboard: React.FC = () => {
         window.location.href = '/';
     };
 
+    const handleItemClick = (id: string, metadata?: any) => {
+        setActiveItem(id);
+        if (id === 'notifications' && metadata?.notifId) {
+            setSelectedNotifId(metadata.notifId);
+        } else if (id !== 'notifications') {
+            setSelectedNotifId(null);
+        }
+    };
+
     return (
         <DashboardLayout
             role="student"
             activeItem={activeItem}
-            onItemClick={setActiveItem}
+            onItemClick={handleItemClick}
             onLogout={handleLogout}
         >
             <AnimatePresence mode="wait">
