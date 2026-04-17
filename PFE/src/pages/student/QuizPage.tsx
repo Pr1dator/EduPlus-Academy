@@ -174,10 +174,9 @@ const QuizPage: React.FC = () => {
         return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
     };
 
-    // --- LIST VIEW ---
     if (view === 'LIST') {
         return (
-            <div className="max-w-5xl mx-auto pb-20 space-y-8">
+            <div className="space-y-8 pb-20">
                 <div>
                     <h2 className="text-4xl font-black text-heading mb-2">Mes Examens 📝</h2>
                     <p className="text-body font-medium">Consultez et passez les examens assignés par vos formateurs.</p>

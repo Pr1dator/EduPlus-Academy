@@ -101,6 +101,11 @@ export async function ensureAchievementsSeeded() {
 export async function getOrCreateGamification(userId: number) {
     let gam = await prisma.userGamification.findUnique({ where: { userId } });
     if (!gam) {
+        // Verify user exists before creating to avoid FK constraint violation
+        const userExists = await prisma.user.findUnique({ where: { id: userId }, select: { id: true } });
+        if (!userExists) {
+            throw new Error(`User with id ${userId} does not exist`);
+        }
         gam = await prisma.userGamification.create({ data: { userId } });
     }
     return gam;
@@ -414,7 +419,7 @@ export async function getUserGroups(userId: number) {
 
 export async function getLeaderboard(userId: number, limit: number = 10, groupId?: number) {
     // 1. Get the set of student IDs to include
-    let studentIdSet: Set<number> | null = null;
+    let studentIdSet: Set<number>;
 
     if (groupId) {
         // Only students in the specified group
@@ -422,8 +427,24 @@ export async function getLeaderboard(userId: number, limit: number = 10, groupId
             where: { id: groupId },
             include: { students: { select: { id: true } } },
         });
-        if (group) {
-            studentIdSet = new Set(group.students.map(s => s.id));
+        studentIdSet = group
+            ? new Set(group.students.map(s => s.id))
+            : new Set<number>();
+    } else {
+        // No group filter → collect ALL classmates from the user's own groups
+        const userGroups = await prisma.group.findMany({
+            where: { students: { some: { id: userId } } },
+            include: { students: { select: { id: true } } },
+        });
+        studentIdSet = new Set<number>();
+        for (const g of userGroups) {
+            for (const s of g.students) {
+                studentIdSet.add(s.id);
+            }
+        }
+        // If the user has no groups at all, return empty leaderboard
+        if (studentIdSet.size === 0) {
+            return { topN: [], userRank: null, totalParticipants: 0, percentile: 0, userContext: null };
         }
     }
 
@@ -442,10 +463,10 @@ export async function getLeaderboard(userId: number, limit: number = 10, groupId
         },
     });
 
-    // 3. Filter to target students
+    // 3. Filter to target students (only classmates in user's groups)
     const studentRanked = allRanked.filter(g => {
         if (g.user.role !== 'STUDENT') return false;
-        if (studentIdSet && !studentIdSet.has(g.user.id)) return false;
+        if (!studentIdSet.has(g.user.id)) return false;
         return true;
     });
 

@@ -32,11 +32,11 @@
 | S0-01 | Rédaction du cahier des charges et identification des acteurs (Étudiant, Formateur, Admin) | Binôme | 3 | DevOps |
 | S0-02 | Étude de l'existant (Moodle, Google Classroom, Udemy) + analyse comparative | Aziz | 3 | BI |
 | S0-03 | Diagrammes UML : cas d'utilisation général + par acteur | Binôme | 5 | DevOps |
-| S0-04 | Diagramme de classes (25 modèles Prisma) | Khalil | 5 | Backend |
+| S0-04 | Diagramme de classes (28 modèles Prisma) | Khalil | 5 | Backend |
 | S0-05 | Conception de l'architecture 3-tiers (React / Express / PostgreSQL) | Khalil | 3 | DevOps |
 | S0-06 | Initialisation projet Frontend : React 19 + Vite + TypeScript + Tailwind CSS | Khalil | 3 | Frontend |
 | S0-07 | Initialisation projet Backend : Express + Prisma 7 + PostgreSQL + TypeScript | Khalil | 3 | Backend |
-| S0-08 | Modélisation complète de la BDD (25 modèles Prisma) : User, Course, Module, Lesson, Group, Level, Pack, Quiz, etc. | Khalil | 8 | Backend |
+| S0-08 | Modélisation complète de la BDD (28 modèles Prisma) : User, Course, Module, Lesson, Group, Level, Pack, Quiz, UserGamification, Achievement, UserAchievement, etc. | Khalil | 8 | Backend |
 | S0-09 | Configuration Git/GitHub + structure de branches | Binôme | 2 | DevOps |
 | S0-10 | Définition du Product Backlog (20+ User Stories) et planification des sprints | Binôme | 3 | DevOps |
 | S0-11 | Identification des KPIs Business Intelligence (taux de réussite, revenus, abandons, performance formateurs) | Aziz | 3 | BI |
@@ -190,27 +190,37 @@
 
 ---
 
-## ✨ Sprint 6 — Polissage, Tests & Optimisation (1.5 semaines)
+## ✨ Sprint 6 — Gamification, Centre d'aide, Polissage & Optimisation (2 semaines)
 
-**Objectif :** Optimiser les performances, corriger les bugs, finaliser l'intégration et préparer la soutenance.
+**Objectif :** Intégrer le système de gamification (XP, niveaux, badges, classement), le centre d'aide, optimiser les performances, corriger les bugs et préparer la soutenance.
 
 ### Backlog Sprint 6
 
-| ID | Tâche | Assigné | SP | Label |
-|----|-------|---------|-----|-------|
-| S6-01 | **ThemeContext** : Support dark/light mode avec persistance localStorage | Khalil | 3 | Frontend |
-| S6-02 | **Responsive Design** : Vérification et correction de toutes les pages sur mobile/tablette/desktop | Khalil | 5 | Frontend |
-| S6-03 | **Optimisation Performance Frontend** : memo(), useCallback, lazy loading, code splitting | Khalil | 5 | Frontend |
-| S6-04 | **Seed de données complet** : Script de seed avec 30+ étudiants, 4 formateurs, 30+ cours, 50+ enrollments, quiz, sessions, notifications | Khalil | 5 | Backend |
-| S6-05 | **Fix category/language normalization** : Unification Language/Langues, FRENCH/Français dans tout le backend | Khalil | 3 | Bug |
-| S6-06 | **Fix CourseManagement reload** : useRef pour callback, inline spinner, cache des données | Khalil | 3 | Bug |
-| S6-07 | **Nettoyage de code** : Suppression des console.log debug, imports inutilisés, fichiers temporaires | Binôme | 3 | DevOps |
-| S6-08 | **Sécurité** : Validation des inputs, protection CORS, rate limiting, sanitization | Khalil | 5 | Backend |
-| S6-09 | **Tests d'intégration** : Vérification end-to-end de tous les flux (inscription → cours → quiz → progression) | Binôme | 8 | DevOps |
-| S6-10 | **Rédaction du rapport PFE** : Suivant le format ISIMA (6 chapitres + annexes) | Binôme | 8 | DevOps |
-| S6-11 | **Préparation de la soutenance** : Slides, démo live, scénarios de test | Binôme | 5 | DevOps |
+| ID | User Story / Tâche | Assigné | SP | Label |
+|----|---------------------|---------|-----|-------|
+| S6-01 | **🏆 Gamification — Backend Service** : gamificationService.ts (XP, niveaux, streaks, achievements), 16 achievements, 6 niveaux (Débutant → Maître) | Khalil | 8 | Backend |
+| S6-02 | **🏆 Gamification — API Routes** : GET /gamification/profile, GET /gamification/leaderboard, POST /gamification/check-streak | Khalil | 5 | Backend |
+| S6-03 | **🏆 Gamification — Modèles Prisma** : UserGamification (XP, streaks, stats), Achievement (16 badges), UserAchievement (déverrouillages) | Khalil | 5 | Backend |
+| S6-04 | **🏆 LeaderboardWidget** : Widget classement dans le dashboard étudiant avec avatars, XP, niveaux, badges animés | Khalil | 5 | Frontend |
+| S6-05 | **🏆 LeaderboardPage** : Page complète classement avec filtres (global/groupe), recherche, pagination, profil détaillé | Khalil | 8 | Frontend |
+| S6-06 | **🏆 Intégration XP automatique** : Attribution d'XP sur completion de leçon, cours, quiz. Vérification et unlock de badges automatiques | Khalil | 5 | Backend |
+| S6-07 | **🏆 Notifications gamification temps réel** : Socket.IO events pour XP gagné, badge débloqué, level up | Khalil | 3 | Real-time |
+| S6-08 | **📞 Centre d'aide (SupportSection)** : FAQ interactive, informations de contact, formulaire de réclamation | Khalil | 5 | Frontend |
+| S6-09 | **📞 SupportHelper flottant** : Icône d'aide flottante sur les pages publiques, intégration dans le menu profil dashboard | Khalil | 3 | Frontend |
+| S6-10 | **ThemeContext** : Support dark/light mode avec persistance localStorage | Khalil | 3 | Frontend |
+| S6-11 | **Responsive Design** : Vérification et correction de toutes les pages sur mobile/tablette/desktop | Khalil | 5 | Frontend |
+| S6-12 | **Optimisation Performance Frontend** : memo(), useCallback, lazy loading, code splitting | Khalil | 5 | Frontend |
+| S6-13 | **Seed de données complet** : Script de seed avec 20 étudiants, 4 formateurs, 12 cours, gamification profiles, achievements, quiz, sessions, notifications | Khalil | 5 | Backend |
+| S6-14 | **Fix category/language normalization** : Unification Language/Langues, FRENCH/Français dans tout le backend | Khalil | 3 | Bug |
+| S6-15 | **Fix CourseManagement reload** : useRef pour callback, inline spinner, cache des données | Khalil | 3 | Bug |
+| S6-16 | **Auth robustesse** : Vérification d'existence utilisateur dans authMiddleware + gamificationService pour prévenir les FK violations | Khalil | 3 | Backend |
+| S6-17 | **Nettoyage de code** : Suppression des console.log debug, imports inutilisés, fichiers temporaires | Binôme | 3 | DevOps |
+| S6-18 | **Sécurité** : Validation des inputs, protection CORS, rate limiting, sanitization | Khalil | 5 | Backend |
+| S6-19 | **Tests d'intégration** : Vérification end-to-end de tous les flux (inscription → cours → quiz → progression → gamification) | Binôme | 8 | DevOps |
+| S6-20 | **Rédaction du rapport PFE** : Suivant le format ISIMA (6 chapitres + annexes) | Binôme | 8 | DevOps |
+| S6-21 | **Préparation de la soutenance** : Slides, démo live, scénarios de test | Binôme | 5 | DevOps |
 
-**Total Sprint 6 : 53 SP**
+**Total Sprint 6 : 108 SP**
 
 ---
 
@@ -224,8 +234,8 @@
 | Sprint 3 | 2.5 sem. | 101 SP | Formateur, Cours CRUD, Quiz, IA Quiz |
 | Sprint 4 | 2.5 sem. | 105 SP | Messagerie, Live, Chatbot IA, Tests placement |
 | Sprint 5 | 2.5 sem. | 128 SP | Administration, BI, Notifications |
-| Sprint 6 | 1.5 sem. | 53 SP | Polish, Tests, Rapport |
-| **TOTAL** | **~15 sem.** | **590 SP** | |
+| Sprint 6 | 2 sem. | 108 SP | Gamification, Centre d'aide, Polish, Tests, Rapport |
+| **TOTAL** | **~15.5 sem.** | **645 SP** | |
 
 ---
 
@@ -254,7 +264,7 @@
 
 ### Backend
 - Node.js + Express + TypeScript
-- Prisma 7 ORM (25 modèles)
+- Prisma 7 ORM (28 modèles)
 - PostgreSQL (Neon Cloud)
 - Socket.IO (temps réel)
 - JWT + bcrypt (authentification)

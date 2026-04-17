@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback, type ReactNode } from 'react';
 import Sidebar from './Sidebar';
-import { Menu, User, Layers, LogOut, ChevronDown, Bell, Circle, CheckCheck, Clock, Loader2, Sun, Moon, BookOpen, Radio, Megaphone, Settings, Flame } from 'lucide-react';
+import { Menu, User, Layers, LogOut, ChevronDown, Bell, Circle, CheckCheck, Clock, Loader2, Sun, Moon, BookOpen, Radio, Megaphone, Settings, Flame, HelpCircle} from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useSocket } from '../../context/SocketContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -430,6 +430,22 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activ
                                                     </button>
                                                 )}
 
+                                                <button
+                                                    onClick={() => {
+                                                        onItemClick('help');
+                                                        setIsUserMenuOpen(false);
+                                                    }}
+                                                    className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-elevated transition-colors text-left group"
+                                                >
+                                                    <div className="w-8 h-8 rounded-lg bg-elevated flex items-center justify-center text-body group-hover:text-riot-teal group-hover:bg-riot-teal/10 transition-colors">
+                                                        <HelpCircle size={18} />
+                                                    </div>
+                                                    <div>
+                                                        <p className="text-sm font-bold text-heading">Aide & FAQ</p>
+                                                        <p className="text-[10px] text-subtle font-medium">Besoin d'assistance ?</p>
+                                                    </div>
+                                                </button>
+
                                                 <div className="h-px bg-divider-soft mx-2 my-1" />
 
                                                 <button
@@ -463,6 +479,7 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activ
 
                 {/* AI Chatbot (student only) */}
                 {role === 'student' && <FloatingChatbot />}
+
 
                 {/* Logout Confirmation Modal */}
                 <AnimatePresence>

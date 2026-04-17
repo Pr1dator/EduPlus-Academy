@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Crown, Medal, TrendingUp, Flame, ChevronDown, ChevronUp, MoreHorizontal, Zap, Filter } from 'lucide-react';
+import { Crown, Medal, TrendingUp, Flame, ChevronDown, ChevronUp, MoreHorizontal, Zap } from 'lucide-react';
 import api from '../../lib/api';
 
 interface LeaderboardEntry {
@@ -95,8 +95,8 @@ const AvatarCircle: React.FC<{ name: string; avatar: string | null; isCurrentUse
     const ringColor = isCurrentUser
         ? 'ring-2 ring-logo-blue ring-offset-1 ring-offset-[#0d1117]'
         : rank <= 3
-        ? 'ring-1 ring-white/10'
-        : '';
+            ? 'ring-1 ring-white/10'
+            : '';
 
     return (
         <div className={`relative w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 ${ringColor}`}>
@@ -107,13 +107,12 @@ const AvatarCircle: React.FC<{ name: string; avatar: string | null; isCurrentUse
                     className="w-full h-full object-cover rounded-full"
                 />
             ) : (
-                <div className={`w-full h-full rounded-full flex items-center justify-center text-[11px] font-black ${
-                    isCurrentUser
+                <div className={`w-full h-full rounded-full flex items-center justify-center text-[11px] font-black ${isCurrentUser
                         ? 'bg-logo-blue/20 text-logo-blue'
                         : rank === 1
-                        ? 'bg-amber-500/20 text-amber-400'
-                        : 'bg-white/[0.06] text-slate-400'
-                }`}>
+                            ? 'bg-amber-500/20 text-amber-400'
+                            : 'bg-white/[0.06] text-slate-400'
+                    }`}>
                     {initials}
                 </div>
             )}
@@ -128,7 +127,7 @@ const LeaderboardRow: React.FC<{
     entry: LeaderboardEntry;
     index: number;
     animationDelay: number;
-}> = ({ entry, index, animationDelay }) => {
+}> = ({ entry, animationDelay }) => {
     const rankStyle = RANK_STYLES[entry.rank];
     const isTopThree = entry.rank <= 3;
 
@@ -137,13 +136,12 @@ const LeaderboardRow: React.FC<{
             initial={{ opacity: 0, x: -15 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: animationDelay, duration: 0.3, ease: 'easeOut' }}
-            className={`flex items-center gap-3 px-3.5 py-3 rounded-2xl transition-all duration-200 cursor-default group ${
-                entry.isCurrentUser
-                    ? 'bg-logo-blue/10 border border-logo-blue/20'
+            className={`flex items-center gap-3 px-3.5 py-3 rounded-2xl transition-all duration-200 cursor-default group ${entry.isCurrentUser
+                    ? 'bg-gradient-to-r from-logo-blue/10 to-transparent border border-logo-blue/30 shadow-lg shadow-logo-blue/5'
                     : isTopThree && rankStyle
-                    ? `${rankStyle.bg} border ${rankStyle.border}`
-                    : 'bg-white/[0.02] border border-transparent hover:border-white/[0.06] hover:bg-white/[0.04]'
-            }`}
+                        ? `${rankStyle.bg} border ${rankStyle.border}`
+                        : 'bg-white/[0.02] border border-transparent hover:border-white/[0.06] hover:bg-white/[0.04]'
+                }`}
         >
             <RankBadge rank={entry.rank} />
             <AvatarCircle name={entry.fullName} avatar={entry.avatar} isCurrentUser={entry.isCurrentUser} rank={entry.rank} />
@@ -172,12 +170,10 @@ const LeaderboardRow: React.FC<{
 
             <div className="text-right flex-shrink-0">
                 <div className="flex items-center gap-1 justify-end">
-                    <Zap className={`w-3 h-3 ${
-                        entry.rank === 1 ? 'text-amber-400' : entry.isCurrentUser ? 'text-logo-blue' : 'text-slate-500'
-                    }`} />
-                    <span className={`text-sm font-black ${
-                        entry.rank === 1 ? 'text-amber-400' : entry.isCurrentUser ? 'text-logo-blue' : 'text-heading'
-                    }`}>
+                    <Zap className={`w-3 h-3 ${entry.rank === 1 ? 'text-amber-400' : entry.isCurrentUser ? 'text-logo-blue' : 'text-slate-500'
+                        }`} />
+                    <span className={`text-sm font-black ${entry.rank === 1 ? 'text-amber-400' : entry.isCurrentUser ? 'text-logo-blue' : 'text-heading'
+                        }`}>
                         {entry.totalXp.toLocaleString()}
                     </span>
                 </div>
@@ -319,11 +315,10 @@ const LeaderboardWidget: React.FC = () => {
                             <button
                                 key={g.id}
                                 onClick={() => handleGroupChange(g.id === activeGroupId ? null : g.id)}
-                                className={`px-3 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-wider transition-all duration-200 ${
-                                    activeGroupId === g.id
-                                        ? 'bg-logo-blue/15 text-logo-blue border border-logo-blue/25'
-                                        : 'bg-white/[0.04] text-slate-500 border border-white/[0.06] hover:bg-white/[0.08] hover:text-slate-400'
-                                }`}
+                                className={`px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all duration-300 ${activeGroupId === g.id
+                                        ? 'bg-gradient-to-br from-logo-blue to-indigo-600 text-white border border-logo-blue/50 shadow-lg shadow-logo-blue/20'
+                                        : 'bg-card text-subtle border border-divider hover:text-heading hover:bg-elevated'
+                                    }`}
                             >
                                 {g.packName || g.levelName} – {g.name}
                             </button>

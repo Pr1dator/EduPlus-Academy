@@ -248,6 +248,7 @@ Le projet consiste à concevoir et développer **EDU PLUS Academy**, une platefo
 - Une messagerie en temps réel
 - Des sessions live via Jitsi Meet
 - Un assistant IA pour le test de placement linguistique
+- Un système de gamification (XP, niveaux, badges, classement)
 
 ### 1.2.2 Objectifs du projet
 
@@ -322,6 +323,7 @@ Les solutions locales existantes souffrent généralement de :
    - Sessions live intégrées (Jitsi Meet)
    - Chatbot IA pour l'assistance pédagogique
    - Cours multimédia (vidéo, PDF, audio, texte)
+   - Système de gamification : XP, niveaux, 16 badges, séries d'activité et classement
 
 ## 1.6 Méthodologie de travail
 
@@ -397,6 +399,8 @@ Notre plateforme EDU PLUS Academy met en interaction trois acteurs principaux :
 | BF-E11 | Consulter et modifier son profil |
 | BF-E12 | Gérer ses abonnements |
 | BF-E13 | Interagir avec le chatbot IA pour l'assistance pédagogique |
+| BF-E14 | Consulter son profil de gamification (XP, niveau, badges, classement) |
+| BF-E15 | Visualiser le classement (leaderboard) global et par groupe |
 
 ### 2.2.2 Besoins fonctionnels du formateur
 
@@ -493,7 +497,7 @@ Notre application suit une architecture **trois-tiers** :
 
 ## 2.5 Modèle de données — Diagramme de classe global
 
-Notre base de données PostgreSQL comprend **25 modèles Prisma** interconnectés. Voici les modèles principaux :
+Notre base de données PostgreSQL comprend **28 modèles Prisma** interconnectés. Voici les modèles principaux :
 
 ### Modèles principaux
 
@@ -512,6 +516,9 @@ Notre base de données PostgreSQL comprend **25 modèles Prisma** interconnecté
 | **UserSubscription** | Abonnement | id, userId, packId, type (GROUP/INDIVIDUAL), status, startDate, endDate, amount |
 | **TrainerSpecialization** | Spécialisation formateur | id, trainerId, subject, language, languageLevel |
 | **LiveSession** | Session live | id, title, scheduledAt, trainerId, groupId, jitsiRoomName, status |
+| **UserGamification** | Profil de gamification | id, userId, totalXp, currentStreak, longestStreak, lessonsCompleted, coursesCompleted, quizzesCompleted, lastActiveDate |
+| **Achievement** | Définition de badge | id, key, title, description, icon, xpReward, category, threshold |
+| **UserAchievement** | Badge débloqué | id, userId, achievementId, unlockedAt |
 | **Conversation** | Conver
 
 # Chapitre 4 : Sprint 2 — Gestion des cours, formateurs et étudiants
@@ -941,20 +948,20 @@ Ce dernier chapitre présente l'environnement de développement matériel et log
 
 | Métrique | Valeur |
 |----------|--------|
-| **Lignes de code Frontend** | ~23 600 lignes (TypeScript/TSX) |
-| **Lignes de code Backend** | ~7 200 lignes (TypeScript) |
-| **Total lignes de code** | **~30 800 lignes** |
-| **Composants React** | 29 composants réutilisables |
-| **Pages** | 34 pages |
-| **Controllers Express** | 16 controllers |
-| **Routes API** | 16 fichiers de routes |
-| **Modèles Prisma** | 25 modèles |
-| **Dépendances Frontend** | 16 packages |
+| **Lignes de code Frontend** | ~25 000 lignes (TypeScript/TSX) |
+| **Lignes de code Backend** | ~7 800 lignes (TypeScript) |
+| **Total lignes de code** | **~32 800 lignes** |
+| **Composants React** | 33 composants réutilisables |
+| **Pages** | 36 pages |
+| **Controllers Express** | 17 controllers |
+| **Routes API** | 17 fichiers de routes |
+| **Modèles Prisma** | 28 modèles |
+| **Dépendances Frontend** | 17 packages |
 | **Dépendances Backend** | 16 packages |
 
-*Table 16 : Technologies utilisées*
+*Table 18 : Technologies utilisées*
 
-> *Figure 36 : Schéma de la base de données (Prisma)*
+> *Figure 40 : Schéma de la base de données (Prisma)*
 
 ## Conclusion
 
@@ -976,9 +983,9 @@ Ce rapport a détaillé l'ensemble des étapes de la réalisation de ce projet, 
 
 - **Le quatrième chapitre** (Sprint 2) a livré le cœur pédagogique : un système complet de création de cours multimédia (vidéo, PDF, audio, texte), un espace étudiant avec suivi de progression, un système de quiz et un chatbot IA contextuel.
 
-- **Le cinquième chapitre** (Sprint 3) a finalisé la plateforme avec les fonctionnalités avancées : messagerie en temps réel via Socket.IO, sessions live vidéo via Jitsi Meet, un tableau de bord administrateur complet avec gestion des classes, abonnements et statistiques Business Intelligence.
+- **Le cinquième chapitre** (Sprint 3) a finalisé la plateforme avec les fonctionnalités avancées : messagerie en temps réel via Socket.IO, sessions live vidéo via Jitsi Meet, un tableau de bord administrateur complet avec gestion des classes, abonnements et statistiques Business Intelligence. Ce sprint a également intégré un **système de gamification** complet (XP, niveaux, 16 badges, séries d'activité, classement) ainsi qu'un **centre d'aide** avec FAQ interactive et contacts administration.
 
-- **Le sixième chapitre** a présenté l'environnement technique et les technologies modernes utilisées, totalisant plus de **30 800 lignes de code** réparties sur **25 modèles de données**, **34 pages** et **29 composants React**.
+- **Le sixième chapitre** a présenté l'environnement technique et les technologies modernes utilisées, totalisant plus de **32 800 lignes de code** réparties sur **28 modèles de données**, **36 pages** et **33 composants React**.
 
 Ce stage a été pour nous une expérience extrêmement enrichissante, tant sur le plan technique que professionnel. Il nous a permis de :
 
@@ -993,10 +1000,10 @@ Comme perspectives d'amélioration, nous proposons :
 
 1. **Application mobile** : Développer une version mobile native (React Native) pour un accès encore plus flexible
 2. **Paiement en ligne** : Intégrer un module de paiement sécurisé (Stripe, Flouci) pour les abonnements
-3. **Gamification** : Ajouter un système de badges, points et classements pour motiver les étudiants
-4. **Analyse IA avancée** : Utiliser l'IA pour générer des recommandations de cours personnalisées
-5. **Multi-tenant** : Adapter la plateforme pour servir plusieurs établissements indépendants
-6. **Forum de discussion** : Ajouter un espace d'échange communautaire entre étudiants
+3. **Analyse IA avancée** : Utiliser l'IA pour générer des recommandations de cours personnalisées basées sur le profil de gamification
+4. **Multi-tenant** : Adapter la plateforme pour servir plusieurs établissements indépendants
+5. **Forum de discussion** : Ajouter un espace d'échange communautaire entre étudiants
+6. **Gamification avancée** : Étendre le système avec des défis hebdomadaires, des récompenses saisonnières et des compétitions inter-groupes
 
 ---
 
@@ -1012,7 +1019,7 @@ Comme perspectives d'amélioration, nous proposons :
 
 ## Introduction
 
-Ce troisième et dernier sprint de développement couvre les fonctionnalités avancées de la plateforme : la messagerie en temps réel, les sessions live vidéo, le tableau de bord administrateur complet, le chatbot IA et les statistiques Business Intelligence.
+Ce troisième et dernier sprint de développement couvre les fonctionnalités avancées de la plateforme : la messagerie en temps réel, les sessions live vidéo, le tableau de bord administrateur complet, le chatbot IA, les statistiques Business Intelligence, le **système de gamification** (XP, niveaux, badges, classement) et le **centre d'aide** avec FAQ interactive.
 
 ## 5.1 Backlog du Sprint 3
 
@@ -1038,8 +1045,12 @@ Ce troisième et dernier sprint de développement couvre les fonctionnalités av
 | US19 | Chatbot IA | 19.A Intégration Groq AI contextuel |
 | | | 19.B Développement interface chat IA |
 | | | 19.C Tests |
-| US20 | Calendrier | 20.A Développement du calendrier admin |
-| | | 20.B Tests |
+| US20 | Gamification | 20.A Conception du système XP/niveaux/badges |
+| | | 20.B Développement backend (gamificationService) |
+| | | 20.C Développement des composants (LeaderboardWidget, badges, classement) |
+| | | 20.D Tests |
+| US21 | Centre d'aide | 21.A Développement FAQ et contacts (SupportSection) |
+| | | 21.B Tests |
 
 *Table 13 : Backlog du Sprint 3*
 
@@ -1088,6 +1099,40 @@ Ce troisième et dernier sprint de développement couvre les fonctionnalités av
 
 *Table 15 : Description textuelle « Gérer les classes »*
 
+### 5.2.4 Le cas d'utilisation « Consulter la gamification »
+
+> *Figure 30 : Diagramme du cas d'utilisation « Gamification »*
+
+| Cas d'utilisation | Consulter son profil de gamification et le classement |
+|-------------------|-------------------------------------------------------|
+| **Acteurs** | Étudiant |
+| **Pré-condition** | L'étudiant est authentifié et a une souscription active |
+| **Post-condition** | Le profil de gamification est affiché avec XP, niveau, badges et classement |
+| **Scénario principal** | 1. L'étudiant accède au tableau de bord |
+| | 2. Le widget LeaderboardWidget affiche le classement et le rang de l'étudiant |
+| | 3. L'étudiant peut cliquer pour accéder à la page Classement complète |
+| | 4. Le système affiche : XP total, niveau actuel, série d'activité, badges débloqués |
+| | 5. Le classement est affiché avec avatars, niveaux et XP des autres étudiants |
+| | 6. L'étudiant peut filtrer le classement (global ou par groupe) |
+| **Scénario alternatif** | Si l'étudiant n'a pas encore de profil, le système en crée un avec 0 XP |
+
+*Table 16 : Description textuelle « Consulter la gamification »*
+
+### 5.2.5 Le cas d'utilisation « Accéder au centre d'aide »
+
+| Cas d'utilisation | Accéder au centre d'aide et FAQ |
+|-------------------|----------------------------------|
+| **Acteurs** | Étudiant, Formateur |
+| **Pré-condition** | L'utilisateur est authentifié |
+| **Post-condition** | L'utilisateur obtient les réponses à ses questions ou les coordonnées de contact |
+| **Scénario principal** | 1. L'utilisateur accède au centre d'aide (via le menu profil ou l'icône flottante) |
+| | 2. Le système affiche la FAQ interactive organisée par catégories |
+| | 3. L'utilisateur peut rechercher dans les questions fréquentes |
+| | 4. L'utilisateur peut consulter les coordonnées de contact (téléphone, email, adresse) |
+| **Scénario alternatif** | L'utilisateur non authentifié peut accéder via l'icône flottante sur les pages publiques |
+
+*Table 17 : Description textuelle « Accéder au centre d'aide »*
+
 ## 5.3 Diagrammes de séquence
 
 ### 5.3.1 Diagramme de séquence « Chat en temps réel »
@@ -1101,7 +1146,7 @@ Ce troisième et dernier sprint de développement couvre les fonctionnalités av
 7. **Tous les membres connectés** reçoivent le message en temps réel
 8. Les membres déconnectés voient le message à leur prochaine connexion
 
-> *Figure 30 : Diagramme de séquence « Chat en temps réel »*
+> *Figure 31 : Diagramme de séquence « Chat en temps réel »*
 
 ### 5.3.2 Diagramme de séquence « Gestion des classes (admin) »
 
@@ -1114,7 +1159,22 @@ Ce troisième et dernier sprint de développement couvre les fonctionnalités av
 7. **Backend** → vérifie la capacité, ajoute l'étudiant via Prisma
 8. **Backend** → crée les enrollments pour les cours du groupe
 
-> *Figure 31 : Diagramme de séquence « Gestion des classes (admin) »*
+> *Figure 32 : Diagramme de séquence « Gestion des classes (admin) »*
+
+### 5.3.3 Diagramme de séquence « Gamification — Attribution d'XP et badges »
+
+1. **Étudiant** → complète une leçon / un cours / un quiz via le **Frontend**
+2. **Frontend** → POST `/api/lessons/:id/complete` (ou `/api/quiz/submit`)
+3. **Backend** → met à jour la progression dans **PostgreSQL**
+4. **Backend** → appelle `gamificationService.awardXP(userId, action)`
+5. **gamificationService** → incrémente `totalXp`, met à jour `currentStreak` et `lastActiveDate`
+6. **gamificationService** → vérifie les seuils de badges (`ACHIEVEMENT_DEFS`)
+7. Si un badge est débloqué → **Backend** crée un `UserAchievement` et émet un événement **Socket.IO** (`achievement:unlocked`)
+8. Si le niveau change → **Backend** émet un événement **Socket.IO** (`level:up`)
+9. **Frontend** → affiche une notification animée (toast) avec le badge ou le nouveau niveau
+10. **Classement** → le leaderboard est recalculé automatiquement par `totalXp` DESC
+
+> *Figure 33 : Diagramme de séquence « Gamification — Attribution d'XP »*
 
 ## 5.4 Codage et tests
 
@@ -1125,6 +1185,7 @@ Ce troisième et dernier sprint de développement couvre les fonctionnalités av
 - **Graphiques** : Chart.js + react-chartjs-2 (statistiques Business Intelligence)
 - **IA contextuelle** : Groq SDK (chatbot par cours avec contexte PDF/texte)
 - **Sécurité** : Helmet (en-têtes HTTP sécurisés), middleware auth par rôle
+- **Gamification** : Service dédié (gamificationService.ts) avec 16 achievements, 6 niveaux, système de streaks
 
 ### 5.4.2 Interfaces réalisées
 
@@ -1137,7 +1198,7 @@ Interface de chat complète avec :
 - Support des fichiers et images
 - Indicateur de message non lu
 
-> *Figure 32 : Interface — Messagerie*
+> *Figure 34 : Interface — Messagerie*
 
 **Administration des classes**
 
@@ -1148,7 +1209,7 @@ Interface d'administration avec :
 - Modal de détail par étudiant avec abonnements et progression
 - Filtres par pack, niveau et type d'abonnement
 
-> *Figure 33 : Interface — Administration des classes*
+> *Figure 35 : Interface — Administration des classes*
 
 **Sessions live Jitsi Meet**
 
@@ -1158,7 +1219,7 @@ Intégration de vidéoconférence avec :
 - Intégration du SDK Jitsi Meet dans un composant React
 - Statuts de session : SCHEDULED, LIVE, COMPLETED
 
-> *Figure 34 : Interface — Sessions live Jitsi*
+> *Figure 36 : Interface — Sessions live Jitsi*
 
 **Tableau de bord administrateur**
 
@@ -1170,13 +1231,37 @@ Dashboard complet avec :
 - Gestion des tests de placement (TestManagement)
 - Paiements et abonnements (Payments)
 - Business Intelligence : graphiques de revenus, inscriptions par mois, répartition par pack
-- Calendrier académique (AdminCalendar)
+- Système de gamification : XP, niveaux, badges, séries d'activité et classement
+- Centre d'aide : FAQ interactive et contacts administration
 - Notifications système
 
-> *Figure 35 : Interface — Tableau de bord administrateur*
+> *Figure 37 : Interface — Tableau de bord administrateur*
+
+**Système de gamification**
+
+Système de motivation intégré avec :
+- **6 niveaux** progressifs : Débutant (🌱) → Apprenti (📘) → Explorateur (🧭) → Savant (🎓) → Expert (💎) → Maître (👑)
+- **16 badges** répartis en 5 catégories : Leçons, Cours, Quiz, Séries d'activité, Jalons XP
+- **Widget LeaderboardWidget** dans le tableau de bord étudiant avec classement temps réel
+- **Page Classement** complète avec filtres (global/groupe), recherche, avatars et animations
+- **Attribution automatique** d'XP : +10 par leçon, +50 par cours, +25 par quiz réussi, +5 par jour de série
+- **Notifications temps réel** via Socket.IO lors du déverrouillage d'un badge ou d'un changement de niveau
+
+> *Figure 38 : Interface — Système de gamification et classement*
+
+**Centre d'aide**
+
+Interface d'assistance avec :
+- FAQ interactive organisée par catégories (Inscription, Cours, Paiement, Technique)
+- Recherche instantanée dans les questions fréquentes
+- Coordonnées de contact : téléphone, email, adresse physique
+- Icône d'aide flottante (SupportHelper) sur les pages publiques
+- Accès depuis le menu profil dans le dashboard
+
+> *Figure 39 : Interface — Centre d'aide et FAQ*
 
 ## Conclusion
 
-Ce dernier sprint a abouti à la version complète de la plateforme EDU PLUS Academy, avec l'ensemble des fonctionnalités avancées : messagerie temps réel, sessions live, administration complète et intelligence artificielle. Le chapitre suivant présentera l'environnement de développement et les technologies utilisées.
+Ce dernier sprint a abouti à la version complète de la plateforme EDU PLUS Academy, avec l'ensemble des fonctionnalités avancées : messagerie temps réel, sessions live, administration complète, intelligence artificielle, **système de gamification** (XP, niveaux, 16 badges, classement) et **centre d'aide** avec FAQ interactive. Le chapitre suivant présentera l'environnement de développement et les technologies utilisées.
 
 ---

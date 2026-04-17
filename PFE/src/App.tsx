@@ -24,6 +24,7 @@ import VerifyPage from './pages/auth/VerifyPage';
 import PacksPage from './pages/PacksPage';
 import AboutPage from './pages/AboutPage';
 import ProtectedRoute from './components/auth/ProtectedRoute';
+import SupportHelper from './components/dashboard/SupportHelper';
 
 const LandingPage = () => (
   <main>
@@ -158,6 +159,12 @@ function AppContent() {
           </>
         } />
       </Routes>
+      {/* Only show floating help on public pages */}
+      {!location.pathname.startsWith('/student-dashboard') && 
+       !location.pathname.startsWith('/trainer-dashboard') && 
+       !location.pathname.startsWith('/admin') && (
+        <SupportHelper />
+      )}
     </div>
   );
 }

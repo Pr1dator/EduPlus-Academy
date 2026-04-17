@@ -1875,6 +1875,138 @@ async function main() {
     console.log('✅ Seeded conversations and messages');
 
     // ═══════════════════════════════════════════════
+    // 15. GAMIFICATION — Achievements, XP, Streaks
+    // ═══════════════════════════════════════════════
+    console.log('🏆 Seeding gamification data...');
+
+    // 15a. Seed Achievement definitions
+    const achievementDefs = [
+        { key: 'FIRST_LESSON', title: 'Premier Pas', description: 'Compléter votre première leçon', icon: '🌟', xpReward: 10, category: 'LESSONS', threshold: 1 },
+        { key: 'LESSON_10', title: 'Lecteur Assidu', description: 'Compléter 10 leçons', icon: '📚', xpReward: 25, category: 'LESSONS', threshold: 10 },
+        { key: 'LESSON_25', title: 'Dévoreur de Savoir', description: 'Compléter 25 leçons', icon: '📖', xpReward: 40, category: 'LESSONS', threshold: 25 },
+        { key: 'LESSON_50', title: 'Encyclopédiste', description: 'Compléter 50 leçons', icon: '🏛️', xpReward: 75, category: 'LESSONS', threshold: 50 },
+        { key: 'FIRST_COURSE', title: 'Maître du Cours', description: 'Terminer votre premier cours entier', icon: '🏆', xpReward: 50, category: 'COURSES', threshold: 1 },
+        { key: 'COURSE_3', title: 'Étudiant Modèle', description: 'Terminer 3 cours', icon: '🎓', xpReward: 75, category: 'COURSES', threshold: 3 },
+        { key: 'COURSE_5', title: 'Champion Académique', description: 'Terminer 5 cours', icon: '👑', xpReward: 100, category: 'COURSES', threshold: 5 },
+        { key: 'QUIZ_FIRST', title: 'Première Épreuve', description: 'Compléter votre premier quiz', icon: '✅', xpReward: 15, category: 'QUIZZES', threshold: 1 },
+        { key: 'QUIZ_5', title: 'Examinateur', description: 'Compléter 5 quiz', icon: '📝', xpReward: 40, category: 'QUIZZES', threshold: 5 },
+        { key: 'QUIZ_ACE', title: 'Génie du Quiz', description: 'Obtenir un score parfait (100%)', icon: '🧠', xpReward: 30, category: 'QUIZZES', threshold: 1 },
+        { key: 'STREAK_3', title: 'Série en Feu', description: 'Maintenir une série de 3 jours', icon: '🔥', xpReward: 20, category: 'STREAKS', threshold: 3 },
+        { key: 'STREAK_7', title: 'Semaine Parfaite', description: 'Maintenir une série de 7 jours', icon: '💪', xpReward: 50, category: 'STREAKS', threshold: 7 },
+        { key: 'STREAK_30', title: 'Imbattable', description: 'Maintenir une série de 30 jours', icon: '⚡', xpReward: 100, category: 'STREAKS', threshold: 30 },
+        { key: 'XP_100', title: 'Étoile Montante', description: 'Atteindre 100 XP', icon: '⭐', xpReward: 0, category: 'XP', threshold: 100 },
+        { key: 'XP_500', title: 'Diamant Brut', description: 'Atteindre 500 XP', icon: '💎', xpReward: 0, category: 'XP', threshold: 500 },
+        { key: 'XP_1000', title: 'Légende', description: 'Atteindre 1000 XP', icon: '🏅', xpReward: 0, category: 'XP', threshold: 1000 },
+    ];
+
+    const achievementMap = new Map<string, any>();
+    for (const def of achievementDefs) {
+        const ach = await prisma.achievement.upsert({
+            where: { key: def.key },
+            update: { title: def.title, description: def.description, icon: def.icon, xpReward: def.xpReward, category: def.category, threshold: def.threshold },
+            create: def,
+        });
+        achievementMap.set(def.key, ach);
+    }
+    console.log(`✅ Seeded ${achievementDefs.length} achievements`);
+
+    // 15b. Seed UserGamification records + UserAchievements for active students
+    // IMPORTANT: Only students who are verified AND in groups get gamification data.
+    // The leaderboard filters by group membership, so this data must respect group assignments.
+    interface GamDef {
+        email: string;
+        totalXp: number;
+        currentStreak: number;
+        longestStreak: number;
+        lessonsCompleted: number;
+        coursesCompleted: number;
+        quizzesCompleted: number;
+        lastActiveDate: Date;
+        achievements: string[]; // achievement keys
+    }
+
+    const gamDefs: GamDef[] = [
+        // ── GROUP: 7ème Base (Math G1:201 / Arabe G1:200) ──
+        // yassine → [7ème Base:G1:201, 7ème Base:G1:200]
+        { email: 'yassine@eduplus.tn', totalXp: 520, currentStreak: 7, longestStreak: 12, lessonsCompleted: 18, coursesCompleted: 2, quizzesCompleted: 3, lastActiveDate: daysAgo(0), achievements: ['FIRST_LESSON', 'LESSON_10', 'FIRST_COURSE', 'QUIZ_FIRST', 'STREAK_3', 'STREAK_7', 'XP_100', 'XP_500'] },
+        // salma → [7ème Base:G1:200]
+        { email: 'salma@eduplus.tn', totalXp: 180, currentStreak: 3, longestStreak: 5, lessonsCompleted: 8, coursesCompleted: 0, quizzesCompleted: 1, lastActiveDate: daysAgo(0), achievements: ['FIRST_LESSON', 'QUIZ_FIRST', 'STREAK_3', 'XP_100'] },
+        // ali → [7ème Base:G1:201]
+        { email: 'ali@eduplus.tn', totalXp: 290, currentStreak: 5, longestStreak: 8, lessonsCompleted: 12, coursesCompleted: 1, quizzesCompleted: 2, lastActiveDate: daysAgo(1), achievements: ['FIRST_LESSON', 'LESSON_10', 'FIRST_COURSE', 'QUIZ_FIRST', 'STREAK_3', 'XP_100'] },
+
+        // ── GROUP: 8ème Base (Physique G1:202 / Arabe G1:200) ──
+        // nour → [8ème Base:G1:202, 8ème Base:G1:200]
+        { email: 'nour@eduplus.tn', totalXp: 340, currentStreak: 4, longestStreak: 6, lessonsCompleted: 14, coursesCompleted: 1, quizzesCompleted: 2, lastActiveDate: daysAgo(0), achievements: ['FIRST_LESSON', 'LESSON_10', 'FIRST_COURSE', 'QUIZ_FIRST', 'STREAK_3', 'XP_100'] },
+
+        // ── GROUP: 9ème Base (Math G1:201 / Physique G1:202) ──
+        // adam → [9ème Base:G1:201, 9ème Base:G1:202]
+        { email: 'adam@eduplus.tn', totalXp: 410, currentStreak: 6, longestStreak: 10, lessonsCompleted: 16, coursesCompleted: 2, quizzesCompleted: 3, lastActiveDate: daysAgo(0), achievements: ['FIRST_LESSON', 'LESSON_10', 'FIRST_COURSE', 'QUIZ_FIRST', 'STREAK_3', 'XP_100'] },
+        // rim → [9ème Base:G1:202]
+        { email: 'rim@eduplus.tn', totalXp: 150, currentStreak: 2, longestStreak: 4, lessonsCompleted: 6, coursesCompleted: 0, quizzesCompleted: 1, lastActiveDate: daysAgo(1), achievements: ['FIRST_LESSON', 'QUIZ_FIRST', 'XP_100'] },
+        // sami → [9ème Base:G1:201, Anglais B1:G1:400]
+        { email: 'sami@eduplus.tn', totalXp: 310, currentStreak: 4, longestStreak: 7, lessonsCompleted: 13, coursesCompleted: 1, quizzesCompleted: 2, lastActiveDate: daysAgo(0), achievements: ['FIRST_LESSON', 'LESSON_10', 'FIRST_COURSE', 'QUIZ_FIRST', 'STREAK_3', 'XP_100'] },
+
+        // ── GROUP: Bac (Math G1:301 / Physique G1:302) ──
+        // lina → [Bac:G1:301, Bac:G1:302]
+        { email: 'lina@eduplus.tn', totalXp: 680, currentStreak: 10, longestStreak: 15, lessonsCompleted: 22, coursesCompleted: 3, quizzesCompleted: 4, lastActiveDate: daysAgo(0), achievements: ['FIRST_LESSON', 'LESSON_10', 'FIRST_COURSE', 'COURSE_3', 'QUIZ_FIRST', 'QUIZ_ACE', 'STREAK_3', 'STREAK_7', 'XP_100', 'XP_500'] },
+        // khalil → [Bac:G1:301]
+        { email: 'khalil@eduplus.tn', totalXp: 220, currentStreak: 3, longestStreak: 5, lessonsCompleted: 10, coursesCompleted: 1, quizzesCompleted: 1, lastActiveDate: daysAgo(2), achievements: ['FIRST_LESSON', 'LESSON_10', 'FIRST_COURSE', 'QUIZ_FIRST', 'STREAK_3', 'XP_100'] },
+        // yasmine → [Bac:G1:301, Français C1:G1:401]
+        { email: 'yasmine@eduplus.tn', totalXp: 580, currentStreak: 9, longestStreak: 14, lessonsCompleted: 20, coursesCompleted: 2, quizzesCompleted: 3, lastActiveDate: daysAgo(0), achievements: ['FIRST_LESSON', 'LESSON_10', 'FIRST_COURSE', 'QUIZ_FIRST', 'QUIZ_ACE', 'STREAK_3', 'STREAK_7', 'XP_100', 'XP_500'] },
+
+        // ── GROUP: 3ème Primaire (Arabe G1:100) ──
+        // ayoub → [3ème Primaire:G1:100]
+        { email: 'ayoub@eduplus.tn', totalXp: 360, currentStreak: 8, longestStreak: 8, lessonsCompleted: 10, coursesCompleted: 1, quizzesCompleted: 2, lastActiveDate: daysAgo(0), achievements: ['FIRST_LESSON', 'LESSON_10', 'FIRST_COURSE', 'QUIZ_FIRST', 'STREAK_3', 'STREAK_7', 'XP_100'] },
+
+        // ── GROUP: Langue Anglais B1 (G1:400) ──
+        // mariem → [Anglais B1:G1:400, Français A2:G1:401]
+        { email: 'mariem@eduplus.tn', totalXp: 450, currentStreak: 5, longestStreak: 9, lessonsCompleted: 15, coursesCompleted: 1, quizzesCompleted: 3, lastActiveDate: daysAgo(0), achievements: ['FIRST_LESSON', 'LESSON_10', 'FIRST_COURSE', 'QUIZ_FIRST', 'STREAK_3', 'XP_100'] },
+
+        // ── GROUP: Langue Français C1 (G1:401) ──
+        // amira → [Français C1:G1:401]
+        { email: 'amira@eduplus.tn', totalXp: 120, currentStreak: 2, longestStreak: 3, lessonsCompleted: 5, coursesCompleted: 0, quizzesCompleted: 1, lastActiveDate: daysAgo(1), achievements: ['FIRST_LESSON', 'QUIZ_FIRST', 'XP_100'] },
+
+        // ── INDIVIDUAL STUDENTS (appear in global leaderboard, not group-filtered) ──
+        // amine → IND (Math 7ème, no shared group)
+        { email: 'amine@eduplus.tn', totalXp: 190, currentStreak: 3, longestStreak: 5, lessonsCompleted: 9, coursesCompleted: 0, quizzesCompleted: 1, lastActiveDate: daysAgo(1), achievements: ['FIRST_LESSON', 'QUIZ_FIRST', 'STREAK_3', 'XP_100'] },
+    ];
+
+    // NOTE: Edge-case students NOT seeded with gamification:
+    // - rania@eduplus.tn → PENDING payment, no groups
+    // - ines@eduplus.tn → Unverified user, no groups
+    // - hana@eduplus.tn → No placement test done, no groups assigned yet
+    // - omar@eduplus.tn → INDIVIDUAL only, separate group
+    // - mehdi.student@eduplus.tn → INDIVIDUAL only, separate group
+    // - wael@eduplus.tn → INDIVIDUAL language, separate group
+
+    let gamCount = 0;
+    let achCount = 0;
+    for (const g of gamDefs) {
+        const user = userMap.get(g.email);
+        if (!user) continue;
+
+        // Upsert UserGamification
+        await prisma.userGamification.upsert({
+            where: { userId: user.id },
+            update: { totalXp: g.totalXp, currentStreak: g.currentStreak, longestStreak: g.longestStreak, lessonsCompleted: g.lessonsCompleted, coursesCompleted: g.coursesCompleted, quizzesCompleted: g.quizzesCompleted, lastActiveDate: g.lastActiveDate },
+            create: { userId: user.id, totalXp: g.totalXp, currentStreak: g.currentStreak, longestStreak: g.longestStreak, lessonsCompleted: g.lessonsCompleted, coursesCompleted: g.coursesCompleted, quizzesCompleted: g.quizzesCompleted, lastActiveDate: g.lastActiveDate },
+        });
+        gamCount++;
+
+        // Seed UserAchievements
+        for (const achKey of g.achievements) {
+            const ach = achievementMap.get(achKey);
+            if (!ach) continue;
+            const existing = await prisma.userAchievement.findFirst({ where: { userId: user.id, achievementId: ach.id } });
+            if (!existing) {
+                await prisma.userAchievement.create({ data: { userId: user.id, achievementId: ach.id, unlockedAt: daysAgo(Math.floor(Math.random() * 20)) } });
+                achCount++;
+            }
+        }
+    }
+    console.log(`✅ Seeded ${gamCount} gamification profiles + ${achCount} user achievements`);
+
+    // ═══════════════════════════════════════════════
     // SUMMARY
     // ═══════════════════════════════════════════════
     const indGroupCount = students.filter(s => s.individualGroups && s.individualGroups.length > 0)
@@ -1901,6 +2033,8 @@ async function main() {
     console.log(`   Placement Tests: ${testDefs.length}`);
     console.log(`   Notifications:   ${notifDefs.length}`);
     console.log(`   Conversations:   4 (3 DMs + 1 group)`);
+    console.log(`   Achievements:    ${achievementDefs.length} definitions`);
+    console.log(`   Gamification:    ${gamCount} profiles + ${achCount} user achievements`);
     console.log('');
     console.log('🔑 All passwords: password123');
     console.log('   Admin:    admin@eduplus.tn');

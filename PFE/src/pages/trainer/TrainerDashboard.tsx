@@ -23,6 +23,7 @@ import NotificationCenter from '../shared/NotificationCenter';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../lib/api';
 import { getImageUrl } from '../../lib/utils';
+import SupportSection from '../../components/dashboard/SupportSection';
 
 interface DashboardStats {
     studentCount: number;
@@ -299,6 +300,8 @@ const TrainerDashboard: React.FC = () => {
                 return <NotificationCenter initialNotificationId={selectedNotifId} />;
             case 'profile':
                 return <ProfilePage />;
+            case 'help':
+                return <SupportSection />;
 
             default:
                 return (

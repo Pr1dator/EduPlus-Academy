@@ -11,6 +11,7 @@ import AdminProfile from './core/AdminProfile';
 import AdminNotifications from './core/Notifications';
 import TestManagement from './academic/TestManagement';
 import { useAuth } from '../../context/AuthContext';
+import SupportSection from '../../components/dashboard/SupportSection';
 
 const AdminDashboard: React.FC = () => {
     const [activeItem, setActiveItem] = useState(() => localStorage.getItem('eduplus_active_tab_admin') || 'overview');
@@ -35,6 +36,8 @@ const AdminDashboard: React.FC = () => {
                 return <AdminNotifications />;
             case 'level_test':
                 return <TestManagement />;
+            case 'help':
+                return <SupportSection />;
             default:
                 return (
                     <div className="flex flex-col items-center justify-center h-[60vh] text-subtle">

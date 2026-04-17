@@ -15,7 +15,6 @@ import {
     HelpCircle,
     Lightbulb,
     Pin,
-    PinOff
 } from 'lucide-react';
 import { aiChatService, type AiCourse } from '../../services/aiChatService';
 import { useTheme } from '../../context/ThemeContext';
@@ -137,9 +136,9 @@ const ChatBubble = memo(({ msg, isStreaming }: { msg: { role: string; content: s
             </div>
 
             {/* Bubble */}
-            <div className={`max-w-[85%] rounded-2xl px-4 py-3 text-[13px] leading-relaxed ${isUser
-                    ? 'bg-logo-blue text-white rounded-tr-md'
-                    : 'bg-elevated border border-divider text-body rounded-tl-md shadow-sm'
+            <div className={`max-w-[85%] rounded-2xl px-4 py-3 text-[13px] leading-relaxed relative ${isUser
+                    ? 'bg-gradient-to-br from-logo-blue to-indigo-600 text-white rounded-tr-md shadow-lg shadow-logo-blue/10'
+                    : 'bg-elevated/70 backdrop-blur-md border border-divider text-body rounded-tl-md shadow-sm'
                 }`}>
                 {isUser ? (
                     <span>{msg.content}</span>
@@ -510,9 +509,9 @@ const FloatingChatbot: React.FC = () => {
                                 <div className="relative mt-3">
                                     <button
                                         onClick={() => setShowCourseSelector(!showCourseSelector)}
-                                        className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-[11px] font-bold border transition-all ${selectedCourseId
-                                                ? 'bg-logo-blue/10 border-logo-blue/20 text-logo-blue'
-                                                : 'bg-elevated/50 border-divider text-subtle hover:bg-elevated transition-colors'
+                                        className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-widest border transition-all ${selectedCourseId
+                                                ? 'bg-logo-blue/15 border-logo-blue/30 text-logo-blue'
+                                                : 'bg-elevated/50 border-divider text-subtle hover:bg-elevated hover:text-heading'
                                             }`}
                                     >
                                         <div className="flex items-center gap-2 min-w-0">
@@ -595,10 +594,12 @@ const FloatingChatbot: React.FC = () => {
                                                 <button
                                                     key={i}
                                                     onClick={() => handleSuggestionClick(s.text)}
-                                                    className="flex items-center gap-3 px-4 py-3 rounded-xl bg-elevated border border-divider text-left hover:bg-card-hover transition-all group shadow-sm"
+                                                    className="flex items-center gap-3 px-4 py-3 rounded-xl bg-card border border-divider text-left hover:bg-divider-soft hover:border-divider hover:scale-[1.01] transition-all group shadow-sm"
                                                 >
-                                                    <s.icon size={14} className={`${s.color} shrink-0 group-hover:scale-110 transition-transform`} />
-                                                    <span className="text-[12px] text-body font-medium group-hover:text-heading transition-colors">{s.text}</span>
+                                                    <div className={`p-2 rounded-lg bg-card border border-divider shadow-inner group-hover:bg-elevated transition-colors`}>
+                                                        <s.icon size={14} className={`${s.color} shrink-0 group-hover:scale-110 transition-transform`} />
+                                                    </div>
+                                                    <span className="text-[12px] text-body font-black uppercase tracking-tight group-hover:text-heading transition-colors">{s.text}</span>
                                                 </button>
                                             ))}
                                         </div>

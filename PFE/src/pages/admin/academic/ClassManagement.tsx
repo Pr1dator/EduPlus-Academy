@@ -1394,8 +1394,8 @@ const SortableCategoryItem = ({ id, label, isActive, onClick, Icon }: SortableCa
             {...attributes}
             {...listeners}
             onClick={onClick}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest border transition-all touch-none ${isActive
-                ? 'bg-indigo-600 text-heading border-indigo-500 shadow-lg shadow-indigo-600/20'
+            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all touch-none ${isActive
+                ? 'bg-gradient-to-br from-indigo-600 to-indigo-700 text-white border-indigo-400 shadow-lg shadow-indigo-600/20'
                 : 'bg-card text-subtle border-divider hover:text-heading hover:bg-elevated'
                 } ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
         >
@@ -1568,19 +1568,30 @@ const ClassManagement: React.FC = () => {
                     <h2 className="text-4xl font-black text-heading mb-2">Classes & Cohortes 🏛️</h2>
                     <p className="text-body font-medium">Structurez vos niveaux, gérez les groupes et affectez les étudiants.</p>
                 </div>
-                <div className="flex items-center gap-3">
-                    <button
+                <div className="flex items-center gap-4">
+                    <motion.button
+                        whileHover={{ scale: 1.02, y: -2 }}
+                        whileTap={{ scale: 0.98 }}
                         onClick={() => setShowManageLevels(true)}
-                        className="px-5 py-3 rounded-xl bg-riot-teal/10 hover:bg-riot-teal/20 text-riot-teal border border-riot-teal/20 font-bold tracking-widest text-xs uppercase transition-all"
+                        className="group flex items-center gap-3 px-6 py-3.5 rounded-2xl bg-gradient-to-br from-riot-teal/20 to-riot-teal/5 hover:from-riot-teal/30 hover:to-riot-teal/10 text-riot-teal border border-riot-teal/30 font-black tracking-widest text-[10px] uppercase transition-all shadow-lg shadow-riot-teal/5 hover:shadow-riot-teal/10"
                     >
+                        <div className="p-1.5 rounded-lg bg-riot-teal/10 group-hover:bg-riot-teal/20 transition-colors">
+                            <GraduationCap size={16} />
+                        </div>
                         Gérer Niveaux & Catégories
-                    </button>
-                    <button
+                    </motion.button>
+
+                    <motion.button
+                        whileHover={{ scale: 1.02, y: -2 }}
+                        whileTap={{ scale: 0.98 }}
                         onClick={() => setShowManagePacks(true)}
-                        className="px-5 py-3 rounded-xl bg-riot-gold/10 hover:bg-riot-gold/20 text-riot-gold border border-riot-gold/20 font-bold tracking-widest text-xs uppercase transition-all"
+                        className="group flex items-center gap-3 px-6 py-3.5 rounded-2xl bg-gradient-to-br from-riot-gold/20 to-riot-gold/5 hover:from-riot-gold/30 hover:to-riot-gold/10 text-riot-gold border border-riot-gold/30 font-black tracking-widest text-[10px] uppercase transition-all shadow-lg shadow-riot-gold/5 hover:shadow-riot-gold/10"
                     >
+                        <div className="p-1.5 rounded-lg bg-riot-gold/10 group-hover:bg-riot-gold/20 transition-colors">
+                            <Package size={16} />
+                        </div>
                         Gérer Matières
-                    </button>
+                    </motion.button>
                 </div>
             </div>
 
@@ -1611,8 +1622,8 @@ const ClassManagement: React.FC = () => {
                     <div className="flex flex-wrap gap-2 flex-1 items-center">
                         <button
                             onClick={() => setActiveCategory('ALL')}
-                            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest border transition-all ${activeCategory === 'ALL'
-                                ? 'bg-indigo-600 text-heading border-indigo-500 shadow-lg shadow-indigo-600/20'
+                            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all ${activeCategory === 'ALL'
+                                ? 'bg-gradient-to-br from-indigo-600 to-indigo-700 text-white border-indigo-400 shadow-lg shadow-indigo-600/20'
                                 : 'bg-card text-subtle border-divider hover:text-heading hover:bg-elevated'
                                 }`}
                         >

@@ -17,6 +17,7 @@ import { Zap, BookOpen, ClipboardCheck, Trophy, Sparkles, Bot, RefreshCw, ArrowR
 import GamificationWidget from '../../components/dashboard/GamificationWidget';
 import LeaderboardWidget from '../../components/dashboard/LeaderboardWidget';
 import LeaderboardPage from './LeaderboardPage';
+import SupportSection from '../../components/dashboard/SupportSection';
 
 interface StudentStats {
     coursesCount: number;
@@ -479,6 +480,8 @@ const StudentDashboard: React.FC = () => {
                 return <NotificationCenter initialNotificationId={selectedNotifId} />;
             case 'profile':
                 return <ProfilePage onNavigate={handleItemClick} />;
+            case 'help':
+                return <SupportSection />;
             default:
                 return (
                     <div className="flex flex-col items-center justify-center h-[60vh] text-subtle">
