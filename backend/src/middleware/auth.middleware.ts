@@ -38,3 +38,17 @@ export const adminMiddleware = (req: AuthRequest, res: Response, next: NextFunct
     }
     next();
 };
+
+export const requireRoles = (...roles: string[]) => {
+    return (req: AuthRequest, res: Response, next: NextFunction) => {
+        if (!req.user) {
+            return res.status(401).json({ status: 'error', message: 'Unauthorized' });
+        }
+
+        if (!roles.includes(req.user.role)) {
+            return res.status(403).json({ status: 'error', message: 'Forbidden' });
+        }
+
+        next();
+    };
+};

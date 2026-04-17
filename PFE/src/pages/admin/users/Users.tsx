@@ -288,7 +288,7 @@ const AddUserModal = ({ onClose, onAdd, initialData, levels, packs }: { onClose:
                 initial={{ opacity: 0, scale: 0.95, y: 20 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                className="relative w-full max-w-3xl bg-card border border-divider rounded-[3rem] p-12 shadow-2xl overflow-y-auto max-h-[95vh]"
+                className="relative w-full max-w-5xl bg-card border border-divider rounded-[3rem] p-12 shadow-2xl overflow-y-auto max-h-[95vh]"
             >
                 {/* Header */}
                 <div className="flex items-center justify-between mb-12">
@@ -567,21 +567,7 @@ const AddUserModal = ({ onClose, onAdd, initialData, levels, packs }: { onClose:
                                     </button>
                                 </div>
 
-                                {/* Lock overlay for editing mode */}
-                                {isEditing && !languageEditUnlocked && formData.specializations.length > 0 && (
-                                    <div
-                                        onClick={() => setShowLanguageConfirm(true)}
-                                        className="absolute inset-0 top-20 z-10 bg-card/60 backdrop-blur-[2px] rounded-3xl border border-amber-500/10 flex items-center justify-center cursor-pointer hover:bg-card/50 transition-all group"
-                                    >
-                                        <div className="text-center space-y-3 p-8">
-                                            <div className="w-14 h-14 mx-auto rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center group-hover:scale-110 transition-transform">
-                                                <Lock className="w-6 h-6 text-amber-400" />
-                                            </div>
-                                            <p className="text-xs font-black text-amber-400 uppercase tracking-widest">Cliquez pour débloquer la modification</p>
-                                            <p className="text-[10px] text-heading/30 font-bold">Une confirmation sera demandée</p>
-                                        </div>
-                                    </div>
-                                )}
+
 
                                 <div className="space-y-8">
                                     {formData.specializations.map((spec: any, idx: number) => (
@@ -858,6 +844,10 @@ const AddUserModal = ({ onClose, onAdd, initialData, levels, packs }: { onClose:
                             onConfirm={() => {
                                 setLanguageEditUnlocked(true);
                                 setShowLanguageConfirm(false);
+                                setFormData(prev => ({
+                                    ...prev,
+                                    specializations: [...prev.specializations, { type: 'LANGUAGE', language: '', languageLevel: null, groupIds: [] }]
+                                }));
                             }}
                             onCancel={() => setShowLanguageConfirm(false)}
                         />

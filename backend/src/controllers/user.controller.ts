@@ -91,7 +91,7 @@ export const getProfile = async (req: AuthRequest, res: Response) => {
 export const updateProfile = async (req: AuthRequest, res: Response) => {
     try {
         const userId = req.user?.userId;
-        const { fullName, email, groupIds, avatar, phone, bio, isVerified, isPaymentVerified, hasPassedPlacementTest } = req.body;
+        const { fullName, email, groupIds, avatar, phone, bio } = req.body;
 
         if (!userId) {
             return res.status(401).json({ status: 'error', message: 'Unauthorized' });
@@ -104,11 +104,6 @@ export const updateProfile = async (req: AuthRequest, res: Response) => {
             phone,
             bio,
         };
-
-        // TODO: In production, restrict these flags to admin-only or server-side verification logic
-        if (typeof isVerified === 'boolean') data.isVerified = isVerified;
-        if (typeof isPaymentVerified === 'boolean') data.isPaymentVerified = isPaymentVerified;
-        if (typeof hasPassedPlacementTest === 'boolean') data.hasPassedPlacementTest = hasPassedPlacementTest;
 
         // Note: Subscription activation is now handled by admin via Payments page.
         // isPaymentVerified is set automatically when admin activates a subscription.
@@ -284,10 +279,7 @@ export const getStudentStats = async (req: AuthRequest, res: Response) => {
             .filter(tr => subscribedLanguageAliases.includes(tr.language))
             .map(tr => {
                 const allLevels = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
-                const assignedIdx = tr.assignedLevel ? allLevels.indexOf(tr.assignedLevel) : -1;
-                const accessibleLevels = assignedIdx >= 0
-                    ? allLevels.slice(0, assignedIdx + 1)
-                    : tr.assignedLevel ? [tr.assignedLevel] : allLevels;
+                const accessibleLevels = tr.assignedLevel ? [tr.assignedLevel] : allLevels;
                 return {
                     category: { in: ['Language', 'Langues', 'Langue', 'langues', 'language'] },
                     language: { in: getSubjectAliases(tr.language) },
@@ -317,19 +309,51 @@ export const getStudentStats = async (req: AuthRequest, res: Response) => {
             ? await prisma.course.count({ where: courseWhere })
             : 0;
 
-        // Get recent courses for "Continue learning"
-        const recentCourses = hasFilters
+        // Get all accessible courses with lesson IDs for progress computation
+        const allAccessible = hasFilters
             ? await prisma.course.findMany({
                 where: courseWhere,
                 include: {
                     author: { select: { fullName: true } },
                     level: { select: { name: true } },
-                    _count: { select: { modules: true } }
+                    _count: { select: { modules: true } },
+                    modules: {
+                        select: { lessons: { select: { id: true } } }
+                    }
                 },
-                orderBy: { createdAt: 'desc' },
-                take: 4
+                orderBy: { createdAt: 'desc' }
             })
             : [];
+
+        // Get student's lesson progress
+        const studentLessonProgress = hasFilters
+            ? await prisma.lessonProgress.findMany({
+                where: { userId: userId! },
+                select: { lessonId: true }
+            })
+            : [];
+        const completedLessonSet = new Set(studentLessonProgress.map(lp => lp.lessonId));
+
+        // Enrich courses with progress, sort in-progress first
+        const enrichedAll = allAccessible.map(course => {
+            const lessonIds = course.modules.flatMap(m => m.lessons.map(l => l.id));
+            const done = lessonIds.filter(id => completedLessonSet.has(id)).length;
+            const { modules, ...rest } = course;
+            return {
+                ...rest,
+                completedLessons: done,
+                totalLessonsCount: lessonIds.length,
+                progressPercent: lessonIds.length > 0 ? Math.round((done / lessonIds.length) * 100) : 0
+            };
+        });
+
+        // Sort: in-progress courses first, then by most progress
+        enrichedAll.sort((a, b) => {
+            if (a.completedLessons > 0 && b.completedLessons === 0) return -1;
+            if (a.completedLessons === 0 && b.completedLessons > 0) return 1;
+            return b.progressPercent - a.progressPercent;
+        });
+        const recentCourses = enrichedAll.slice(0, 4);
 
         // Test results stats
         const testResultsCount = testResults.length;
@@ -411,10 +435,7 @@ export const getStudentProgression = async (req: AuthRequest, res: Response) => 
         const languageConditions = testResults
             .filter(tr => subscribedLanguageAliases.includes(tr.language))
             .map(tr => {
-                const assignedIdx = tr.assignedLevel ? allLevels.indexOf(tr.assignedLevel) : -1;
-                const accessibleLevels = assignedIdx >= 0
-                    ? allLevels.slice(0, assignedIdx + 1)
-                    : tr.assignedLevel ? [tr.assignedLevel] : allLevels;
+                const accessibleLevels = tr.assignedLevel ? [tr.assignedLevel] : allLevels;
                 return {
                     category: { in: ['Language', 'Langues', 'Langue', 'langues', 'language'] },
                     language: { in: getSubjectAliases(tr.language) },
@@ -654,10 +675,7 @@ export const getRecommendations = async (req: AuthRequest, res: Response) => {
             .filter(tr => subscribedLanguageAliases.includes(tr.language))
             .map(tr => {
                 const allLevels = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
-                const assignedIdx = tr.assignedLevel ? allLevels.indexOf(tr.assignedLevel) : -1;
-                const accessibleLevels = assignedIdx >= 0
-                    ? allLevels.slice(0, assignedIdx + 1)
-                    : tr.assignedLevel ? [tr.assignedLevel] : allLevels;
+                const accessibleLevels = tr.assignedLevel ? [tr.assignedLevel] : allLevels;
                 return {
                     category: { in: ['Language', 'Langues', 'Langue', 'langues', 'language'] },
                     language: { in: getSubjectAliases(tr.language) },
@@ -667,19 +685,31 @@ export const getRecommendations = async (req: AuthRequest, res: Response) => {
 
         const hasFilters = subscribedAcademicSubjects.length > 0 || languageConditions.length > 0;
 
-        // 3. Get enrolled courses with progress (only from student's packs)
-        const enrollments = await prisma.enrollment.findMany({
-            where: { userId },
-            include: {
-                course: {
-                    include: {
-                        modules: {
-                            include: { lessons: { select: { id: true } } }
-                        }
+        // 3. Get all accessible courses with lessons for progress computation (using LessonProgress, not Enrollment)
+        let allRecommendableCourses: any[] = [];
+        if (hasFilters) {
+            allRecommendableCourses = await prisma.course.findMany({
+                where: {
+                    published: true,
+                    OR: [
+                        {
+                            levelId: { in: studentLevelIds },
+                            subject: { in: subscribedAcademicSubjects },
+                            OR: [
+                                { groups: { none: {} } },
+                                { groups: { some: { id: { in: studentGroupIds } } } }
+                            ]
+                        },
+                        ...languageConditions
+                    ]
+                },
+                include: {
+                    modules: {
+                        include: { lessons: { select: { id: true } } }
                     }
                 }
-            }
-        });
+            });
+        }
 
         const lessonProgress = await prisma.lessonProgress.findMany({
             where: { userId },
@@ -687,15 +717,23 @@ export const getRecommendations = async (req: AuthRequest, res: Response) => {
         });
         const completedIds = new Set(lessonProgress.map(lp => lp.lessonId));
 
-        const enrolledCourses = enrollments.map(e => {
-            const allLessons = e.course.modules.flatMap(m => m.lessons.map(l => l.id));
-            const completed = allLessons.filter(id => completedIds.has(id)).length;
+        // Compute per-course progress from LessonProgress (works without Enrollment records)
+        const allCoursesProgress = allRecommendableCourses.map(course => {
+            const allLessons = course.modules.flatMap((m: any) => m.lessons.map((l: any) => l.id));
+            const completed = allLessons.filter((id: number) => completedIds.has(id)).length;
             return {
-                title: e.course.title,
-                subject: e.course.subject || e.course.language || e.course.category || 'Général',
+                id: course.id,
+                title: course.title,
+                subject: course.subject || course.language || course.category || 'Général',
+                category: course.category || 'Général',
+                totalLessons: allLessons.length,
+                completedLessons: completed,
                 progress: allLessons.length > 0 ? Math.round((completed / allLessons.length) * 100) : 0
             };
         });
+
+        const enrolledCourses = allCoursesProgress.filter(c => c.completedLessons > 0);
+        const startedCourseIds = new Set(enrolledCourses.map(c => c.id));
 
         // 4. Get quiz results
         const quizAttempts = await prisma.quizAttempt.findMany({
@@ -729,33 +767,11 @@ export const getRecommendations = async (req: AuthRequest, res: Response) => {
             else if (pct >= 75) strongAreas.push(subject);
         });
 
-        // 6. Get available courses ONLY within the student's subscribed packs
-        const enrolledCourseIds = enrollments.map(e => e.course.id);
-
-        let availableCourses: Array<{ id: number; title: string; subject: string | null; category: string | null }> = [];
-        if (hasFilters) {
-            const courseWhere: any = {
-                published: true,
-                id: { notIn: enrolledCourseIds.length > 0 ? enrolledCourseIds : [-1] },
-                OR: [
-                    {
-                        levelId: { in: studentLevelIds },
-                        subject: { in: subscribedAcademicSubjects },
-                        OR: [
-                            { groups: { none: {} } },
-                            { groups: { some: { id: { in: studentGroupIds } } } }
-                        ]
-                    },
-                    ...languageConditions
-                ]
-            };
-
-            availableCourses = await prisma.course.findMany({
-                where: courseWhere,
-                select: { id: true, title: true, subject: true, category: true },
-                take: 15
-            });
-        }
+        // 6. Available courses = accessible but not yet started (derived from already-fetched data)
+        const availableCourses = allCoursesProgress
+            .filter(c => !startedCourseIds.has(c.id))
+            .slice(0, 15)
+            .map(c => ({ id: c.id, title: c.title, subject: c.subject, category: c.category }));
 
         // 7. Call AI for recommendations
         const { generateRecommendations } = require('../lib/aiService');

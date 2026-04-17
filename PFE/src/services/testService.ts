@@ -34,9 +34,11 @@ export const testService = {
         const response = await api.put(`/tests/questions/${id}`, data);
         return response.data;
     },
-    importQuestions: async (testId: number, file: File) => {
+    importQuestions: async (testId: number, payload: { file?: File; level?: string; numberOfQuestions?: number }) => {
         const formData = new FormData();
-        formData.append('file', file);
+        if (payload.file) formData.append('file', payload.file);
+        if (payload.level) formData.append('level', payload.level);
+        if (payload.numberOfQuestions) formData.append('numberOfQuestions', String(payload.numberOfQuestions));
         const response = await api.post(`/tests/import/${testId}`, formData, {
             headers: { 'Content-Type': 'multipart/form-data' }
         });

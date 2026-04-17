@@ -22,7 +22,7 @@ const FactureModal = ({ isOpen, onClose, sub }: { isOpen: boolean, onClose: () =
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.95 }}
-                className="bg-card w-full max-w-2xl rounded-3xl border border-divider shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+                className="bg-card w-full max-w-4xl rounded-3xl border border-divider shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
             >
                 <div className="p-6 border-b border-divider flex justify-between items-center bg-elevated">
                     <h3 className="text-xl font-black text-heading flex items-center gap-2">
@@ -155,6 +155,36 @@ const PaymentManagement = () => {
         }
     };
 
+    const exportToCSV = () => {
+        const csvData = filtered.map(sub => ({
+            'Étudiant': sub.user?.fullName || 'Inconnu',
+            'Email': sub.user?.email || '',
+            'Pack': sub.pack?.name || 'Pack supprimé',
+            'Type': sub.type === 'INDIVIDUAL' ? 'Individuel' : 'Groupe',
+            'Montant': `${sub.price?.toFixed(2)} DT`,
+            'Méthode': sub.paymentMethod || 'Non définie',
+            'Statut': sub.status === 'ACTIVE' ? 'Actif' : 'En attente',
+            'Date': sub.createdAt ? new Date(sub.createdAt).toLocaleDateString() : '-',
+            'ID Transaction': sub.stripeSessionId || '-'
+        }));
+
+        const headers = Object.keys(csvData[0] || {});
+        const csvContent = [
+            headers.join(','),
+            ...csvData.map(row => headers.map(header => `"${row[header as keyof typeof row]}"`).join(','))
+        ].join('\n');
+
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        const url = URL.createObjectURL(blob);
+        link.setAttribute('href', url);
+        link.setAttribute('download', `rapport-paiements-${new Date().toISOString().split('T')[0]}.csv`);
+        link.style.visibility = 'hidden';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    };
+
     const statusOptions = [
         { value: "", label: "Tous les statuts" },
         { value: "PENDING", label: "En attente" },
@@ -201,11 +231,12 @@ const PaymentManagement = () => {
                 <motion.button
                     whileHover={{ backgroundColor: "#009ed9", boxShadow: "0 0 40px rgba(0, 174, 239, 0.4)" }}
                     whileTap={{ scale: 0.98 }}
+                    onClick={exportToCSV}
                     className="group relative flex items-center justify-center gap-4 bg-logo-blue text-heading font-black py-5 px-10 rounded-2xl transition-all duration-500 overflow-hidden border border-divider shadow-lg shadow-black/20"
                 >
                     <div className="absolute inset-0 bg-gradient-to-tr from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none" />
                     <Download size={20} className="relative z-10 text-heading group-hover:scale-110 transition-transform duration-500" />
-                    <span className="relative z-10 uppercase tracking-[0.2em] text-xs font-black text-heading">Exporter Rapport</span>
+                    <span className="relative z-10 uppercase tracking-[0.2em] text-xs font-black text-heading">Exporter En Csv</span>
                 </motion.button>
             </div>
 
@@ -257,13 +288,13 @@ const PaymentManagement = () => {
                     <table className="w-full text-left border-collapse">
                         <thead>
                             <tr className="border-b border-divider-soft">
-                                <th className="py-6 px-8 text-xs font-black text-subtle uppercase tracking-[0.2em]">Étudiant</th>
-                                <th className="py-6 px-8 text-xs font-black text-subtle uppercase tracking-[0.2em]">Pack</th>
-                                <th className="py-6 px-8 text-xs font-black text-subtle uppercase tracking-[0.2em]">Mode</th>
+                                <th className="py-6 px-8 text-xs font-black text-subtle uppercase tracking-[0.2em] min-w-[200px]">Étudiant</th>
+                                <th className="py-6 px-8 text-xs font-black text-subtle uppercase tracking-[0.2em] min-w-[200px]">Pack</th>
+                                <th className="py-6 px-8 text-xs font-black text-subtle uppercase tracking-[0.2em] min-w-[150px]">Mode</th>
                                 <th className="py-6 px-8 text-xs font-black text-subtle uppercase tracking-[0.2em]">Montant</th>
                                 <th className="py-6 px-8 text-xs font-black text-subtle uppercase tracking-[0.2em]">Date</th>
                                 <th className="py-6 px-8 text-xs font-black text-subtle uppercase tracking-[0.2em]">Statut</th>
-                                <th className="py-6 px-8 text-xs font-black text-subtle uppercase tracking-[0.2em] text-right">Actions</th>
+                                <th className="py-6 px-8 text-xs font-black text-subtle uppercase tracking-[0.2em] text-right min-w-[200px]">Actions</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-white/5">
@@ -322,31 +353,36 @@ const PaymentManagement = () => {
                                             </div>
                                         </td>
                                         <td className="py-5 px-8 text-right">
-                                            <div className="flex items-center justify-end gap-1.5">
+                                            <div className="flex items-center justify-end gap-2">
                                                 {sub.status === 'PENDING' && (
                                                     <button
                                                         onClick={() => handleStatusChange(sub.id, 'ACTIVE')}
-                                                        className="p-2 rounded-xl hover:bg-emerald-500/10 text-subtle hover:text-emerald-400 transition-all hover:scale-110"
-                                                        title="Activer"
+                                                        className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500 hover:text-white transition-all hover:scale-105 group/btn flex items-center gap-2"
+                                                        title="Activer l'inscription"
                                                     >
-                                                        <CheckCircle2 size={18} />
+                                                        <CheckCircle2 size={16} />
+                                                        <span className="text-[10px] font-black uppercase tracking-widest hidden group-hover/btn:inline">Valider</span>
                                                     </button>
                                                 )}
+                                                
+                                                <button 
+                                                    onClick={() => setSelectedProofInfo(sub)} 
+                                                    className="flex items-center gap-2 py-2 px-3 rounded-xl bg-riot-teal/10 text-riot-teal hover:bg-riot-teal hover:text-riot-obsidian transition-all hover:scale-105 font-black text-[10px] uppercase tracking-widest border border-riot-teal/20"
+                                                    title="Voir la Facture"
+                                                >
+                                                    <FileText size={14} />
+                                                    Facture
+                                                </button>
+
                                                 {sub.status === 'ACTIVE' && (
-                                                    <span className="text-[11px] font-black uppercase tracking-widest text-emerald-500/50 px-2">✓ Actif</span>
-                                                )}
-                                                {sub.status !== 'PENDING' && (
                                                     <button
                                                         onClick={() => handleStatusChange(sub.id, 'PENDING')}
-                                                        className="p-2 rounded-xl hover:bg-amber-500/10 text-subtle hover:text-amber-400 transition-all hover:scale-110"
+                                                        className="p-2.5 rounded-xl hover:bg-amber-500/10 text-subtle hover:text-amber-400 transition-all hover:scale-110"
                                                         title="Remettre en attente"
                                                     >
-                                                        <AlertCircle size={18} />
+                                                        <AlertCircle size={16} />
                                                     </button>
                                                 )}
-                                                <button onClick={() => setSelectedProofInfo(sub)} className="p-2 rounded-xl hover:bg-card text-subtle hover:text-riot-teal transition-all hover:scale-110" title="Facture">
-                                                    <FileText size={18} />
-                                                </button>
                                             </div>
                                         </td>
                                     </tr>

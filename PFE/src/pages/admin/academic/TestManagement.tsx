@@ -31,6 +31,10 @@ const TestManagement: React.FC = () => {
     const [editingQuestionId, setEditingQuestionId] = useState<number | null>(null);
     const [editBuffer, setEditBuffer] = useState<any>(null);
     const [importLoading, setImportLoading] = useState(false);
+    const [aiLevel, setAiLevel] = useState('A1');
+    const [aiQuestionCount, setAiQuestionCount] = useState(10);
+    const [selectedTestIds, setSelectedTestIds] = useState<number[]>([]);
+    const [selectedQuestionIds, setSelectedQuestionIds] = useState<number[]>([]);
 
     useEffect(() => {
         fetchTests();
@@ -101,6 +105,23 @@ const TestManagement: React.FC = () => {
         }
     };
 
+    const handleBulkDeleteTests = async () => {
+        if (selectedTestIds.length === 0) return;
+        if (!window.confirm(`Supprimer ${selectedTestIds.length} test(s) sélectionné(s) ?`)) return;
+        try {
+            await Promise.all(selectedTestIds.map((id) => testService.deleteTest(id)));
+            if (selectedTest && selectedTestIds.includes(selectedTest.id)) {
+                setSelectedTest(null);
+            }
+            setSelectedTestIds([]);
+            fetchTests();
+            toast.success('Tests supprimés');
+        } catch (error) {
+            console.error(error);
+            toast.error('Erreur lors de la suppression multiple des tests');
+        }
+    };
+
     const handleAddQuestion = async () => {
         if (!selectedTest) return;
         const newQuestion = {
@@ -155,19 +176,57 @@ const TestManagement: React.FC = () => {
         }
     };
 
+    const handleBulkDeleteQuestions = async () => {
+        if (!selectedTest || selectedQuestionIds.length === 0) return;
+        if (!window.confirm(`Supprimer ${selectedQuestionIds.length} question(s) sélectionnée(s) ?`)) return;
+        try {
+            await Promise.all(selectedQuestionIds.map((id) => testService.deleteQuestion(id)));
+            const updatedQuestions = selectedTest.questions.filter((q: any) => !selectedQuestionIds.includes(q.id));
+            setSelectedTest({ ...selectedTest, questions: updatedQuestions });
+            setSelectedQuestionIds([]);
+            setEditingQuestionId(null);
+            toast.success('Questions supprimées');
+        } catch (error) {
+            console.error(error);
+            toast.error('Erreur lors de la suppression multiple des questions');
+        }
+    };
+
     const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (!file || !selectedTest) return;
 
         try {
             setImportLoading(true);
-            await testService.importQuestions(selectedTest.id, file);
-            toast.success("Fichier importé avec succès ! L'analyse IA sera bientôt disponible.", { duration: 5000 });
+            await testService.importQuestions(selectedTest.id, {
+                file,
+                level: aiLevel,
+                numberOfQuestions: aiQuestionCount
+            });
+            await handleSelectTest(selectedTest);
+            toast.success('Questions générées depuis le PDF');
         } catch (error) {
-            toast.error("Échec de l'importation.");
+            toast.error("Échec de la génération depuis PDF.");
         } finally {
             setImportLoading(false);
             e.target.value = '';
+        }
+    };
+
+    const handleAIGenerate = async () => {
+        if (!selectedTest) return;
+        try {
+            setImportLoading(true);
+            await testService.importQuestions(selectedTest.id, {
+                level: aiLevel,
+                numberOfQuestions: aiQuestionCount
+            });
+            await handleSelectTest(selectedTest);
+            toast.success('QCM généré avec IA');
+        } catch (error) {
+            toast.error('Échec de la génération IA');
+        } finally {
+            setImportLoading(false);
         }
     };
 
@@ -190,9 +249,19 @@ const TestManagement: React.FC = () => {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 {/* Tests List */}
                 <div className="space-y-4">
-                    <h3 className="text-xs font-black text-subtle uppercase tracking-[0.2em] mb-4 flex items-center gap-2">
-                        <FileText size={14} /> Catalogues de Tests
-                    </h3>
+                    <div className="flex items-center justify-between mb-4">
+                        <h3 className="text-xs font-black text-subtle uppercase tracking-[0.2em] flex items-center gap-2">
+                            <FileText size={14} /> Catalogues de Tests
+                        </h3>
+                        {selectedTestIds.length > 0 && (
+                            <button
+                                onClick={handleBulkDeleteTests}
+                                className="px-3 py-1.5 rounded-lg bg-red-500/10 border border-red-500/20 text-red-500 text-[11px] font-black uppercase tracking-widest hover:bg-red-500/20 transition-all"
+                            >
+                                Supprimer ({selectedTestIds.length})
+                            </button>
+                        )}
+                    </div>
                     {loading ? (
                         <div className="bg-card animate-pulse h-20 rounded-2xl border border-divider" />
                     ) : (
@@ -206,7 +275,20 @@ const TestManagement: React.FC = () => {
                                     : 'bg-card border-divider hover:border-divider'
                                     }`}
                             >
-                                <div className="flex justify-between items-start mb-4">
+                                <div className="flex justify-between items-start mb-4 gap-3">
+                                    <input
+                                        type="checkbox"
+                                        checked={selectedTestIds.includes(test.id)}
+                                        onClick={(e) => e.stopPropagation()}
+                                        onChange={(e) => {
+                                            if (e.target.checked) {
+                                                setSelectedTestIds((prev) => [...prev, test.id]);
+                                            } else {
+                                                setSelectedTestIds((prev) => prev.filter((id) => id !== test.id));
+                                            }
+                                        }}
+                                        className="mt-2 accent-riot-teal"
+                                    />
                                     <div className="w-10 h-10 rounded-xl bg-elevated flex items-center justify-center text-riot-teal font-black">
                                         {test.language === 'FRENCH' ? 'FR' :
                                             test.language === 'ENGLISH' ? 'EN' :
@@ -265,10 +347,38 @@ const TestManagement: React.FC = () => {
                                     </p>
                                 </div>
                                 <div className="flex flex-wrap gap-3">
+                                    <select
+                                        value={aiLevel}
+                                        onChange={(e) => setAiLevel(e.target.value)}
+                                        className="bg-card border border-divider text-heading font-black py-2.5 px-4 rounded-xl transition-all text-xs uppercase tracking-tighter"
+                                    >
+                                        <option value="A1">A1</option>
+                                        <option value="A2">A2</option>
+                                        <option value="B1">B1</option>
+                                        <option value="B2">B2</option>
+                                        <option value="C1">C1</option>
+                                        <option value="C2">C2</option>
+                                    </select>
+                                    <input
+                                        type="number"
+                                        min={1}
+                                        max={40}
+                                        value={aiQuestionCount}
+                                        onChange={(e) => setAiQuestionCount(Math.max(1, Math.min(40, Number(e.target.value) || 1)))}
+                                        className="w-24 bg-card border border-divider text-heading font-black py-2.5 px-3 rounded-xl transition-all text-xs"
+                                        title="Nombre de questions"
+                                    />
+                                    <button
+                                        onClick={handleAIGenerate}
+                                        disabled={importLoading}
+                                        className="flex items-center gap-2 bg-riot-teal text-riot-obsidian font-black py-2.5 px-6 rounded-xl hover:bg-riot-teal/90 transition-all text-xs uppercase tracking-tighter disabled:opacity-50"
+                                    >
+                                        {importLoading ? 'Génération...' : 'Générer IA'}
+                                    </button>
                                     <label className="flex items-center gap-2 bg-riot-teal/10 border border-riot-teal/20 text-riot-teal font-black py-2.5 px-6 rounded-xl hover:bg-riot-teal/20 transition-all text-xs cursor-pointer uppercase tracking-tighter">
                                         <Upload size={14} />
-                                        {importLoading ? 'Importation...' : 'Importer (PDF/DOC)'}
-                                        <input type="file" className="hidden" onChange={handleFileUpload} accept=".pdf,.doc,.docx" disabled={importLoading} />
+                                        {importLoading ? 'Importation...' : 'Importer PDF + Générer'}
+                                        <input type="file" className="hidden" onChange={handleFileUpload} accept=".pdf" disabled={importLoading} />
                                     </label>
                                     <button
                                         onClick={() => handleTogglePublish(selectedTest.id, selectedTest.isPublished)}
@@ -290,6 +400,18 @@ const TestManagement: React.FC = () => {
                             </div>
 
                             <div className="space-y-6">
+                                {selectedTest.questions && selectedTest.questions.length > 0 && (
+                                    <div className="flex justify-end">
+                                        {selectedQuestionIds.length > 0 && (
+                                            <button
+                                                onClick={handleBulkDeleteQuestions}
+                                                className="px-4 py-2 rounded-lg bg-red-500/10 border border-red-500/20 text-red-500 text-xs font-black uppercase tracking-widest hover:bg-red-500/20 transition-all"
+                                            >
+                                                Supprimer Questions ({selectedQuestionIds.length})
+                                            </button>
+                                        )}
+                                    </div>
+                                )}
                                 {selectedTest.questions?.map((q: any, idx: number) => (
                                     <motion.div
                                         key={q.id || idx}
@@ -302,6 +424,18 @@ const TestManagement: React.FC = () => {
                                         <div className="flex justify-between items-center mb-6">
                                             <span className="text-xs font-black text-riot-teal uppercase tracking-[0.3em]"># {idx + 1}</span>
                                             <div className="flex items-center gap-2">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={selectedQuestionIds.includes(q.id)}
+                                                    onChange={(e) => {
+                                                        if (e.target.checked) {
+                                                            setSelectedQuestionIds((prev) => [...prev, q.id]);
+                                                        } else {
+                                                            setSelectedQuestionIds((prev) => prev.filter((id) => id !== q.id));
+                                                        }
+                                                    }}
+                                                    className="accent-riot-teal"
+                                                />
                                                 {editingQuestionId === q.id ? (
                                                     <>
                                                         <button onClick={() => setEditingQuestionId(null)} className="p-2 text-subtle hover:text-heading transition-colors"><X size={16} /></button>
@@ -403,7 +537,7 @@ const TestManagement: React.FC = () => {
                             initial={{ opacity: 0, scale: 0.9, y: 20 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
                             exit={{ opacity: 0, scale: 0.9, y: 20 }}
-                            className="bg-riot-obsidian border border-divider p-8 rounded-[2rem] w-full max-w-lg relative z-10 shadow-2xl"
+                            className="bg-riot-obsidian border border-divider p-8 rounded-[2rem] w-full max-w-2xl relative z-10 shadow-2xl"
                         >
                             <h3 className="text-2xl font-black text-heading mb-6 uppercase tracking-tighter">Nouveau Test de Niveau</h3>
                             <div className="space-y-6">

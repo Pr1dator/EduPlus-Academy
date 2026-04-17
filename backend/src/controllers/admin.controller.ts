@@ -112,9 +112,22 @@ export const getBIStats = async (req: Request, res: Response) => {
             createdAt: { gte: new Date(startDate as string), lte: new Date(endDate as string) }
         } : {};
 
+        const studentBaseFilter = levelIdNum ? {
+            OR: [
+                { selectedLevelId: levelIdNum },
+                { groups: { some: { levelId: levelIdNum } } }
+            ]
+        } : {};
+
         const studentWhere = {
             role: 'STUDENT' as const,
-            ...(levelIdNum ? { selectedLevelId: levelIdNum } : {})
+            ...studentBaseFilter,
+            ...(startDate || endDate ? {
+                createdAt: {
+                    ...(startDate ? { gte: new Date(startDate as string) } : {}),
+                    ...(endDate ? { lte: new Date(endDate as string) } : {})
+                }
+            } : {})
         };
 
         const courseWhere = {
@@ -128,11 +141,23 @@ export const getBIStats = async (req: Request, res: Response) => {
         };
 
         const liveSessionWhere = {
-            ...(levelIdNum ? { group: { levelId: levelIdNum } } : {})
+            ...(levelIdNum ? { group: { levelId: levelIdNum } } : {}),
+            ...(startDate && endDate ? { 
+                OR: [
+                    { scheduledAt: { gte: new Date(startDate as string), lte: new Date(endDate as string) } },
+                    { startedAt: { gte: new Date(startDate as string), lte: new Date(endDate as string) } }
+                ]
+            } : {})
         };
 
         const testResultWhere = {
-            ...(levelIdNum ? { user: { selectedLevelId: levelIdNum } } : {})
+            ...(levelIdNum ? { user: studentBaseFilter } : {}),
+            ...(startDate || endDate ? {
+                createdAt: {
+                    ...(startDate ? { gte: new Date(startDate as string) } : {}),
+                    ...(endDate ? { lte: new Date(endDate as string) } : {})
+                }
+            } : {})
         };
 
         const currentYear = new Date().getFullYear();
@@ -142,62 +167,57 @@ export const getBIStats = async (req: Request, res: Response) => {
 
         // --- Run all queries in parallel ---
         const [
-            totalStudents,
-            verifiedStudents,
-            studentsWithActiveSubs,
-            totalCourses,
-            totalEnrollments,
-            totalModules,
-            totalLessons,
-            testScoreAgg,
-            totalTestResults,
-            totalLiveSessions,
-            endedLiveSessions,
-            liveSessionsWithRecording,
-            totalTrainers,
-            totalSubscriptions,
-            groupSubCount,
-            individualSubCount,
-            activeRevenueAgg,
-            pendingRevenueAgg,
-            totalRevenueAgg,
-            subscriptionsByStatus,
-            topCourses,
-            trainersData,
-            allSubscriptions,
+            totalStudents,              // 0
+            verifiedStudents,           // 1
+            studentsWithActiveSubs,     // 2
+            totalCourses,               // 3
+            totalEnrollments,           // 4
+            totalModules,               // 5
+            testScoreAgg,               // 6
+            totalTestResults,           // 7
+            totalLiveSessions,          // 8
+            endedLiveSessions,          // 9
+            liveSessionsWithRecording,    // 10
+            totalTrainers,              // 11
+            totalSubscriptions,         // 12
+            groupSubCount,              // 13
+            individualSubCount,         // 14
+            activeRevenueAgg,           // 15
+            pendingRevenueAgg,          // 16
+            totalRevenueAgg,            // 17
+            subscriptionsStatusAgg,      // 18
+            trainersData,               // 19
+            allSubscriptions,           // 20
+            topPacksData,               // 21
+            studentLocations,           // 22
         ] = await Promise.all([
             // Students
             prisma.user.count({ where: studentWhere }),
-            prisma.user.count({ 
-                where: { ...studentWhere, isVerified: true, isPaymentVerified: true } 
-            }),
-            prisma.user.count({
-                where: {
-                    ...studentWhere,
-                    subscriptions: { some: { status: 'ACTIVE' } }
-                }
-            }),
-            // Courses
+            prisma.user.count({ where: { ...studentWhere, isVerified: true, isPaymentVerified: true } }),
+            prisma.user.count({ where: { ...studentWhere, subscriptions: { some: { status: 'ACTIVE' } } } }),
+            
+            // Courses & Pedagogical
             prisma.course.count({ where: courseWhere }),
             prisma.enrollment.count({
-                where: levelIdNum ? { course: { levelId: levelIdNum } } : {}
+                where: {
+                    ...(levelIdNum ? { course: { levelId: levelIdNum } } : {}),
+                    ...(startDate || endDate ? {
+                        enrolledAt: {
+                            ...(startDate ? { gte: new Date(startDate as string) } : {}),
+                            ...(endDate ? { lte: new Date(endDate as string) } : {})
+                        }
+                    } : {})
+                }
             }),
-            prisma.module.count({
-                where: levelIdNum ? { course: { levelId: levelIdNum } } : {}
-            }),
-            prisma.lesson.count({
-                where: levelIdNum ? { module: { course: { levelId: levelIdNum } } } : {}
-            }),
-            // Test scores
-            prisma.languageTestResult.aggregate({ 
-                where: testResultWhere,
-                _avg: { score: true } 
-            }),
+            prisma.module.count({ where: levelIdNum ? { course: { levelId: levelIdNum } } : {} }),
+            prisma.languageTestResult.aggregate({ where: testResultWhere, _avg: { score: true } }),
             prisma.languageTestResult.count({ where: testResultWhere }),
+
             // Live sessions
             prisma.liveSession.count({ where: liveSessionWhere }),
             prisma.liveSession.count({ where: { ...liveSessionWhere, status: 'ENDED' } }),
             prisma.liveSession.count({ where: { ...liveSessionWhere, recordingUrl: { not: null } } }),
+
             // Trainers
             prisma.user.count({ 
                 where: { 
@@ -205,38 +225,16 @@ export const getBIStats = async (req: Request, res: Response) => {
                     ...(levelIdNum ? { specializations: { some: { groups: { some: { levelId: levelIdNum } } } } } : {})
                 } 
             }),
-            // Subscriptions
+
+            // Subscriptions & Financial
             prisma.userSubscription.count({ where: subscriptionWhere }),
             prisma.userSubscription.count({ where: { ...subscriptionWhere, type: 'GROUP' } }),
             prisma.userSubscription.count({ where: { ...subscriptionWhere, type: 'INDIVIDUAL' } }),
-            prisma.userSubscription.aggregate({ 
-                where: { ...subscriptionWhere, status: 'ACTIVE' }, 
-                _sum: { price: true } 
-            }),
-            prisma.userSubscription.aggregate({ 
-                where: { ...subscriptionWhere, status: 'PENDING' }, 
-                _sum: { price: true } 
-            }),
-            prisma.userSubscription.aggregate({ 
-                where: subscriptionWhere,
-                _sum: { price: true } 
-            }),
-            prisma.userSubscription.groupBy({ 
-                by: ['status'], 
-                where: subscriptionWhere,
-                _count: true, 
-                _sum: { price: true } 
-            }),
-            // Top courses by enrollment
-            prisma.course.findMany({
-                where: courseWhere,
-                include: {
-                    author: { select: { fullName: true } },
-                    _count: { select: { students: true, modules: true } }
-                },
-                orderBy: { students: { _count: 'desc' } },
-                take: 5
-            }),
+            prisma.userSubscription.aggregate({ where: { ...subscriptionWhere, status: 'ACTIVE' }, _sum: { price: true } }),
+            prisma.userSubscription.aggregate({ where: { ...subscriptionWhere, status: 'PENDING' }, _sum: { price: true } }),
+            prisma.userSubscription.aggregate({ where: subscriptionWhere, _sum: { price: true } }),
+            prisma.userSubscription.groupBy({ by: ['status'], where: subscriptionWhere, _count: true, _sum: { price: true } }),
+
             // Trainers with stats
             prisma.user.findMany({
                 where: { 
@@ -244,133 +242,101 @@ export const getBIStats = async (req: Request, res: Response) => {
                     ...(levelIdNum ? { specializations: { some: { groups: { some: { levelId: levelIdNum } } } } } : {})
                 },
                 select: {
-                    id: true,
-                    fullName: true,
-                    courses: {
-                        where: courseWhere,
-                        select: {
-                            id: true,
-                            _count: { select: { students: true } }
-                        }
-                    },
-                    trainerSessions: { 
-                        where: liveSessionWhere,
-                        select: { id: true, status: true } 
-                    },
-                    specializations: { 
-                        where: levelIdNum ? { groups: { some: { levelId: levelIdNum } } } : {},
-                        select: { subject: true, language: true } 
-                    }
+                    id: true, fullName: true,
+                    courses: { where: courseWhere, select: { id: true, _count: { select: { students: true } } } },
+                    trainerSessions: { where: liveSessionWhere, select: { id: true, status: true } },
+                    specializations: { where: levelIdNum ? { groups: { some: { levelId: levelIdNum } } } : {}, select: { subject: true, language: true } }
                 }
             }),
-            // All subscriptions for monthly revenue chart
+
+            // Monthly revenue
             prisma.userSubscription.findMany({
-                where: {
-                    ...subscriptionWhere,
-                    status: 'ACTIVE',
-                    createdAt: { gte: yearStart, lte: yearEnd }
-                },
+                where: { ...subscriptionWhere, status: 'ACTIVE', createdAt: { gte: yearStart, lte: yearEnd } },
                 select: { price: true, createdAt: true }
             }),
+
+            // Top packs
+            prisma.pack.findMany({
+                include: { subscriptions: { where: subscriptionWhere, select: { price: true, status: true } } }
+            }),
+
+            // Student Locations (New)
+            prisma.user.groupBy({
+                by: ['address'],
+                where: { ...studentWhere, address: { not: null } },
+                _count: { address: true },
+                orderBy: { _count: { address: 'desc' } }
+            })
         ]);
 
-        // --- Compute derived stats ---
-
-        // Revenue by month
-        const revenueByMonth = Array.from({ length: 12 }, (_, i) => ({
-            month: i,
-            revenue: 0
-        }));
+        // --- Computations ---
+        const revenueByMonth = Array.from({ length: 12 }, (_, i) => ({ month: i, revenue: 0 }));
         for (const sub of allSubscriptions) {
             const month = new Date(sub.createdAt).getMonth();
             revenueByMonth[month].revenue += sub.price;
         }
 
-        // Trainer performance
         const trainerStats = trainersData.map(t => {
-            const coursesCount = t.courses.length;
             const studentsCount = t.courses.reduce((sum, c) => sum + c._count.students, 0);
-            const liveSessionsCount = t.trainerSessions.length;
             const mainSpec = t.specializations.find(s => s.subject) || t.specializations[0];
-            const specialization = mainSpec?.subject || mainSpec?.language || 'Non défini';
             return {
                 id: t.id,
                 name: t.fullName,
-                coursesCount,
+                coursesCount: t.courses.length,
                 studentsCount,
-                liveSessionsCount,
-                specialization
+                liveSessionsCount: t.trainerSessions.length,
+                specialization: mainSpec?.subject || mainSpec?.language || 'Non défini'
             };
         }).sort((a, b) => b.studentsCount - a.studentsCount);
 
-        const avgCoursesPerTrainer = totalTrainers > 0
-            ? Math.round((totalCourses / totalTrainers) * 10) / 10
-            : 0;
-        const avgStudentsPerTrainer = totalTrainers > 0
-            ? Math.round(trainerStats.reduce((s, t) => s + t.studentsCount, 0) / totalTrainers * 10) / 10
-            : 0;
-
-        // Subscription status map
         const statusMap: Record<string, { count: number; revenue: number }> = {};
-        for (const s of subscriptionsByStatus) {
+        for (const s of subscriptionsStatusAgg) {
             statusMap[s.status] = { count: s._count, revenue: s._sum.price || 0 };
         }
 
-        const avgTestScore = testScoreAgg._avg.score || 0;
-        const engagementRate = totalStudents > 0
-            ? Math.round((studentsWithActiveSubs / totalStudents) * 1000) / 10
-            : 0;
-        const verifiedRate = totalStudents > 0
-            ? Math.round((verifiedStudents / totalStudents) * 1000) / 10
-            : 0;
-        const avgEnrollmentsPerStudent = totalStudents > 0
-            ? Math.round((totalEnrollments / totalStudents) * 10) / 10
-            : 0;
-        const replayRate = endedLiveSessions > 0
-            ? Math.round((liveSessionsWithRecording / endedLiveSessions) * 1000) / 10
-            : 0;
-
-        const groupPercent = totalSubscriptions > 0
-            ? Math.round((groupSubCount / totalSubscriptions) * 100)
-            : 0;
-        const individualPercent = totalSubscriptions > 0
-            ? Math.round((individualSubCount / totalSubscriptions) * 100)
-            : 0;
+        const platformActiveRevenue = activeRevenueAgg._sum.price || 0;
+        const topPacks = topPacksData.map(p => {
+            const packActiveRevenue = p.subscriptions.filter(s => s.status === 'ACTIVE').reduce((sum, s) => sum + s.price, 0);
+            return {
+                id: p.id,
+                name: p.name,
+                category: p.category,
+                price: p.price,
+                salesCount: p.subscriptions.length,
+                revenue: p.subscriptions.reduce((sum, s) => sum + s.price, 0),
+                activeRevenue: packActiveRevenue,
+                percentOfTotal: platformActiveRevenue > 0 ? Math.round((packActiveRevenue / platformActiveRevenue) * 1000) / 10 : 0
+            };
+        }).sort((a, b) => b.salesCount - a.salesCount).slice(0, 5);
 
         res.status(200).json({
             status: 'success',
             data: {
                 pedagogical: {
-                    avgTestScore: Math.round(avgTestScore * 10) / 10,
+                    avgTestScore: Math.round((testScoreAgg._avg.score || 0) * 10) / 10,
                     totalStudents,
                     verifiedStudents,
                     totalCourses,
                     totalEnrollments,
                     totalModules,
-                    totalLessons,
                     totalTestResults,
-                    engagementRate,
+                    engagementRate: totalStudents > 0 ? Math.round((studentsWithActiveSubs / totalStudents) * 1000) / 10 : 0,
                     studentsWithActiveSubs,
                 },
                 studentBehavior: {
-                    verifiedRate,
-                    avgEnrollmentsPerStudent,
+                    verifiedRate: totalStudents > 0 ? Math.round((verifiedStudents / totalStudents) * 1000) / 10 : 0,
                     liveSessionsTotal: totalLiveSessions,
                     liveSessionsEnded: endedLiveSessions,
                     liveSessionsWithRecording,
-                    replayRate,
-                    topCourses: topCourses.map((c, i) => ({
-                        rank: i + 1,
-                        title: c.title,
-                        enrollmentCount: c._count.students,
-                        modulesCount: c._count.modules,
-                        authorName: c.author.fullName,
+                    locations: studentLocations.map(l => ({
+                        name: l.address,
+                        count: l._count.address
                     })),
                 },
                 trainerPerformance: {
                     totalTrainers,
-                    avgCoursesPerTrainer,
-                    avgStudentsPerTrainer,
+                    avgCoursesPerTrainer: totalTrainers > 0 ? Math.round((totalCourses / totalTrainers) * 10) / 10 : 0,
+                    avgStudentsPerTrainer: totalTrainers > 0 ? Math.round(trainerStats.reduce((s, t) => s + t.studentsCount, 0) / totalTrainers * 10) / 10 : 0,
                     trainers: trainerStats,
                 },
                 financial: {
@@ -380,10 +346,11 @@ export const getBIStats = async (req: Request, res: Response) => {
                     totalSubscriptions,
                     groupSubscriptions: groupSubCount,
                     individualSubscriptions: individualSubCount,
-                    groupPercent,
-                    individualPercent,
+                    groupPercent: totalSubscriptions > 0 ? Math.round((groupSubCount / totalSubscriptions) * 100) : 0,
+                    individualPercent: totalSubscriptions > 0 ? Math.round((individualSubCount / totalSubscriptions) * 100) : 0,
                     revenueByMonth,
                     subscriptionsByStatus: statusMap,
+                    topPacks,
                 },
             }
         });

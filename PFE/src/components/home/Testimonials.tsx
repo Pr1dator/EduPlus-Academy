@@ -1,26 +1,34 @@
 import { motion } from 'framer-motion';
-import { Quote } from 'lucide-react';
+import { Quote, User } from 'lucide-react';
 
 const testimonials = [
     {
         name: 'Emna Sakka',
         role: 'Data Analyst chez TechCorp',
         content: 'EduPlus Academy a transformé ma carrière. Le module BI ne ressemble à rien de ce que j\'ai vu sur d\'autres plateformes.',
-        avatar: 'https://i.pravatar.cc/150?u=sarah'
     },
     {
         name: 'Rahma Zouari',
         role: 'Ingénieure Logiciel',
         content: 'Les sessions en direct et l\'accès direct aux mentors ont fait toute la différence pour maîtriser des concepts complexes.',
-        avatar: 'https://i.pravatar.cc/150?u=michael'
     },
     {
         name: 'Khalil Loukil',
         role: 'Product Designer',
         content: 'Interface propre, contenu de haute qualité et une communauté qui vous soutient réellement. Hautement recommandé !',
-        avatar: 'https://i.pravatar.cc/150?u=elena'
     }
 ];
+
+const DefaultUserAvatar = () => (
+    <div className="relative w-16 h-16 group/avatar">
+        <div className="absolute inset-0 bg-elevated rounded-2xl flex items-center justify-center border border-divider group-hover/avatar:border-logo-blue transition-all duration-500 shadow-xl overflow-hidden">
+            <div className="absolute inset-0 bg-gradient-to-br from-logo-blue/5 to-logo-yellow/5 opacity-0 group-hover/avatar:opacity-100 transition-opacity" />
+            <User size={32} className="text-subtle group-hover/avatar:text-logo-blue transition-all duration-500 transform group-hover/avatar:scale-110" />
+        </div>
+        {/* Subtle decorative glow */}
+        <div className="absolute -inset-1 bg-logo-blue/10 rounded-2xl blur-md opacity-0 group-hover/avatar:opacity-100 transition-opacity" />
+    </div>
+);
 
 const Testimonials = () => {
     return (
@@ -48,9 +56,9 @@ const Testimonials = () => {
                             className="p-12 rounded-[3rem] bg-card border border-divider relative group hover:bg-card-hover transition-all duration-500 shadow-2xl backdrop-blur-3xl"
                         >
                             <Quote className="absolute top-10 right-10 w-12 h-12 text-logo-blue/10 group-hover:text-logo-yellow/20 group-hover:rotate-12 transition-all duration-500" />
-                            <div className="flex items-center gap-5 mb-8">
+                            <div className="flex items-center gap-6 mb-8">
                                 <div className="relative">
-                                    <img src={testimonial.avatar} alt={testimonial.name} className="w-16 h-16 rounded-2xl border-2 border-divider group-hover:border-logo-blue transition-colors duration-500 object-cover" />
+                                    <DefaultUserAvatar />
                                     <div className="absolute -bottom-2 -right-2 w-6 h-6 bg-logo-yellow rounded-lg flex items-center justify-center shadow-xl transform scale-0 group-hover:scale-100 transition-transform duration-500 delay-100">
                                         <span className="text-[10px] font-black text-black">★</span>
                                     </div>

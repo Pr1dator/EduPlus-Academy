@@ -13,7 +13,8 @@ import {
     ShieldCheck,
     Check,
     ArrowRight,
-    Languages
+    Languages,
+    GraduationCap
 } from 'lucide-react';
 import api from '../../lib/api';
 
@@ -55,18 +56,47 @@ const PackSelection: React.FC<PackSelectionProps> = ({ onComplete, onBack }) => 
     const [packConfigs, setPackConfigs] = useState<Record<number, 'INDIVIDUAL' | 'GROUP'>>({});
 
     const [activeCategory, setActiveCategory] = useState<string>('');
-    const [activeLevelCategory, setActiveLevelCategory] = useState<'PRIMARY' | 'COLLÈGE' | 'SECOND'>('COLLÈGE');
+    const [activeLevelCategory, setActiveLevelCategory] = useState<string>('');
     const scrollRef = useRef<HTMLDivElement>(null);
     const [dragStartX, setDragStartX] = useState(0);
     const [scrollLeft, setScrollLeft] = useState(0);
     const [isDragging, setIsDragging] = useState(false);
     const dragDistance = useRef(0);
 
+    const levelCategories = useMemo(() => {
+        const uniqueCats = Array.from(new Set(availableLevels.map(lvl => lvl.category).filter(c => c !== 'Language')));
+        const icons: Record<string, any> = {
+            'PRIMARY': BookOpen,
+            'COLLÈGE': Brain,
+            'SECOND': Rocket,
+            'BACCALAURÉAT': GraduationCap,
+            'UNIVERSITÉ': GraduationCap
+        };
+        const labels: Record<string, string> = {
+            'PRIMARY': 'Primaire',
+            'COLLÈGE': 'Collège',
+            'SECOND': 'Secondaire',
+            'BACCALAURÉAT': 'Bac',
+            'UNIVERSITÉ': 'Université'
+        };
+
+        return uniqueCats.map(cat => ({
+            id: cat,
+            label: labels[cat] || cat.charAt(0) + cat.slice(1).toLowerCase(),
+            icon: icons[cat] || BookOpen
+        }));
+    }, [availableLevels]);
+
     const categories = useMemo(() => {
         const level = availableLevels.find(l => l.id === selectedLevelId);
-        const catLabel = level?.category === 'PRIMARY' ? 'Primaire' :
-            level?.category === 'COLLÈGE' ? 'Collège' :
-                level?.category === 'SECOND' ? 'Secondaire' : 'Matières';
+        const labels: Record<string, string> = {
+            'PRIMARY': 'Primaire',
+            'COLLÈGE': 'Collège',
+            'SECOND': 'Secondaire',
+            'BACCALAURÉAT': 'Bac',
+            'UNIVERSITÉ': 'Université'
+        };
+        const catLabel = level ? (labels[level.category] || level.category) : 'Matières';
 
         return [
             { id: 'ACADEMIC', label: catLabel, icon: Brain, color: '#4F46E5' },
@@ -143,7 +173,13 @@ const PackSelection: React.FC<PackSelectionProps> = ({ onComplete, onBack }) => 
         const fetchData = async () => {
             try {
                 const levelsRes = await api.get('/classes'); // Returns levels with groups
-                setAvailableLevels(levelsRes.data.data.sort((a: any, b: any) => a.order - b.order));
+                const fetchedLevels = levelsRes.data.data.sort((a: any, b: any) => a.order - b.order);
+                setAvailableLevels(fetchedLevels);
+                
+                if (fetchedLevels.length > 0) {
+                    const firstCat = fetchedLevels.find((l: any) => l.category !== 'Language')?.category;
+                    if (firstCat) setActiveLevelCategory(firstCat);
+                }
             } catch (error) {
                 console.error('Failed to fetch data', error);
             } finally {
@@ -176,11 +212,7 @@ const PackSelection: React.FC<PackSelectionProps> = ({ onComplete, onBack }) => 
                     '#6366F1'
         }));
 
-    const levelCategories = [
-        { id: 'PRIMARY', label: 'Primaire', icon: BookOpen },
-        { id: 'COLLÈGE', label: 'Collège', icon: Brain },
-        { id: 'SECOND', label: 'Secondaire', icon: Rocket }
-    ];
+    // Derived dynamic categories from levelCategories
 
     const modes = [
         { id: 'GROUP', label: 'Mode Groupe', icon: Users, desc: 'Interagissez avec 4 à 10 étudiants.', price: '150 DT' },

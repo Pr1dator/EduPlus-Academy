@@ -48,3 +48,55 @@ export const getPackById = async (req: Request, res: Response) => {
         res.status(500).json({ status: 'error', message: 'Failed to fetch pack' });
     }
 };
+
+export const createPack = async (req: Request, res: Response) => {
+    try {
+        const { name, description, category, hours, price, icon } = req.body;
+        if (!name || !category) {
+            return res.status(400).json({ status: 'error', message: 'Nom et catégorie requis' });
+        }
+        const newPack = await prisma.pack.create({
+            data: { name, description, category, hours: hours || 40, price: price || 150.0, icon }
+        });
+        res.status(201).json({ status: 'success', data: newPack });
+    } catch (error) {
+        console.error('Create Pack error:', error);
+        res.status(500).json({ status: 'error', message: 'Échec de la création du pack' });
+    }
+};
+
+export const updatePack = async (req: Request, res: Response) => {
+    try {
+        const { id } = req.params;
+        const { name, description, category, hours, price, icon } = req.body;
+        const updatedPack = await prisma.pack.update({
+            where: { id: parseInt(id as string) },
+            data: { name, description, category, hours: hours !== undefined ? parseInt(hours as string) : undefined, price: price !== undefined ? parseFloat(price as string) : undefined, icon }
+        });
+        res.status(200).json({ status: 'success', data: updatedPack });
+    } catch (error) {
+        console.error('Update Pack error:', error);
+        res.status(500).json({ status: 'error', message: 'Échec de la mise à jour du pack' });
+    }
+};
+
+export const deletePack = async (req: Request, res: Response) => {
+    try {
+        const { id } = req.params;
+        const pack = await prisma.pack.findUnique({
+            where: { id: parseInt(id as string) },
+            include: { subscriptions: true }
+        });
+        if (!pack) return res.status(404).json({ status: 'error', message: 'Pack non trouvé' });
+        
+        if (pack.subscriptions.length > 0) {
+            return res.status(400).json({ status: 'error', message: 'Impossible de supprimer un pack ayant des abonnements liés.' });
+        }
+        
+        await prisma.pack.delete({ where: { id: parseInt(id as string) } });
+        res.status(200).json({ status: 'success', message: 'Pack supprimé avec succès' });
+    } catch (error) {
+        console.error('Delete Pack error:', error);
+        res.status(500).json({ status: 'error', message: 'Échec de la suppression du pack' });
+    }
+};

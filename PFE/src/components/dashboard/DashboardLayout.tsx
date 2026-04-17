@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback, type ReactNode } from 'react';
 import Sidebar from './Sidebar';
-import { Menu, User, Layers, LogOut, ChevronDown, Bell, Circle, CheckCheck, Clock, Loader2, Sun, Moon, BookOpen, Radio, Megaphone, Settings } from 'lucide-react';
+import { Menu, User, Layers, LogOut, ChevronDown, Bell, Circle, CheckCheck, Clock, Loader2, Sun, Moon, BookOpen, Radio, Megaphone, Settings, Flame } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useSocket } from '../../context/SocketContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -47,6 +47,8 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activ
     const [unreadCount, setUnreadCount] = useState(0);
     const [quickNotifs, setQuickNotifs] = useState<QuickNotification[]>([]);
     const [notifLoading, setNotifLoading] = useState(false);
+    const [streak, setStreak] = useState<number | null>(null);
+    const [streakRefreshing, setStreakRefreshing] = useState(false);
 
     const fetchUnreadCount = useCallback(async () => {
         try {
@@ -67,6 +69,20 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activ
         } catch { /* silent */ }
         setNotifLoading(false);
     }, []);
+
+    const fetchStreak = useCallback(async (isManual = false) => {
+        if (role !== 'student') return;
+        if (isManual) setStreakRefreshing(true);
+        try {
+            const res = await api.get('/gamification/profile');
+            if (res.data.status === 'success') {
+                setStreak(res.data.data.currentStreak);
+            }
+        } catch { /* silent */ }
+        if (isManual) {
+            setTimeout(() => setStreakRefreshing(false), 1000);
+        }
+    }, [role]);
 
     const markAsReadQuick = async (id: number) => {
         try {
@@ -92,7 +108,8 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activ
 
     useEffect(() => {
         fetchUnreadCount();
-    }, [fetchUnreadCount]);
+        if (role === 'student') fetchStreak();
+    }, [fetchUnreadCount, fetchStreak, role]);
 
     useEffect(() => {
         if (!socket) return;
@@ -104,12 +121,18 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activ
             }
         };
 
+        const handleGamificationUpdate = () => {
+            fetchStreak(true); // show animation on auto-update too
+        };
+
         socket.on('new_notification', handleNewNotification);
+        socket.on('gamification_update', handleGamificationUpdate);
 
         return () => {
             socket.off('new_notification', handleNewNotification);
+            socket.off('gamification_update', handleGamificationUpdate);
         };
-    }, [socket, fetchUnreadCount, isNotifOpen, fetchQuickNotifs]);
+    }, [socket, fetchUnreadCount, isNotifOpen, fetchQuickNotifs, fetchStreak]);
 
     useEffect(() => {
         if (isNotifOpen) fetchQuickNotifs();
@@ -198,6 +221,27 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activ
                                 className="bg-transparent border-none focus:outline-none text-xs text-heading placeholder:text-subtle w-full"
                             />
                         </div>
+
+                        {/* Streak Indicator (Student Only) */}
+                        {role === 'student' && streak !== null && (
+                            <button
+                                onClick={() => fetchStreak(true)}
+                                disabled={streakRefreshing}
+                                className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border transition-all relative group ${streak > 0
+                                    ? 'bg-orange-500/10 border-orange-500/20 text-orange-400 hover:bg-orange-500/20'
+                                    : 'bg-white/[0.03] border-divider text-slate-600 hover:bg-white/[0.06]'
+                                    }`}
+                            >
+                                <Flame
+                                    size={16}
+                                    className={`${streak > 0 ? 'fill-orange-400' : ''} ${streakRefreshing ? 'animate-bounce' : 'group-hover:scale-110 transition-transform'}`}
+                                />
+                                <span className="text-sm font-black">{streak}</span>
+                                {streakRefreshing && (
+                                    <div className="absolute inset-0 rounded-xl bg-orange-500/5 animate-pulse" />
+                                )}
+                            </button>
+                        )}
 
                         {/* Notifications */}
                         <div className="relative" ref={notifMenuRef}>
@@ -413,7 +457,7 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activ
                 </header>
 
                 {/* Content Container */}
-                <div className="p-10 max-w-7xl mx-auto print:p-0 print:max-w-none">
+                <div className="p-10 max-w-[1600px] mx-auto print:p-0 print:max-w-none">
                     {children}
                 </div>
 

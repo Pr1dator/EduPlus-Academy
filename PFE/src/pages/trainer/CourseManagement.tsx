@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { motion } from 'framer-motion';
+import React, { useState, useRef } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
     Plus,
     FileText,
@@ -9,7 +9,9 @@ import {
     Trash2,
     Eye,
     Loader2,
-    Search
+    Search,
+    X,
+    UserCircle
 } from 'lucide-react';
 import api from '../../lib/api';
 import { getImageUrl } from '../../lib/utils';
@@ -30,13 +32,35 @@ interface CourseManagementProps {
         className?: string;
         subject?: string;
         language?: string;
-        level?: string
+        displayLanguage?: string;
+        level?: string;
+        isIndividual?: boolean;
+        languageLevel?: string;
+        category?: string;
+        published?: boolean;
     } | null;
 }
 
+const CourseCardSkeleton = () => (
+    <div className="p-8 rounded-[3rem] bg-white/[0.03] border border-divider-soft flex flex-col lg:flex-row lg:items-center gap-10 relative overflow-hidden animate-pulse">
+        <div className="w-full lg:w-64 h-40 rounded-[2rem] bg-white/5 shrink-0" />
+        <div className="flex-1 space-y-4">
+            <div className="flex gap-3">
+                <div className="w-16 h-4 bg-white/5 rounded-lg" />
+                <div className="w-20 h-4 bg-white/5 rounded-lg" />
+            </div>
+            <div className="w-3/4 h-8 bg-white/5 rounded-xl" />
+            <div className="flex gap-8">
+                <div className="w-24 h-4 bg-white/5 rounded-lg" />
+                <div className="w-24 h-4 bg-white/5 rounded-lg" />
+            </div>
+        </div>
+        <div className="hidden lg:block w-32 h-12 bg-white/5 rounded-2xl" />
+    </div>
+);
+
 const CourseManagement: React.FC<CourseManagementProps> = ({
     initialCourses = [],
-    hasLoadedInitial = false,
     onUpdateCourses,
     onInitCreate,
     onEdit,
@@ -47,6 +71,12 @@ const CourseManagement: React.FC<CourseManagementProps> = ({
     const [isLoading, setIsLoading] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
     const [sortBy, setSortBy] = useState<"newest" | "oldest" | "students">("newest");
+    const [groupStudents, setGroupStudents] = useState<any[]>([]);
+    const [isLoadingStudents, setIsLoadingStudents] = useState(false);
+    const [showStudentsModal, setShowStudentsModal] = useState(false);
+
+    const onUpdateCoursesRef = useRef(onUpdateCourses);
+    onUpdateCoursesRef.current = onUpdateCourses;
 
     const fetchData = React.useCallback(async () => {
         setIsLoading(true);
@@ -59,7 +89,7 @@ const CourseManagement: React.FC<CourseManagementProps> = ({
 
                 if (filterContext.language && !filterContext.subject) {
                     params.append('language', filterContext.language);
-                    params.append('category', 'Langues');
+                    params.append('category', 'Language');
                     if (filterContext.level) params.append('languageLevel', filterContext.level);
                 } else if (filterContext.subject) {
                     params.append('subject', filterContext.subject);
@@ -71,20 +101,23 @@ const CourseManagement: React.FC<CourseManagementProps> = ({
             const coursesRes = await api.get(`/courses?${params.toString()}`);
             const data = coursesRes.data.data;
             setLocalCourses(data);
-            if (onUpdateCourses) onUpdateCourses(data);
+            if (onUpdateCoursesRef.current) onUpdateCoursesRef.current(data);
         } catch (error) {
             console.error("Failed to fetch data", error);
         } finally {
             setIsLoading(false);
         }
-    }, [filterContext, onUpdateCourses, searchQuery]);
+    }, [filterContext, searchQuery]);
 
     React.useEffect(() => {
+        // Clear old results immediately when context filters change to show skeleton
+        if (filterContext) setLocalCourses([]);
+
         const timeoutId = setTimeout(() => {
             fetchData();
-        }, 300); // Debounce search
+        }, 300);
         return () => clearTimeout(timeoutId);
-    }, [fetchData]);
+    }, [fetchData, filterContext]); // Added filterContext to dependency to clear immediately on change
 
     const sortedCourses = React.useMemo(() => {
         return [...localCourses].sort((a, b) => {
@@ -110,15 +143,30 @@ const CourseManagement: React.FC<CourseManagementProps> = ({
         }
     };
 
+    const fetchGroupStudents = async () => {
+        if (!filterContext?.groupId) return;
+        setIsLoadingStudents(true);
+        try {
+            const res = await api.get(`/trainer/groups/${filterContext.groupId}/students`);
+            if (res.data.status === 'success') {
+                setGroupStudents(res.data.data);
+            }
+        } catch (err) {
+            console.error('Failed to fetch group students:', err);
+        } finally {
+            setIsLoadingStudents(false);
+        }
+    };
+
 
     const getThemeColor = () => {
         const sub = filterContext?.subject || filterContext?.language || '';
         const s = sub.toLowerCase();
-        if (s.includes('math')) return { primary: 'text-indigo-400', bg: 'bg-indigo-500/10', border: 'border-indigo-500/20', shadow: 'shadow-indigo-500/10' };
-        if (s.includes('physique') || s.includes('science')) return { primary: 'text-riot-teal', bg: 'bg-riot-teal/10', border: 'border-riot-teal/20', shadow: 'shadow-riot-teal/10' };
-        if (s.includes('informatique')) return { primary: 'text-logo-yellow', bg: 'bg-logo-yellow/10', border: 'border-logo-yellow/20', shadow: 'shadow-logo-yellow/10' };
-        if (filterContext?.language) return { primary: 'text-amber-400', bg: 'bg-amber-500/10', border: 'border-amber-500/20', shadow: 'shadow-amber-500/10' };
-        return { primary: 'text-logo-blue', bg: 'bg-elevated', border: 'border-divider', shadow: 'shadow-white/5' };
+        if (s.includes('math')) return { primary: 'text-indigo-600 dark:text-indigo-400', bg: 'bg-indigo-500/10', border: 'border-indigo-500/20', shadow: 'shadow-indigo-500/10' };
+        if (s.includes('physique') || s.includes('science')) return { primary: 'text-riot-teal dark:text-teal-400', bg: 'bg-riot-teal/10', border: 'border-riot-teal/20', shadow: 'shadow-riot-teal/10' };
+        if (s.includes('informatique')) return { primary: 'text-yellow-700 dark:text-logo-yellow', bg: 'bg-logo-yellow/10', border: 'border-logo-yellow/20', shadow: 'shadow-logo-yellow/10' };
+        if (filterContext?.language) return { primary: 'text-amber-700 dark:text-amber-400', bg: 'bg-amber-500/10', border: 'border-amber-500/20', shadow: 'shadow-amber-500/10' };
+        return { primary: 'text-indigo-600 dark:text-logo-blue', bg: 'bg-elevated', border: 'border-divider', shadow: 'shadow-white/5' };
     };
 
     const theme = getThemeColor();
@@ -136,8 +184,9 @@ const CourseManagement: React.FC<CourseManagementProps> = ({
                                 {filterContext?.className || "Espace Formateur"}
                             </span>
                             {filterContext?.groupName && (
-                                <span className={`px-4 py-1.5 rounded-full bg-riot-teal/10 border border-riot-teal/20 text-riot-teal text-[10px] font-black uppercase tracking-[0.2em]`}>
-                                    Groupe {filterContext.groupName}
+                                <span className={`px-4 py-1.5 rounded-full ${filterContext.isIndividual ? 'bg-amber-500/10 border-amber-500/20 text-amber-500' : 'bg-riot-teal/10 border border-riot-teal/20 text-riot-teal'} text-[10px] font-black uppercase tracking-[0.2em] flex items-center gap-2`}>
+                                    {filterContext.isIndividual && <span>👤</span>}
+                                    {filterContext.isIndividual ? `Étudiant Individuel (${filterContext.groupName})` : `Groupe ${filterContext.groupName}`}
                                 </span>
                             )}
                             {!filterContext?.groupName && filterContext?.levelId && (
@@ -147,17 +196,18 @@ const CourseManagement: React.FC<CourseManagementProps> = ({
                             )}
                         </div>
 
-                        <h2 className="text-5xl font-black text-heading leading-tight tracking-tight">
-                            {filterContext ? (
-                                filterContext.language ? `Langue : ${filterContext.language}` : filterContext.subject
-                            ) : "Gestion des Cours"}
+                        <h2 className="text-4xl font-black text-heading leading-tight uppercase tracking-tighter">
+                            {filterContext?.subject ? filterContext.subject : (filterContext?.displayLanguage || filterContext?.language) ? `Langue : ${filterContext.displayLanguage || filterContext.language}` : "Gestion des Cours"}
+                            {filterContext?.isIndividual && (
+                                <span className="ml-4 text-amber-500/50 text-2xl font-bold uppercase tracking-widest">(Individuel)</span>
+                            )}
                         </h2>
 
                         <p className="text-subtle font-medium max-w-xl text-lg">
                             {filterContext?.className && filterContext?.subject
                                 ? `${filterContext.className} — ${filterContext.subject}`
                                 : filterContext?.language
-                                    ? `Cours de ${filterContext.language}${filterContext.level ? ` — Niveau ${filterContext.level}` : ''}`
+                                    ? `Cours de ${filterContext.displayLanguage || filterContext.language}${filterContext.level ? ` — Niveau ${filterContext.level}` : ''}`
                                     : 'Pilotez votre programme pédagogique et suivez l\'évolution de vos contenus en temps réel.'}
                         </p>
                     </div>
@@ -170,9 +220,98 @@ const CourseManagement: React.FC<CourseManagementProps> = ({
                             <Plus className="w-6 h-6 group-hover:rotate-90 transition-transform" />
                             <span>Créer un Cours</span>
                         </button>
+
+                        {filterContext?.groupId && (
+                            <button
+                                onClick={() => {
+                                    setShowStudentsModal(true);
+                                    fetchGroupStudents();
+                                }}
+                                className="px-8 py-4 bg-white/5 border border-white/10 text-heading rounded-2xl font-black flex items-center justify-center gap-3 hover:bg-white/10 transition-all hover:scale-[1.02]"
+                            >
+                                <Users className="w-5 h-5 text-logo-yellow" />
+                                <span>Voir les élèves</span>
+                            </button>
+                        )}
                     </div>
                 </div>
             </div>
+
+            {/* ── Students Modal ── */}
+            <AnimatePresence>
+                {showStudentsModal && (
+                    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+                        <motion.div
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            onClick={() => setShowStudentsModal(false)}
+                            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+                        />
+                        <motion.div
+                            initial={{ opacity: 0, scale: 0.95, y: 20 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.95, y: 20 }}
+                            className="relative w-full max-w-md bg-riot-obsidian border border-divider rounded-[2rem] overflow-hidden shadow-2xl"
+                        >
+                            <div className="p-6 border-b border-divider flex items-center justify-between bg-card/50">
+                                <div>
+                                    <h3 className="text-xl font-bold text-heading">Élèves inscrits</h3>
+                                    <p className="text-xs text-subtle font-medium">{filterContext?.className} · {filterContext?.groupName ? `Groupe ${filterContext.groupName}` : 'Individuel'}</p>
+                                </div>
+                                <button
+                                    onClick={() => setShowStudentsModal(false)}
+                                    className="p-2 rounded-xl hover:bg-white/5 text-subtle hover:text-heading transition-all"
+                                >
+                                    <X className="w-5 h-5" />
+                                </button>
+                            </div>
+
+                            <div className="p-4 max-h-[60vh] overflow-y-auto space-y-2">
+                                {isLoadingStudents ? (
+                                    <div className="flex flex-col items-center justify-center py-12 gap-3">
+                                        <Loader2 className="w-8 h-8 animate-spin text-logo-yellow" />
+                                        <p className="text-xs font-bold text-subtle uppercase tracking-widest">Chargement...</p>
+                                    </div>
+                                ) : groupStudents.length === 0 ? (
+                                    <div className="flex flex-col items-center justify-center py-12 text-center">
+                                        <Users className="w-12 h-12 text-divider mb-3 opacity-20" />
+                                        <p className="text-sm font-bold text-subtle">Aucun élève trouvé</p>
+                                    </div>
+                                ) : (
+                                    groupStudents.map((student) => (
+                                        <div key={student.id} className="flex items-center gap-4 p-3 rounded-2xl bg-white/[0.02] border border-white/5 hover:bg-white/[0.04] transition-all group">
+                                            <div className="w-10 h-10 rounded-xl overflow-hidden bg-divider border border-white/10">
+                                                {student.avatar ? (
+                                                    <img src={getImageUrl(student.avatar)} className="w-full h-full object-cover" alt="" />
+                                                ) : (
+                                                    <div className="w-full h-full flex items-center justify-center bg-logo-yellow/10">
+                                                        <UserCircle className="w-6 h-6 text-logo-yellow" />
+                                                    </div>
+                                                )}
+                                            </div>
+                                            <div className="flex-1 min-w-0">
+                                                <p className="font-bold text-heading truncate">{student.fullName}</p>
+                                                <p className="text-[10px] text-slate-500 font-medium truncate">{student.email}</p>
+                                            </div>
+                                            <div className={`w-2 h-2 rounded-full bg-emerald-500 shadow-lg shadow-emerald-500/20`} />
+                                        </div>
+                                    ))
+                                )}
+                            </div>
+
+                            <div className="p-4 bg-card/30 border-t border-divider">
+                                <button
+                                    onClick={() => setShowStudentsModal(false)}
+                                    className="w-full py-3 rounded-xl bg-elevated border border-divider text-heading font-bold text-xs uppercase tracking-widest hover:bg-white/5 transition-all"
+                                >
+                                    Fermer
+                                </button>
+                            </div>
+                        </motion.div>
+                    </div>
+                )}
+            </AnimatePresence>
 
             {/* Controls Bar */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 px-4 bg-white/[0.02] border border-divider-soft p-6 rounded-[2rem] backdrop-blur-xl">
@@ -213,15 +352,11 @@ const CourseManagement: React.FC<CourseManagementProps> = ({
                     <div className="text-[10px] font-black text-slate-600 uppercase tracking-widest">{sortedCourses.length} Cours au total</div>
                 </div>
 
-                {isLoading ? (
-                    <div className="flex flex-col items-center justify-center py-32 space-y-4">
-                        <div className="relative">
-                            <Loader2 className="w-16 h-16 animate-spin text-logo-yellow opacity-20" />
-                            <Loader2 className="w-16 h-16 animate-spin text-logo-yellow absolute top-0 left-0" style={{ animationDuration: '3s', animationDirection: 'reverse' }} />
-                        </div>
-                        <span className="text-[10px] font-black uppercase tracking-widest text-subtle animate-pulse">Chargement de votre bibliothèque...</span>
+                {isLoading && localCourses.length === 0 ? (
+                    <div className="grid grid-cols-1 gap-6">
+                        {[1, 2, 3].map(i => <CourseCardSkeleton key={i} />)}
                     </div>
-                ) : sortedCourses.length === 0 ? (
+                ) : sortedCourses.length === 0 && !isLoading ? (
                     <div className="flex flex-col items-center justify-center py-32 text-center rounded-[3rem] bg-white/[0.01] border-2 border-dashed border-divider-soft mx-2">
                         <div className="w-20 h-20 bg-card rounded-full flex items-center justify-center mb-6">
                             <FileText className="w-10 h-10 text-slate-700" />
@@ -230,112 +365,125 @@ const CourseManagement: React.FC<CourseManagementProps> = ({
                         <p className="text-slate-600 text-sm font-medium">Réessayez avec d'autres critères de recherche.</p>
                     </div>
                 ) : (
-                    <div className="grid grid-cols-1 gap-6">
-                        {sortedCourses.map((course, idx) => (
-                            <motion.div
-                                key={course.id}
-                                initial={{ opacity: 0, y: 20 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: idx * 0.05 }}
-                                className="group p-8 rounded-[3rem] bg-white/[0.03] border border-divider hover:border-divider hover:bg-white/[0.05] transition-all flex flex-col lg:flex-row lg:items-center gap-10 relative overflow-hidden shadow-xl"
-                            >
-                                {/* Thumbnail */}
-                                <div className="w-full lg:w-64 h-40 rounded-[2rem] bg-riot-obsidian flex items-center justify-center relative overflow-hidden shrink-0 border border-divider shadow-2xl">
-                                    {course.thumbnailUrl ? (
-                                        <img
-                                            src={getImageUrl(course.thumbnailUrl)}
-                                            alt={course.title}
-                                            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
-                                        />
-                                    ) : (
-                                        <div className={`w-full h-full flex items-center justify-center ${theme.bg}`}>
-                                            <FileText className={`w-12 h-12 opacity-30 ${theme.primary}`} />
-                                        </div>
-                                    )}
-                                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-                                </div>
-
-                                {/* Main Info */}
-                                <div className="flex-1 space-y-4">
-                                    <div className="flex flex-wrap items-center gap-3">
-                                        {course.level?.name && (
-                                            <span className={`px-3 py-1 rounded-lg ${theme.bg} ${theme.border} ${theme.primary} text-[9px] font-black uppercase tracking-widest`}>
-                                                {course.level.name}
-                                            </span>
-                                        )}
-                                        {course.subject && (
-                                            <span className="px-3 py-1 rounded-lg bg-card border border-divider text-slate-300 text-[9px] font-black uppercase tracking-widest">
-                                                {course.subject}
-                                            </span>
-                                        )}
-                                        {course.language && (
-                                            <span className="px-3 py-1 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-400 text-[9px] font-black uppercase tracking-widest">
-                                                {course.language}
-                                            </span>
-                                        )}
-                                        {course.languageLevel && (
-                                            <span className="px-3 py-1 rounded-lg bg-card border border-divider text-body text-[9px] font-black uppercase tracking-widest">
-                                                {course.languageLevel}
-                                            </span>
-                                        )}
-                                        {!course.level?.name && !course.subject && !course.language && (
-                                            <span className="text-[10px] font-black uppercase tracking-widest text-subtle">
-                                                Général
-                                            </span>
-                                        )}
-                                    </div>
-
-                                    <h3 className="text-3xl font-black text-heading group-hover:text-logo-yellow transition-colors leading-tight">
-                                        {course.title}
-                                    </h3>
-
-                                    <div className="flex items-center gap-8 text-sm font-bold text-subtle">
-                                        <div className="flex items-center gap-2.5">
-                                            <div className="w-8 h-8 rounded-full bg-card flex items-center justify-center border border-divider">
-                                                <Users size={14} className={theme.primary} />
+                    <div className="grid grid-cols-1 gap-6 relative">
+                        {isLoading && localCourses.length > 0 && (
+                            <div className="absolute -top-8 left-1/2 -translate-x-1/2 z-10">
+                                <Loader2 className="w-5 h-5 animate-spin text-logo-yellow" />
+                            </div>
+                        )}
+                        <AnimatePresence mode="popLayout" initial={false}>
+                            {sortedCourses.map((course, idx) => (
+                                <motion.div
+                                    key={course.id}
+                                    initial={{ opacity: 0, x: -20 }}
+                                    animate={{ opacity: 1, x: 0 }}
+                                    exit={{ opacity: 0, x: 20 }}
+                                    transition={{ duration: 0.3, delay: idx * 0.05 }}
+                                    className="group p-8 rounded-[3rem] bg-white/[0.03] border border-divider hover:border-divider hover:bg-white/[0.05] transition-all flex flex-col lg:flex-row lg:items-center gap-10 relative overflow-hidden shadow-xl"
+                                >
+                                    {/* Thumbnail */}
+                                    <div className="w-full lg:w-64 h-40 rounded-[2rem] bg-riot-obsidian flex items-center justify-center relative overflow-hidden shrink-0 border border-divider shadow-2xl">
+                                        {course.thumbnailUrl ? (
+                                            <img
+                                                src={getImageUrl(course.thumbnailUrl)}
+                                                alt={course.title}
+                                                className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                                            />
+                                        ) : (
+                                            <div className={`w-full h-full flex items-center justify-center ${theme.bg}`}>
+                                                <FileText className={`w-12 h-12 opacity-30 ${theme.primary}`} />
                                             </div>
-                                            <span>{course._count?.students || 0} Inscrits</span>
+                                        )}
+                                        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                                    </div>
+
+                                    {/* Main Info */}
+                                    <div className="flex-1 space-y-4">
+                                        <div className="flex flex-wrap items-center gap-3">
+                                            {course.level?.name && (
+                                                <span className={`px-3 py-1 rounded-lg ${theme.bg} ${theme.border} ${theme.primary} text-[9px] font-black uppercase tracking-widest`}>
+                                                    {course.level.name}
+                                                </span>
+                                            )}
+                                            {course.category && !['Scientifique', 'Langues', 'Informatique'].includes(course.category) && (
+                                                <span className={`px-3 py-1 rounded-lg bg-riot-teal/10 border border-riot-teal/20 text-riot-teal text-[9px] font-black uppercase tracking-widest`}>
+                                                    {course.category}
+                                                </span>
+                                            )}
+                                            {course.subject && (
+                                                <span className={`px-3 py-1 rounded-lg bg-white/[0.03] border border-divider text-heading text-[9px] font-black uppercase tracking-widest`}>
+                                                    {course.subject}
+                                                </span>
+                                            )}
+                                            {course.language && (
+                                                <span className={`px-3 py-1 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-400 text-[9px] font-black uppercase tracking-widest`}>
+                                                    {course.language}
+                                                </span>
+                                            )}
+                                            {course.languageLevel && (
+                                                <span className={`px-3 py-1 rounded-lg ${theme.bg} ${theme.border} ${theme.primary} text-[9px] font-black uppercase tracking-widest`}>
+                                                    {course.languageLevel}
+                                                </span>
+                                            )}
+                                            {!course.level?.name && !course.subject && !course.language && !course.languageLevel && (
+                                                <span className="px-3 py-1 rounded-lg bg-card border border-divider text-subtle text-[9px] font-black uppercase tracking-widest">
+                                                    Général
+                                                </span>
+                                            )}
                                         </div>
-                                        <div className="flex items-center gap-2.5">
-                                            <div className="w-8 h-8 rounded-full bg-card flex items-center justify-center border border-divider">
-                                                <Edit3 size={14} className="text-body" />
+
+                                        <h3 className="text-3xl font-black text-heading group-hover:text-logo-yellow transition-colors leading-tight">
+                                            {course.title}
+                                        </h3>
+
+                                        <div className="flex items-center gap-8 text-sm font-bold text-subtle">
+                                            <div className="flex items-center gap-2.5">
+                                                <div className="w-8 h-8 rounded-full bg-card flex items-center justify-center border border-divider">
+                                                    <Users size={14} className={theme.primary} />
+                                                </div>
+                                                <span>{course._count?.students || 0} Inscrits</span>
                                             </div>
-                                            <span>{new Date(course.createdAt).toLocaleDateString()}</span>
+                                            <div className="flex items-center gap-2.5">
+                                                <div className="w-8 h-8 rounded-full bg-card flex items-center justify-center border border-divider">
+                                                    <Edit3 size={14} className="text-body" />
+                                                </div>
+                                                <span>{new Date(course.createdAt).toLocaleDateString()}</span>
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
 
-                                {/* Luxury Actions */}
-                                <div className="flex items-center gap-4 lg:pl-10 lg:border-l border-divider-soft">
-                                    <div className="grid grid-cols-2 gap-3 lg:flex lg:items-center lg:gap-4">
-                                        <button
-                                            onClick={() => onView && onView(course.id)}
-                                            className="px-6 py-4 rounded-2xl bg-card hover:bg-logo-yellow text-body hover:text-black transition-all flex items-center justify-center group/act shadow-lg"
-                                        >
-                                            <Eye size={20} className="group-hover/act:scale-110 transition-transform" />
-                                        </button>
-                                        <button
-                                            onClick={() => onEdit && onEdit(course.id)}
-                                            className="px-6 py-4 rounded-2xl bg-card hover:bg-elevated text-body hover:text-heading transition-all flex items-center justify-center group/act shadow-lg"
-                                        >
-                                            <Edit3 size={20} className="group-hover/act:scale-110 transition-transform" />
-                                        </button>
-                                        <button
-                                            onClick={() => handleDelete(course.id, course.title)}
-                                            className="px-6 py-4 rounded-2xl bg-card hover:bg-red-500/10 text-body hover:text-red-500 transition-all flex items-center justify-center group/act lg:order-last"
-                                        >
-                                            <Trash2 size={20} className="group-hover/act:scale-110 transition-transform" />
-                                        </button>
+                                    {/* Luxury Actions */}
+                                    <div className="flex items-center gap-4 lg:pl-10 lg:border-l border-divider-soft">
+                                        <div className="grid grid-cols-2 gap-3 lg:flex lg:items-center lg:gap-4">
+                                            <button
+                                                onClick={() => onView && onView(course.id)}
+                                                className="px-6 py-4 rounded-2xl bg-card hover:bg-logo-yellow text-body hover:text-black transition-all flex items-center justify-center group/act shadow-lg"
+                                            >
+                                                <Eye size={20} className="group-hover/act:scale-110 transition-transform" />
+                                            </button>
+                                            <button
+                                                onClick={() => onEdit && onEdit(course.id)}
+                                                className="px-6 py-4 rounded-2xl bg-card hover:bg-elevated text-body hover:text-heading transition-all flex items-center justify-center group/act shadow-lg"
+                                            >
+                                                <Edit3 size={20} className="group-hover/act:scale-110 transition-transform" />
+                                            </button>
+                                            <button
+                                                onClick={() => handleDelete(course.id, course.title)}
+                                                className="px-6 py-4 rounded-2xl bg-card hover:bg-red-500/10 text-body hover:text-red-500 transition-all flex items-center justify-center group/act lg:order-last"
+                                            >
+                                                <Trash2 size={20} className="group-hover/act:scale-110 transition-transform" />
+                                            </button>
 
-                                        <div className="hidden lg:block w-px h-10 bg-card mx-2" />
+                                            <div className="hidden lg:block w-px h-10 bg-card mx-2" />
 
-                                        <button className={`hidden lg:flex items-center h-[52px] gap-3 px-8 rounded-2xl ${theme.bg} ${theme.border} ${theme.primary} font-black text-[10px] uppercase tracking-[0.2em] hover:brightness-125 transition-all shadow-xl ${theme.shadow}`}>
-                                            Détails <ChevronRight size={14} />
-                                        </button>
+                                            <button className={`hidden lg:flex items-center h-[52px] gap-3 px-8 rounded-2xl ${theme.bg} ${theme.border} ${theme.primary} font-black text-[10px] uppercase tracking-[0.2em] hover:brightness-125 transition-all shadow-xl ${theme.shadow}`}>
+                                                Détails <ChevronRight size={14} />
+                                            </button>
+                                        </div>
                                     </div>
-                                </div>
-                            </motion.div>
-                        ))}
+                                </motion.div>
+                            ))}
+                        </AnimatePresence>
                     </div>
                 )}
             </div>

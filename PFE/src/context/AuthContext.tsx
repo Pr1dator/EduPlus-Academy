@@ -130,6 +130,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const logout = () => {
         localStorage.removeItem('token');
         localStorage.removeItem('user');
+        localStorage.removeItem('eduplus_active_tab_student');
+        localStorage.removeItem('eduplus_active_tab_trainer');
+        localStorage.removeItem('eduplus_active_tab_admin');
+        localStorage.removeItem('eduplus_ai_recommendations');
         setToken(null);
         setUser(null);
     };

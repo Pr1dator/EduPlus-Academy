@@ -41,7 +41,7 @@ interface DashboardStats {
 }
 
 const TrainerDashboard: React.FC = () => {
-    const [activeItem, setActiveItem] = useState('overview');
+    const [activeItem, setActiveItem] = useState(() => localStorage.getItem('eduplus_active_tab_trainer') || 'overview');
     const [selectedNotifId, setSelectedNotifId] = useState<number | null>(null);
     const [editingCourseId, setEditingCourseId] = useState<number | null>(null);
     const [previewCourseId, setPreviewCourseId] = useState<number | null>(null);
@@ -57,6 +57,7 @@ const TrainerDashboard: React.FC = () => {
         subject?: string;
         language?: string;
         level?: string;
+        isIndividual?: boolean;
     } | null>(null);
 
     const { user, logout } = useAuth();
@@ -312,6 +313,7 @@ const TrainerDashboard: React.FC = () => {
 
     const handleItemClick = (id: string, metadata?: any) => {
         setActiveItem(id);
+        localStorage.setItem('eduplus_active_tab_trainer', id);
         if (id === 'notifications' && metadata?.notifId) {
             setSelectedNotifId(metadata.notifId);
         } else if (id !== 'notifications') {
@@ -331,12 +333,11 @@ const TrainerDashboard: React.FC = () => {
         >
             <AnimatePresence mode="wait">
                 <motion.div
-                    key={`view-${activeItem}`}
+                    key={activeItem}
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -10 }}
-                    transition={{ duration: 0.2, ease: "easeOut" }}
-                    className="overflow-hidden"
+                    transition={{ duration: 0.3, ease: "easeOut" }}
                 >
                     {renderContent()}
                 </motion.div>

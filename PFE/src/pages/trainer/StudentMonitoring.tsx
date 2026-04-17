@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
     Users,
-    TrendingUp,
     Award,
     AlertCircle,
     Search,
@@ -19,6 +18,8 @@ interface StudentData {
     avatar: string | null;
     classInfo: string;
     progress: number;
+    completedLessons: number;
+    totalLessons: number;
     avgScore: number | null;
     quizCount: number;
     lastActive: string;
@@ -107,14 +108,8 @@ const StudentMonitoring: React.FC = () => {
             </div>
 
             {/* Quick Stats Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {[
-                    {
-                        icon: TrendingUp,
-                        value: stats ? `${stats.avgCompletion}%` : '—',
-                        label: 'Taux de Complétion Moyen',
-                        color: 'text-riot-teal',
-                    },
                     {
                         icon: Users,
                         value: stats ? stats.totalStudents.toString() : '—',
@@ -186,8 +181,7 @@ const StudentMonitoring: React.FC = () => {
                             <thead>
                                 <tr className="border-b border-divider-soft bg-card text-[10px] font-black uppercase tracking-[0.2em] text-subtle">
                                     <th className="px-8 py-5">Étudiant</th>
-                                    <th className="px-8 py-5">Progression</th>
-                                    <th className="px-8 py-5">Score Quiz</th>
+                                    <th className="px-8 py-5">Dernier Quiz</th>
                                     <th className="px-8 py-5">Dernière Activité</th>
                                     <th className="px-8 py-5">Statut</th>
                                 </tr>
@@ -215,21 +209,6 @@ const StudentMonitoring: React.FC = () => {
                                                         <p className="text-[9px] font-black uppercase tracking-wider text-logo-yellow/80">{student.classInfo}</p>
                                                     </div>
                                                 </div>
-                                            </div>
-                                        </td>
-                                        <td className="px-8 py-6">
-                                            <div className="flex items-center gap-4">
-                                                <div className="flex-1 min-w-[100px] h-1.5 bg-elevated rounded-full overflow-hidden">
-                                                    <div
-                                                        className={`h-full rounded-full transition-all ${
-                                                            student.progress >= 80 ? 'bg-emerald-500' :
-                                                            student.progress >= 50 ? 'bg-logo-blue' :
-                                                            student.progress >= 20 ? 'bg-logo-yellow' : 'bg-red-400'
-                                                        }`}
-                                                        style={{ width: `${student.progress}%` }}
-                                                    />
-                                                </div>
-                                                <span className="text-xs font-bold text-heading">{student.progress}%</span>
                                             </div>
                                         </td>
                                         <td className="px-8 py-6">

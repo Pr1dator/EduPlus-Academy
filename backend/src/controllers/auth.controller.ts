@@ -2,6 +2,11 @@ import { Request, Response } from 'express';
 import prisma from '../lib/prisma';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
+import { sendVerificationEmail } from '../lib/emailService';
+
+interface AuthRequest extends Request {
+    user?: { userId: number; email: string; role: string };
+}
 
 const JWT_SECRET = process.env.JWT_SECRET;
 if (!JWT_SECRET) {
@@ -159,5 +164,83 @@ export const login = async (req: Request, res: Response) => {
     } catch (error) {
         console.error('Login error:', error);
         res.status(500).json({ status: 'error', message: 'Login failed' });
+    }
+};
+
+// ── Send OTP verification code via Gmail ──────────────────────────
+export const sendCode = async (req: AuthRequest, res: Response) => {
+    try {
+        const userId = req.user?.userId;
+        if (!userId) return res.status(401).json({ status: 'error', message: 'Non authentifié' });
+
+        const user = await prisma.user.findUnique({ where: { id: userId } });
+        if (!user) return res.status(404).json({ status: 'error', message: 'Utilisateur introuvable' });
+        if (user.isVerified) return res.status(400).json({ status: 'error', message: 'Email déjà vérifié' });
+
+        // Cooldown: don't allow resend if code was sent less than 60s ago
+        if (user.codeExpiresAt) {
+            const codeCreatedAt = new Date(user.codeExpiresAt.getTime() - 10 * 60 * 1000); // code was created 10min before expiry
+            const secondsSinceLastSend = (Date.now() - codeCreatedAt.getTime()) / 1000;
+            if (secondsSinceLastSend < 60) {
+                return res.status(429).json({ status: 'error', message: 'Veuillez patienter avant de renvoyer un code' });
+            }
+        }
+
+        // Generate 6-digit OTP
+        const code = Math.floor(100000 + Math.random() * 900000).toString();
+        const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+
+        // Store in DB
+        await prisma.user.update({
+            where: { id: userId },
+            data: { verificationCode: code, codeExpiresAt: expiresAt },
+        });
+
+        // Send email
+        await sendVerificationEmail(user.email, code);
+
+        res.status(200).json({ status: 'success', message: 'Code envoyé à votre email' });
+    } catch (error) {
+        console.error('Send code error:', error);
+        res.status(500).json({ status: 'error', message: 'Erreur lors de l\'envoi du code' });
+    }
+};
+
+// ── Verify OTP code ──────────────────────────────────────────────
+export const verifyCode = async (req: AuthRequest, res: Response) => {
+    try {
+        const userId = req.user?.userId;
+        const { code } = req.body;
+
+        if (!userId) return res.status(401).json({ status: 'error', message: 'Non authentifié' });
+        if (!code) return res.status(400).json({ status: 'error', message: 'Code requis' });
+
+        const user = await prisma.user.findUnique({ where: { id: userId } });
+        if (!user) return res.status(404).json({ status: 'error', message: 'Utilisateur introuvable' });
+        if (user.isVerified) return res.status(400).json({ status: 'error', message: 'Email déjà vérifié' });
+
+        // Check code validity
+        if (!user.verificationCode || !user.codeExpiresAt) {
+            return res.status(400).json({ status: 'error', message: 'Aucun code en attente. Demandez un nouveau code.' });
+        }
+
+        if (new Date() > user.codeExpiresAt) {
+            return res.status(400).json({ status: 'error', message: 'Code expiré. Demandez un nouveau code.' });
+        }
+
+        if (user.verificationCode !== code) {
+            return res.status(400).json({ status: 'error', message: 'Code incorrect' });
+        }
+
+        // Mark as verified and clear code
+        await prisma.user.update({
+            where: { id: userId },
+            data: { isVerified: true, verificationCode: null, codeExpiresAt: null },
+        });
+
+        res.status(200).json({ status: 'success', message: 'Email vérifié avec succès' });
+    } catch (error) {
+        console.error('Verify code error:', error);
+        res.status(500).json({ status: 'error', message: 'Erreur lors de la vérification' });
     }
 };

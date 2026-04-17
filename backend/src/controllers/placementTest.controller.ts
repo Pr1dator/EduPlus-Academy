@@ -1,7 +1,8 @@
 import { Request, Response } from 'express';
 import prisma from '../lib/prisma';
-import { getAvailableGroup } from '../lib/groupAssignment';
+import { createIndividualGroup, getAvailableGroup, userHasIndividualSubscriptionForPack } from '../lib/groupAssignment';
 import { isLanguageCategory, LANGUAGE_CATEGORIES, packNameToLanguageCode, languageCodeToLevelPrefix, languageLevelOrder } from '../lib/categoryUtils';
+import { extractTextFromPdf, generatePlacementQuestions } from '../lib/aiService';
 
 export const getTests = async (req: Request, res: Response) => {
     try {
@@ -118,21 +119,63 @@ export const importQuestions = async (req: Request, res: Response) => {
     try {
         const { testId } = req.params;
         const file = req.file;
+        const parsedTestId = parseInt(testId as string);
+        const level = String(req.body.level || 'A1');
+        const numberOfQuestions = Math.min(Math.max(parseInt(String(req.body.numberOfQuestions || '10'), 10) || 10, 1), 40);
 
-        if (!file) {
-            return res.status(400).json({ status: 'error', message: 'No file uploaded' });
+        const test = await prisma.placementTest.findUnique({
+            where: { id: parsedTestId },
+            select: { id: true, language: true }
+        });
+
+        if (!test) {
+            return res.status(404).json({ status: 'error', message: 'Test not found' });
         }
 
-        // TODO: Future AI integration would process the file here.
-        // For now, we just acknowledge receipt.
-        console.log(`File received for test ${testId}: ${file.originalname}`);
+        let sourceText: string | undefined;
+        if (file) {
+            const ext = file.originalname.toLowerCase();
+            if (!ext.endsWith('.pdf')) {
+                return res.status(400).json({ status: 'error', message: 'Only PDF is supported for AI import right now' });
+            }
+            sourceText = await extractTextFromPdf(file.path);
+            if (!sourceText || sourceText.trim().length < 50) {
+                return res.status(400).json({ status: 'error', message: 'PDF does not contain enough usable text' });
+            }
+        }
+
+        const generatedQuestions = await generatePlacementQuestions({
+            language: test.language,
+            level,
+            numberOfQuestions,
+            sourceText
+        });
+
+        const existingCount = await prisma.placementTestQuestion.count({
+            where: { testId: parsedTestId }
+        });
+
+        const created = await Promise.all(
+            generatedQuestions.map((q, idx) =>
+                prisma.placementTestQuestion.create({
+                    data: {
+                        testId: parsedTestId,
+                        questionText: q.questionText,
+                        options: q.options,
+                        correctOption: q.correctOption,
+                        order: existingCount + idx + 1
+                    }
+                })
+            )
+        );
 
         res.status(200).json({
             status: 'success',
-            message: 'File uploaded successfully. AI processing will be integrated soon.',
-            data: { filename: file.originalname, size: file.size }
+            message: `${created.length} questions générées avec IA`,
+            data: created
         });
     } catch (error) {
+        console.error('Import questions error:', error);
         res.status(500).json({ status: 'error', message: 'Failed to import questions' });
     }
 };
@@ -282,7 +325,10 @@ export const submitTest = async (req: Request, res: Response) => {
                 });
 
                 if (!alreadyInGroup) {
-                    const group = await getAvailableGroup(languageLevelRecord.id, packIdForGroup);
+                    const isIndividualSub = await userHasIndividualSubscriptionForPack(userId, packIdForGroup);
+                    const group = isIndividualSub
+                        ? await createIndividualGroup(languageLevelRecord.id, packIdForGroup, userId)
+                        : await getAvailableGroup(languageLevelRecord.id, packIdForGroup);
                     await prisma.user.update({
                         where: { id: userId },
                         data: { groups: { connect: { id: group.id } } }
@@ -291,7 +337,9 @@ export const submitTest = async (req: Request, res: Response) => {
                         where: { id: group.id },
                         data: { currentCount: { increment: 1 } }
                     });
-                    console.log(`Assigned user ${userId} to group ${group.name} (level=${fullLevelName}, pack=${packIdForGroup})`);
+                    console.log(
+                        `Assigned user ${userId} to ${isIndividualSub ? 'individual' : 'shared'} group ${group.name} (level=${fullLevelName}, pack=${packIdForGroup})`
+                    );
                 }
             } else {
                 console.warn(`No language pack found for user ${userId}, language ${test.language}`);

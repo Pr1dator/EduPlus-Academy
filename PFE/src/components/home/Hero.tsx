@@ -1,6 +1,5 @@
 import { motion } from 'framer-motion';
 import Aurora from '../bits/Aurora';
-import Plasma from '../bits/prism';
 import { useTheme } from '../../context/ThemeContext';
 import HeroCarousel from './HeroCarousel';
 

@@ -9,6 +9,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useSocket } from '../../context/SocketContext';
 import api from '../../lib/api';
 import { timeAgoShort } from '../../lib/utils';
+import { toast } from 'react-hot-toast';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -50,6 +51,7 @@ interface Conversation {
     messages: MessageData[];
     group: GroupInfo | null;
     updatedAt: string;
+    unreadCount?: number;
 }
 
 // ─── Audio Player Component ───
@@ -345,6 +347,9 @@ const MessagesPage: React.FC = () => {
                     if (prev.find((m) => m.id === message.id)) return prev;
                     return [...prev, message];
                 });
+
+                // Mark as read immediately if we are already in this chat
+                api.get(`/chat/conversations/${selectedChat}/messages`).catch(() => {});
             }
             fetchConversations();
         };
@@ -523,6 +528,7 @@ const MessagesPage: React.FC = () => {
         const blob = await stopRecording();
         if (!blob) {
             console.error('No voice blob created');
+            toast.error('Erreur lors de la création de l’enregistrement');
             return;
         }
 
@@ -560,6 +566,7 @@ const MessagesPage: React.FC = () => {
             fetchMessages(selectedChat);
         } catch (error) {
             console.error('Voice upload failed:', error);
+            toast.error('Erreur lors de l’envoi du message vocal');
         }
         setIsUploading(false);
     };
@@ -602,8 +609,9 @@ const MessagesPage: React.FC = () => {
                 fileUrl: uploadRes.data.data.url
             });
             fetchMessages(selectedChat);
-        } catch {
-            console.error('File upload failed');
+        } catch (error) {
+            console.error('File upload failed:', error);
+            toast.error('Erreur lors de l’envoi du fichier');
         }
         setIsUploading(false);
     };
@@ -701,7 +709,13 @@ const MessagesPage: React.FC = () => {
                         filteredConvos.map((conv) => (
                             <div
                                 key={conv.id}
-                                onClick={() => setSelectedChat(conv.id)}
+                                onClick={() => {
+                                    setSelectedChat(conv.id);
+                                    // Clear unread count locally for instant feedback
+                                    setConversations(prev => prev.map(c => 
+                                        c.id === conv.id ? { ...c, unreadCount: 0 } : c
+                                    ));
+                                }}
                                 className={`p-3.5 rounded-2xl border transition-all cursor-pointer group ${
                                     selectedChat === conv.id
                                         ? 'bg-logo-blue/10 border-logo-blue/30 shadow-sm'
@@ -720,19 +734,34 @@ const MessagesPage: React.FC = () => {
                                     </div>
                                     <div className="flex-1 min-w-0">
                                         <div className="flex justify-between items-baseline gap-2">
-                                            <h4 className="font-bold text-sm truncate text-heading">
-                                                {getChatName(conv)}
-                                            </h4>
-                                            <span className="text-[10px] text-subtle font-medium flex-shrink-0">
+                                            <div className="flex items-center gap-2 truncate">
+                                                <h4 className={`text-sm truncate ${
+                                                    conv.unreadCount && conv.unreadCount > 0
+                                                        ? 'font-black text-heading'
+                                                        : 'font-bold text-heading'
+                                                }`}>
+                                                    {getChatName(conv)}
+                                                </h4>
+                                                {conv.unreadCount && conv.unreadCount > 0 && (
+                                                    <div className="w-2.5 h-2.5 rounded-full bg-logo-blue flex-shrink-0 animate-pulse shadow-sm shadow-logo-blue/50" />
+                                                )}
+                                            </div>
+                                            <span className={`text-[10px] font-medium flex-shrink-0 ${
+                                                conv.unreadCount && conv.unreadCount > 0 ? 'text-logo-blue font-bold' : 'text-subtle'
+                                            }`}>
                                                 {timeAgoShort(conv.updatedAt)}
                                             </span>
                                         </div>
                                         <p className="text-[10px] text-subtle font-bold uppercase tracking-wide mb-0.5">
                                             {getChatSubtitle(conv)}
                                         </p>
-                                        <p className="text-xs text-body truncate">
+                                        <p className={`text-xs truncate ${
+                                            conv.unreadCount && conv.unreadCount > 0 
+                                                ? 'text-heading font-extrabold' 
+                                                : 'text-body'
+                                        }`}>
                                             {conv.messages[0] && (
-                                                <span className="font-semibold">
+                                                <span className={`${conv.unreadCount && conv.unreadCount > 0 ? 'font-black' : 'font-semibold'}`}>
                                                     {conv.messages[0].senderId === user?.id ? 'Vous: ' : ''}
                                                 </span>
                                             )}
@@ -989,9 +1018,14 @@ const MessagesPage: React.FC = () => {
                                             {isSending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />}
                                         </button>
                                     ) : (
-                                        <button
+                                         <button
                                             type="button"
-                                            onClick={startRecording}
+                                            onClick={async () => {
+                                                const success = await startRecording();
+                                                if (!success) {
+                                                    toast.error('Accès au microphone refusé ou erreur');
+                                                }
+                                            }}
                                             disabled={isUploading}
                                             className="p-2.5 rounded-xl text-subtle hover:text-red-400 hover:bg-red-500/10 transition-colors flex-shrink-0"
                                             title="Message vocal"

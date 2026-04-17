@@ -43,6 +43,7 @@ const StudentLiveSessions: React.FC = () => {
     const [loading, setLoading] = useState(true);
     const [view, setView] = useState<'list' | 'live' | 'recording'>('list');
     const [activeSession, setActiveSession] = useState<LiveSessionData | null>(null);
+    const [activeTab, setActiveTab] = useState<'active' | 'history'>('active');
 
     useEffect(() => {
         const fetchSessions = async () => {
@@ -64,7 +65,9 @@ const StudentLiveSessions: React.FC = () => {
 
     const liveSessions = sessions.filter(s => s.status === 'LIVE');
     const scheduledSessions = sessions.filter(s => s.status === 'SCHEDULED');
-    const recordings = sessions.filter(s => s.status === 'ENDED' && s.recordingUrl);
+    // History includes ALL ended sessions (with or without recording)
+    const historySessions = sessions.filter(s => s.status === 'ENDED');
+    const recordingsCount = historySessions.filter(s => s.recordingUrl).length;
 
     if (loading) {
         return (
@@ -170,130 +173,202 @@ const StudentLiveSessions: React.FC = () => {
     return (
         <div className="space-y-8">
             {/* Header */}
-            <div>
-                <h2 className="text-4xl font-black text-heading tracking-tight">Mes Directs 🎥</h2>
-                <p className="text-body font-medium mt-1">Rejoignez les cours en direct et accédez aux enregistrements de vos groupes.</p>
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+                <div>
+                    <h2 className="text-4xl font-black text-heading tracking-tight">Mes Directs 🎥</h2>
+                    <p className="text-body font-medium mt-1">Rejoignez les cours en direct et accédez aux enregistrements de vos groupes.</p>
+                </div>
+
+                {/* Tab Switcher */}
+                <div className="flex p-1 bg-white/[0.03] border border-divider rounded-2xl w-fit">
+                    <button
+                        onClick={() => setActiveTab('active')}
+                        className={`px-6 py-2.5 rounded-xl text-sm font-black transition-all flex items-center gap-2 ${activeTab === 'active'
+                            ? 'bg-logo-blue text-heading shadow-lg shadow-logo-blue/20'
+                            : 'text-subtle hover:text-heading hover:bg-white/5'
+                            }`}
+                    >
+                        <Radio className={`w-4 h-4 ${activeTab === 'active' ? 'animate-pulse' : ''}`} />
+                        Directs & Prévus
+                        {(liveSessions.length > 0 || scheduledSessions.length > 0) && (
+                            <span className={`px-1.5 py-0.5 rounded-md text-[10px] ${activeTab === 'active' ? 'bg-black/20 text-heading' : 'bg-divider text-subtle'}`}>
+                                {liveSessions.length + scheduledSessions.length}
+                            </span>
+                        )}
+                    </button>
+                    <button
+                        onClick={() => setActiveTab('history')}
+                        className={`px-6 py-2.5 rounded-xl text-sm font-black transition-all flex items-center gap-2 ${activeTab === 'history'
+                            ? 'bg-logo-blue text-heading shadow-lg shadow-logo-blue/20'
+                            : 'text-subtle hover:text-heading hover:bg-white/5'
+                            }`}
+                    >
+                        <Clock className="w-4 h-4" />
+                        Historique
+                        {historySessions.length > 0 && (
+                            <span className={`px-1.5 py-0.5 rounded-md text-[10px] ${activeTab === 'history' ? 'bg-black/20 text-heading' : 'bg-divider text-subtle'}`}>
+                                {historySessions.length}
+                            </span>
+                        )}
+                    </button>
+                </div>
             </div>
 
-            {/* Active Live Sessions */}
-            {liveSessions.length > 0 && (
-                <div className="space-y-4">
-                    <h3 className="text-xs font-black uppercase tracking-widest text-red-400 flex items-center gap-2">
-                        <Radio className="w-3 h-3 animate-pulse" /> En Direct Maintenant
-                    </h3>
-                    {liveSessions.map(session => (
-                        <motion.div
-                            key={session.id}
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            className="p-6 rounded-2xl bg-red-500/5 border border-red-500/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
-                        >
-                            <div className="flex items-center gap-4">
-                                <div className="w-14 h-14 rounded-2xl bg-red-500/20 flex items-center justify-center">
-                                    <Video className="w-7 h-7 text-red-400" />
-                                </div>
-                                <div>
-                                    <h4 className="text-xl font-black text-heading">{session.title}</h4>
-                                    <p className="text-sm text-subtle">
-                                        Par <span className="text-heading font-bold">{session.trainer.fullName}</span>
-                                        {' · '}{session.group.level.name} · {session.group.pack?.name || 'Général'} · {session.group.name}
-                                    </p>
-                                </div>
-                            </div>
-                            <button
-                                onClick={() => { setActiveSession(session); setView('live'); }}
-                                className="px-8 py-3.5 rounded-2xl bg-red-500 text-heading font-black text-sm hover:bg-red-600 transition-colors flex items-center gap-2 shadow-xl shadow-red-500/20 hover:scale-105 active:scale-95"
-                            >
-                                <Play className="w-5 h-5" /> Rejoindre le Direct
-                            </button>
-                        </motion.div>
-                    ))}
-                </div>
-            )}
-
-            {/* Scheduled Sessions */}
-            {scheduledSessions.length > 0 && (
-                <div className="space-y-4">
-                    <h3 className="text-xs font-black uppercase tracking-widest text-logo-yellow flex items-center gap-2">
-                        <Clock className="w-3 h-3" /> Sessions Prévues
-                    </h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {scheduledSessions.map(session => (
-                            <div key={session.id} className="p-5 rounded-2xl bg-white/[0.03] border border-divider flex items-center gap-4">
-                                <div className="w-10 h-10 rounded-xl bg-logo-yellow/10 flex items-center justify-center">
-                                    <Calendar className="w-5 h-5 text-logo-yellow" />
-                                </div>
-                                <div className="flex-1 min-w-0">
-                                    <h4 className="text-sm font-bold text-heading truncate">{session.title}</h4>
-                                    <p className="text-xs text-slate-600">
-                                        {session.trainer.fullName} · {session.group.level.name} · {session.group.pack?.name}
-                                    </p>
-                                </div>
-                                <span className="px-3 py-1.5 rounded-lg bg-logo-yellow/10 border border-logo-yellow/20 text-logo-yellow text-[10px] font-black uppercase tracking-widest shrink-0">
-                                    {formatSessionDate(session.scheduledAt)}
-                                </span>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            )}
-
-            {/* Recordings */}
-            {recordings.length > 0 && (
-                <div className="space-y-4">
-                    <h3 className="text-xs font-black uppercase tracking-widest text-logo-blue flex items-center gap-2">
-                        <Film className="w-3 h-3" /> Enregistrements
-                    </h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                        {recordings.map(session => (
-                            <motion.div
-                                key={session.id}
-                                whileHover={{ scale: 1.01 }}
-                                onClick={() => { setActiveSession(session); setView('recording'); }}
-                                className="rounded-2xl bg-white/[0.03] border border-divider overflow-hidden cursor-pointer hover:border-logo-blue/30 transition-all group"
-                            >
-                                <div className="relative h-36 bg-gradient-to-br from-logo-blue/10 to-transparent flex items-center justify-center">
-                                    <div className="w-14 h-14 rounded-2xl bg-elevated flex items-center justify-center group-hover:scale-110 transition-transform">
-                                        <Play className="w-7 h-7 text-heading" />
+            {activeTab === 'active' ? (
+                <div className="space-y-8">
+                    {/* Active Live Sessions */}
+                    {liveSessions.length > 0 ? (
+                        <div className="space-y-4">
+                            <h3 className="text-xs font-black uppercase tracking-widest text-red-400 flex items-center gap-2">
+                                <Radio className="w-3 h-3 animate-pulse" /> En Direct Maintenant
+                            </h3>
+                            {liveSessions.map(session => (
+                                <motion.div
+                                    key={session.id}
+                                    initial={{ opacity: 0, y: 10 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    className="p-6 rounded-2xl bg-red-500/5 border border-red-500/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+                                >
+                                    <div className="flex items-center gap-4">
+                                        <div className="w-14 h-14 rounded-2xl bg-red-500/20 flex items-center justify-center">
+                                            <Video className="w-7 h-7 text-red-400" />
+                                        </div>
+                                        <div>
+                                            <h4 className="text-xl font-black text-heading">{session.title}</h4>
+                                            <p className="text-sm text-subtle">
+                                                Par <span className="text-heading font-bold">{session.trainer.fullName}</span>
+                                                {' · '}{session.group.level.name} · {session.group.pack?.name || 'Général'} · {session.group.name}
+                                            </p>
+                                        </div>
                                     </div>
-                                    <div className="absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-black/50 text-heading text-[10px] font-bold backdrop-blur-sm">
-                                        <Film className="w-3 h-3 inline mr-1" />REC
-                                    </div>
-                                </div>
-                                <div className="p-4 space-y-2">
-                                    <h4 className="text-sm font-bold text-heading group-hover:text-logo-blue transition-colors line-clamp-1">{session.title}</h4>
-                                    <p className="text-xs text-slate-600">
-                                        {session.trainer.fullName}
-                                    </p>
-                                    <div className="flex items-center justify-between pt-2 border-t border-divider-soft">
-                                        <span className="text-[10px] text-slate-600 font-medium">
-                                            {session.group.level.name} · {session.group.pack?.name}
-                                        </span>
-                                        <span className="text-[10px] text-slate-700 font-medium">
-                                            {session.endedAt && new Date(session.endedAt).toLocaleDateString()}
+                                    <button
+                                        onClick={() => { setActiveSession(session); setView('live'); }}
+                                        className="px-8 py-3.5 rounded-2xl bg-red-500 text-heading font-black text-sm hover:bg-red-600 transition-colors flex items-center gap-2 shadow-xl shadow-red-500/20 hover:scale-105 active:scale-95"
+                                    >
+                                        <Play className="w-5 h-5" /> Rejoindre le Direct
+                                    </button>
+                                </motion.div>
+                            ))}
+                        </div>
+                    ) : null}
+
+                    {/* Scheduled Sessions */}
+                    {scheduledSessions.length > 0 ? (
+                        <div className="space-y-4">
+                            <h3 className="text-xs font-black uppercase tracking-widest text-logo-yellow flex items-center gap-2">
+                                <Clock className="w-3 h-3" /> Sessions Prévues
+                            </h3>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                {scheduledSessions.map(session => (
+                                    <div key={session.id} className="p-5 rounded-2xl bg-white/[0.03] border border-divider flex items-center gap-4">
+                                        <div className="w-10 h-10 rounded-xl bg-logo-yellow/10 flex items-center justify-center">
+                                            <Calendar className="w-5 h-5 text-logo-yellow" />
+                                        </div>
+                                        <div className="flex-1 min-w-0">
+                                            <h4 className="text-sm font-bold text-heading truncate">{session.title}</h4>
+                                            <p className="text-xs text-slate-600">
+                                                {session.trainer.fullName} · {session.group.level.name} · {session.group.pack?.name}
+                                            </p>
+                                        </div>
+                                        <span className="px-3 py-1.5 rounded-lg bg-logo-yellow/10 border border-logo-yellow/20 text-logo-yellow text-[10px] font-black uppercase tracking-widest shrink-0">
+                                            {formatSessionDate(session.scheduledAt)}
                                         </span>
                                     </div>
-                                </div>
-                            </motion.div>
-                        ))}
-                    </div>
-                </div>
-            )}
+                                ))}
+                            </div>
+                        </div>
+                    ) : null}
 
-            {/* Empty State */}
-            {sessions.length === 0 && (
-                <div className="text-center py-20 rounded-3xl bg-white/[0.02] border border-dashed border-divider">
-                    <Video className="w-14 h-14 text-slate-800 mx-auto mb-4" />
-                    <h3 className="text-xl font-bold text-subtle mb-2">Aucune session disponible</h3>
-                    <p className="text-slate-600 text-sm">Vos formateurs n'ont pas encore planifié de sessions en direct pour vos groupes.</p>
+                    {/* Empty State Active */}
+                    {liveSessions.length === 0 && scheduledSessions.length === 0 && (
+                        <div className="text-center py-20 rounded-3xl bg-white/[0.02] border border-dashed border-divider">
+                            <Video className="w-14 h-14 text-slate-800 mx-auto mb-4" />
+                            <h3 className="text-xl font-bold text-subtle mb-2">Aucune session active</h3>
+                            <p className="text-slate-600 text-sm">Il n'y a pas de direct en cours ou de session programmée pour le moment.</p>
+                        </div>
+                    )}
                 </div>
-            )}
+            ) : (
+                <div className="space-y-6">
+                    {/* History Tab */}
+                    {historySessions.length > 0 ? (
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            {historySessions.map(session => (
+                                <motion.div
+                                    key={session.id}
+                                    whileHover={{ scale: 1.01 }}
+                                    onClick={() => {
+                                        if (session.recordingUrl) {
+                                            setActiveSession(session);
+                                            setView('recording');
+                                        }
+                                    }}
+                                    className={`rounded-2xl border transition-all group ${session.recordingUrl
+                                        ? 'bg-white/[0.03] border-divider cursor-pointer hover:border-logo-blue/30'
+                                        : 'bg-white/[0.01] border-divider/50 cursor-default grayscale-[0.5]'
+                                        }`}
+                                >
+                                    <div className={`relative h-36 flex items-center justify-center ${session.recordingUrl
+                                        ? 'bg-gradient-to-br from-logo-blue/10 to-transparent'
+                                        : 'bg-white/[0.02]'
+                                        }`}>
+                                        <div className={`w-14 h-14 rounded-2xl flex items-center justify-center transition-transform ${session.recordingUrl
+                                            ? 'bg-elevated group-hover:scale-110'
+                                            : 'bg-divider/50'
+                                            }`}>
+                                            {session.recordingUrl ? (
+                                                <Play className="w-7 h-7 text-heading" />
+                                            ) : (
+                                                <VideoOff className="w-7 h-7 text-slate-700" />
+                                            )}
+                                        </div>
 
-            {/* No live but sessions exist */}
-            {liveSessions.length === 0 && scheduledSessions.length === 0 && recordings.length === 0 && sessions.length > 0 && (
-                <div className="text-center py-12 rounded-3xl bg-white/[0.02] border border-divider-soft">
-                    <VideoOff className="w-10 h-10 text-slate-800 mx-auto mb-3" />
-                    <p className="text-slate-600 text-sm font-medium">Aucune session active ou enregistrement disponible pour le moment.</p>
+                                        {session.recordingUrl && (
+                                            <div className="absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-black/50 text-heading text-[10px] font-bold backdrop-blur-sm flex items-center gap-1">
+                                                <div className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
+                                                REC
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    <div className="p-4 space-y-2">
+                                        <div className="flex items-start justify-between gap-2">
+                                            <h4 className={`text-sm font-bold line-clamp-1 transition-colors ${session.recordingUrl ? 'text-heading group-hover:text-logo-blue' : 'text-slate-500'}`}>
+                                                {session.title}
+                                            </h4>
+                                            {!session.recordingUrl && (
+                                                <span className="px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-[8px] font-black uppercase text-slate-600 shrink-0">
+                                                    Terminé
+                                                </span>
+                                            )}
+                                        </div>
+
+                                        <p className="text-xs text-slate-600">
+                                            {session.trainer.fullName}
+                                        </p>
+
+                                        <div className="flex items-center justify-between pt-2 border-t border-divider-soft">
+                                            <span className="text-[10px] text-slate-600 font-medium truncate max-w-[120px]">
+                                                {session.group.level.name} · {session.group.pack?.name || 'Général'}
+                                            </span>
+                                            <div className="flex items-center gap-1.5 text-slate-700">
+                                                <Calendar className="w-2.5 h-2.5" />
+                                                <span className="text-[10px] font-medium">
+                                                    {session.endedAt && new Date(session.endedAt).toLocaleDateString()}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </motion.div>
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="text-center py-20 rounded-3xl bg-white/[0.02] border border-dashed border-divider">
+                            <Clock className="w-14 h-14 text-slate-800 mx-auto mb-4" />
+                            <h3 className="text-xl font-bold text-subtle mb-2">Historique vide</h3>
+                            <p className="text-slate-600 text-sm">Vous n'avez pas encore de sessions terminées.</p>
+                        </div>
+                    )}
                 </div>
             )}
         </div>

@@ -1,4 +1,4 @@
-import React, { useState, memo } from 'react';
+import React, { useState, useMemo, memo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -12,7 +12,8 @@ import {
     MapPin,
     AlertCircle,
     Eye,
-    EyeOff
+    EyeOff,
+    ShieldCheck
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import PackSelection from './PackSelection';
@@ -186,6 +187,26 @@ const SignupPage: React.FC = () => {
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
+    // Password strength rules
+    const passwordRules = useMemo(() => [
+        { label: 'Min. 8 caractères', test: (p: string) => p.length >= 8 },
+        { label: 'Une majuscule (A-Z)', test: (p: string) => /[A-Z]/.test(p) },
+        { label: 'Une minuscule (a-z)', test: (p: string) => /[a-z]/.test(p) },
+        { label: 'Un chiffre (0-9)', test: (p: string) => /[0-9]/.test(p) },
+        { label: 'Un caractère spécial (!@#$...)', test: (p: string) => /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(p) },
+    ], []);
+
+    const allPasswordRulesMet = password.length > 0 && passwordRules.every(r => r.test(password));
+    const passwordsMatch = confirmPassword.length > 0 && password === confirmPassword;
+    const isValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+    const tunisianCities = [
+        'Tunis', 'Ariana', 'Ben Arous', 'La Manouba', 'Nabeul', 'Zaghouan',
+        'Bizerte', 'Béja', 'Jendouba', 'Le Kef', 'Siliana', 'Sousse',
+        'Monastir', 'Mahdia', 'Sfax', 'Kairouan', 'Kasserine', 'Sidi Bouzid',
+        'Gabès', 'Médenine', 'Tataouine', 'Gafsa', 'Tozeur', 'Kébili'
+    ];
+
     const handleInfoSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         setError(null);
@@ -193,7 +214,15 @@ const SignupPage: React.FC = () => {
             setError('Veuillez remplir tous les champs obligatoires.');
             return;
         }
-        if (password !== confirmPassword) {
+        if (!isValidEmail) {
+            setError('Veuillez entrer une adresse email valide.');
+            return;
+        }
+        if (!allPasswordRulesMet) {
+            setError('Le mot de passe ne respecte pas tous les critères de sécurité.');
+            return;
+        }
+        if (!passwordsMatch) {
             setError('Les mots de passe ne correspondent pas.');
             return;
         }
@@ -267,6 +296,8 @@ const SignupPage: React.FC = () => {
                                             </div>
                                             <input
                                                 type="text"
+                                                name="name"
+                                                autocomplete="name"
                                                 value={fullName}
                                                 onChange={(e) => setFullName(e.target.value)}
                                                 className="w-full bg-elevated border border-divider rounded-2xl py-5 pl-16 pr-6 text-heading placeholder:text-subtle focus:outline-none focus:border-logo-blue/40 focus:bg-card-hover transition-all font-bold text-sm"
@@ -285,9 +316,11 @@ const SignupPage: React.FC = () => {
                                                 </div>
                                                 <input
                                                     type="email"
+                                                    name="email"
+                                                    autocomplete="email"
                                                     value={email}
                                                     onChange={(e) => setEmail(e.target.value)}
-                                                    className="w-full bg-elevated border border-divider rounded-2xl py-5 pl-16 pr-6 text-heading placeholder:text-subtle focus:outline-none focus:border-logo-blue/40 focus:bg-card-hover transition-all font-bold text-sm"
+                                                    className={`w-full bg-elevated border rounded-2xl py-5 pl-16 pr-6 text-heading placeholder:text-subtle focus:outline-none focus:bg-card-hover transition-all font-bold text-sm ${email ? (isValidEmail ? 'border-emerald-500/40' : 'border-red-500/40') : 'border-divider focus:border-logo-blue/40'}`}
                                                     placeholder="nom@email.com"
                                                 />
                                             </div>
@@ -301,6 +334,8 @@ const SignupPage: React.FC = () => {
                                                 </div>
                                                 <input
                                                     type="tel"
+                                                    name="phone"
+                                                    autocomplete="tel"
                                                     value={phone}
                                                     onChange={(e) => setPhone(e.target.value)}
                                                     className="w-full bg-elevated border border-divider rounded-2xl py-5 pl-16 pr-6 text-heading placeholder:text-subtle focus:outline-none focus:border-logo-yellow/40 focus:bg-card-hover transition-all font-bold text-sm"
@@ -319,11 +354,19 @@ const SignupPage: React.FC = () => {
                                             </div>
                                             <input
                                                 type="text"
+                                                name="address"
+                                                autocomplete="street-address"
+                                                list="tunisian-cities"
                                                 value={address}
                                                 onChange={(e) => setAddress(e.target.value)}
                                                 className="w-full bg-elevated border border-divider rounded-2xl py-5 pl-16 pr-6 text-heading placeholder:text-subtle focus:outline-none focus:border-logo-blue/30 focus:bg-card-hover transition-all font-bold text-sm"
                                                 placeholder="ex: Mahdia, Tunisie"
                                             />
+                                            <datalist id="tunisian-cities">
+                                                {tunisianCities.map(city => (
+                                                    <option key={city} value={city} />
+                                                ))}
+                                            </datalist>
                                         </div>
                                     </div>
 
@@ -337,9 +380,11 @@ const SignupPage: React.FC = () => {
                                                 </div>
                                                 <input
                                                     type={showPassword ? "text" : "password"}
+                                                    name="password"
+                                                    autocomplete="new-password"
                                                     value={password}
                                                     onChange={(e) => setPassword(e.target.value)}
-                                                    className="w-full bg-elevated border border-divider rounded-2xl py-5 pl-16 pr-14 text-heading placeholder:text-subtle focus:outline-none focus:border-logo-blue/30 focus:bg-card-hover transition-all font-bold text-sm"
+                                                    className={`w-full bg-elevated border rounded-2xl py-5 pl-16 pr-14 text-heading placeholder:text-subtle focus:outline-none focus:bg-card-hover transition-all font-bold text-sm ${password && allPasswordRulesMet ? 'border-emerald-500/40' : 'border-divider focus:border-logo-blue/30'}`}
                                                     placeholder="Mot de passe"
                                                 />
                                                 <button
@@ -356,13 +401,15 @@ const SignupPage: React.FC = () => {
                                             <label className="text-[10px] font-black uppercase tracking-[0.2em] text-subtle ml-2">Confirmer mot de passe</label>
                                             <div className="group/input relative">
                                                 <div className="absolute inset-y-0 left-6 flex items-center pointer-events-none">
-                                                    <Lock className="w-5 h-5 text-subtle group-focus-within/input:text-logo-blue transition-colors" />
+                                                    <Lock className={`w-5 h-5 transition-colors ${confirmPassword && passwordsMatch ? 'text-emerald-500' : 'text-subtle group-focus-within/input:text-logo-blue'}`} />
                                                 </div>
                                                 <input
                                                     type={showConfirmPassword ? "text" : "password"}
+                                                    name="confirm-password"
+                                                    autocomplete="new-password"
                                                     value={confirmPassword}
                                                     onChange={(e) => setConfirmPassword(e.target.value)}
-                                                    className="w-full bg-elevated border border-divider rounded-2xl py-5 pl-16 pr-14 text-heading placeholder:text-subtle focus:outline-none focus:border-logo-blue/30 focus:bg-card-hover transition-all font-bold text-sm"
+                                                    className={`w-full bg-elevated border rounded-2xl py-5 pl-16 pr-14 text-heading placeholder:text-subtle focus:outline-none focus:bg-card-hover transition-all font-bold text-sm ${confirmPassword ? (passwordsMatch ? 'border-emerald-500/40' : 'border-red-500/40') : 'border-divider focus:border-logo-blue/30'}`}
                                                     placeholder="Confirmer le mot de passe"
                                                 />
                                                 <button
@@ -373,8 +420,41 @@ const SignupPage: React.FC = () => {
                                                     {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                                                 </button>
                                             </div>
+                                            {confirmPassword && !passwordsMatch && (
+                                                <p className="text-xs font-bold text-red-400 ml-2 mt-1">Les mots de passe ne correspondent pas</p>
+                                            )}
                                         </div>
                                     </div>
+
+                                    {/* Password Strength Indicators */}
+                                    {password.length > 0 && (
+                                        <motion.div
+                                            initial={{ opacity: 0, height: 0 }}
+                                            animate={{ opacity: 1, height: 'auto' }}
+                                            className="p-4 rounded-2xl bg-elevated border border-divider space-y-2"
+                                        >
+                                            <div className="flex items-center gap-2 mb-3">
+                                                <ShieldCheck className={`w-4 h-4 ${allPasswordRulesMet ? 'text-emerald-500' : 'text-subtle'}`} />
+                                                <span className="text-[10px] font-black uppercase tracking-[0.2em] text-subtle">Sécurité du mot de passe</span>
+                                            </div>
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                                                {passwordRules.map((rule, idx) => {
+                                                    const passed = rule.test(password);
+                                                    return (
+                                                        <div key={idx} className="flex items-center gap-2">
+                                                            <div className={`w-4 h-4 rounded-full flex items-center justify-center transition-all duration-300 ${passed ? 'bg-emerald-500/20' : 'bg-red-500/10'}`}>
+                                                                {passed
+                                                                    ? <CheckCircle2 className="w-3 h-3 text-emerald-500" />
+                                                                    : <div className="w-1.5 h-1.5 rounded-full bg-red-500/50" />
+                                                                }
+                                                            </div>
+                                                            <span className={`text-xs font-bold transition-colors ${passed ? 'text-emerald-400' : 'text-subtle'}`}>{rule.label}</span>
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
+                                        </motion.div>
+                                    )}
 
                                     {error && (
                                         <motion.div

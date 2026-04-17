@@ -18,5 +18,6 @@ router.use(trainerOnly);
 router.get('/stats', trainerController.getDashboardStats);
 router.get('/students', trainerController.getStudentMonitoring);
 router.get('/get-context', trainerController.getTrainerCourseContext);
+router.get('/groups/:groupId/students', trainerController.getGroupStudents);
 
 export default router;

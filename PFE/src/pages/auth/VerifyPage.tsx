@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     CreditCard,
@@ -9,7 +9,8 @@ import {
     CheckCircle2,
     Building2,
     ExternalLink,
-    Upload
+    Upload,
+    RefreshCcw
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../lib/api';
@@ -25,9 +26,23 @@ const VerifyPage: React.FC = () => {
     const [verifiedEmail, setVerifiedEmail] = useState(user?.isVerified || false);
     const [ribFile, setRibFile] = useState<File | null>(null);
 
+    // OTP state
+    const [codeSent, setCodeSent] = useState(false);
+    const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '', '', '']);
+    const [cooldown, setCooldown] = useState(0);
+    const [verifying, setVerifying] = useState(false);
+    const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
+
     const hasLanguagePack = user?.subscriptions?.some(
         s => (s.pack?.category === 'Language' || s.pack?.category === 'Langues')
     );
+
+    // Cooldown timer
+    useEffect(() => {
+        if (cooldown <= 0) return;
+        const timer = setTimeout(() => setCooldown(c => c - 1), 1000);
+        return () => clearTimeout(timer);
+    }, [cooldown]);
 
     useEffect(() => {
         const queryParams = new URLSearchParams(window.location.search);
@@ -70,20 +85,71 @@ const VerifyPage: React.FC = () => {
         }
     }, [user, hasLanguagePack]);
 
-    const handleEmailVerify = async () => {
+    // ── Send OTP code via backend → Gmail ──
+    const handleSendCode = async () => {
         setLoading(true);
         try {
-            // Mock email verification
-            await api.patch('/users/profile', { isVerified: true });
+            await api.post('/auth/send-code');
+            setCodeSent(true);
+            setCooldown(60);
+            toast.success('Code envoyé à votre email !');
+            // Focus first input
+            setTimeout(() => inputRefs.current[0]?.focus(), 100);
+        } catch (error: any) {
+            const msg = error.response?.data?.message || 'Erreur lors de l\'envoi';
+            toast.error(msg);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    // ── Handle OTP digit input ──
+    const handleOtpChange = (index: number, value: string) => {
+        if (!/^\d*$/.test(value)) return; // digits only
+        const newDigits = [...otpDigits];
+        newDigits[index] = value.slice(-1); // only last char
+        setOtpDigits(newDigits);
+
+        // Auto-focus next input
+        if (value && index < 5) {
+            inputRefs.current[index + 1]?.focus();
+        }
+    };
+
+    const handleOtpKeyDown = (index: number, e: React.KeyboardEvent) => {
+        if (e.key === 'Backspace' && !otpDigits[index] && index > 0) {
+            inputRefs.current[index - 1]?.focus();
+        }
+    };
+
+    const handleOtpPaste = (e: React.ClipboardEvent) => {
+        e.preventDefault();
+        const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
+        if (pasted.length === 6) {
+            setOtpDigits(pasted.split(''));
+            inputRefs.current[5]?.focus();
+        }
+    };
+
+    // ── Verify the OTP code ──
+    const handleVerifyCode = async () => {
+        const code = otpDigits.join('');
+        if (code.length !== 6) {
+            toast.error('Veuillez entrer les 6 chiffres');
+            return;
+        }
+        setVerifying(true);
+        try {
+            await api.post('/auth/verify-code', { code });
             await refreshUser();
             setVerifiedEmail(true);
             setStep('PAYMENT');
-            toast.success('Email vérifié avec succès');
-        } catch (error) {
-            console.error('Email verification failed', error);
-            toast.error('Erreur lors de la vérification');
+            toast.success('Email vérifié avec succès !');
+        } catch (error: any) {
+            const msg = error.response?.data?.message || 'Code incorrect';
+            toast.error(msg);
         } finally {
-            setLoading(false);
+            setVerifying(false);
         }
     };
 
@@ -172,35 +238,78 @@ const VerifyPage: React.FC = () => {
             <div className="space-y-4">
                 <h2 className="text-4xl font-black text-heading">Vérifiez votre Email</h2>
                 <p className="text-body font-medium leading-relaxed">
-                    Un email de confirmation a été envoyé à <span className="text-heading font-bold">{user?.email}</span>.
-                    Veuillez cliquer sur le lien pour continuer.
+                    {!codeSent
+                        ? <>Cliquez ci-dessous pour recevoir un code de vérification à <span className="text-heading font-bold">{user?.email}</span>.</>
+                        : <>Un code à 6 chiffres a été envoyé à <span className="text-heading font-bold">{user?.email}</span>. Entrez-le ci-dessous.</>
+                    }
                 </p>
             </div>
 
-            <div className="p-6 rounded-3xl bg-card border border-divider text-left flex items-start gap-4">
-                <div className="mt-1">
-                    <CheckCircle2 className={verifiedEmail ? "text-emerald-500" : "text-slate-600"} />
-                </div>
-                <div>
-                    <h4 className="text-heading font-bold">Lien de confirmation</h4>
-                    <p className="text-xs text-subtle">
-                        {verifiedEmail ? "Votre email est déjà vérifié." : "Nous attendons la confirmation de votre adresse email."}
-                    </p>
-                </div>
-            </div>
+            {!codeSent ? (
+                /* ── Send Code Button ── */
+                <button
+                    onClick={handleSendCode}
+                    disabled={loading}
+                    className="w-full py-5 rounded-2xl bg-logo-blue text-heading font-black text-xl shadow-xl shadow-logo-blue/30 flex items-center justify-center gap-3 group disabled:opacity-50"
+                >
+                    {loading ? <Loader2 className="animate-spin" /> : (
+                        <>
+                            Envoyer le Code
+                            <ArrowRight className="w-6 h-6 group-hover:translate-x-1 transition-transform" />
+                        </>
+                    )}
+                </button>
+            ) : (
+                /* ── OTP Input + Verify ── */
+                <div className="space-y-6">
+                    {/* 6-digit OTP boxes */}
+                    <div className="flex justify-center gap-3" onPaste={handleOtpPaste}>
+                        {otpDigits.map((digit, i) => (
+                            <input
+                                key={i}
+                                ref={el => { inputRefs.current[i] = el; }}
+                                type="text"
+                                inputMode="numeric"
+                                maxLength={1}
+                                value={digit}
+                                onChange={e => handleOtpChange(i, e.target.value)}
+                                onKeyDown={e => handleOtpKeyDown(i, e)}
+                                className={`w-14 h-16 text-center text-2xl font-black rounded-2xl border-2 bg-card text-heading outline-none transition-all
+                                    ${digit ? 'border-logo-blue shadow-lg shadow-logo-blue/20' : 'border-divider'}
+                                    focus:border-logo-blue focus:shadow-lg focus:shadow-logo-blue/20`}
+                            />
+                        ))}
+                    </div>
 
-            <button
-                onClick={handleEmailVerify}
-                disabled={loading}
-                className="w-full py-5 rounded-2xl bg-logo-blue text-heading font-black text-xl shadow-xl shadow-logo-blue/30 flex items-center justify-center gap-3 group disabled:opacity-50"
-            >
-                {loading ? <Loader2 className="animate-spin" /> : (
-                    <>
-                        Simuler Vérification Email
-                        <ArrowRight className="w-6 h-6 group-hover:translate-x-1 transition-transform" />
-                    </>
-                )}
-            </button>
+                    {/* Verify button */}
+                    <button
+                        onClick={handleVerifyCode}
+                        disabled={verifying || otpDigits.join('').length !== 6}
+                        className="w-full py-5 rounded-2xl bg-logo-blue text-heading font-black text-xl shadow-xl shadow-logo-blue/30 flex items-center justify-center gap-3 disabled:opacity-50"
+                    >
+                        {verifying ? <Loader2 className="animate-spin" /> : (
+                            <>
+                                Vérifier le Code
+                                <CheckCircle2 className="w-6 h-6" />
+                            </>
+                        )}
+                    </button>
+
+                    {/* Resend with cooldown */}
+                    <div className="text-center">
+                        <button
+                            onClick={handleSendCode}
+                            disabled={loading || cooldown > 0}
+                            className="text-sm font-bold text-subtle hover:text-heading transition-colors disabled:opacity-40 flex items-center gap-2 mx-auto"
+                        >
+                            <RefreshCcw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+                            {cooldown > 0
+                                ? `Renvoyer dans ${cooldown}s`
+                                : 'Renvoyer le code'}
+                        </button>
+                    </div>
+                </div>
+            )}
         </motion.div>
     );
 

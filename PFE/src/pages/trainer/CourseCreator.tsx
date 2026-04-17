@@ -224,6 +224,14 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
 
         setIsPublishing(true);
 
+        // Normalize language codes to French display names for DB consistency
+        const LANG_CODE_TO_NAME: Record<string, string> = {
+            'FRENCH': 'Français', 'ENGLISH': 'Anglais', 'ITALIAN': 'Italien',
+            'SPANISH': 'Espagnol', 'GERMAN': 'Allemand',
+        };
+        const normalizedLanguage = LANG_CODE_TO_NAME[language] || language;
+        const normalizedCategory = category === 'Langues' ? 'Language' : category;
+
         try {
             const payload = {
                 title,
@@ -231,9 +239,9 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
                 authorId: user?.id,
                 levelId: category === 'Scientifique' ? parseInt(selectedLevelId) : null,
                 groupId: selectedGroupId ? parseInt(selectedGroupId) : null,
-                category,
+                category: normalizedCategory,
                 subject: (category === 'Scientifique' || category === 'Informatique') ? subject : null,
-                language: category === 'Langues' ? language : null,
+                language: category === 'Langues' ? normalizedLanguage : null,
                 languageLevel: category === 'Langues' ? languageLevel : null,
                 type: category === 'Langues' ? 'LANGUAGE' : 'CLASS',
                 thumbnailUrl,

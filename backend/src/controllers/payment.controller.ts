@@ -62,14 +62,16 @@ export const createStripeSession = async (req: AuthRequest, res: Response) => {
             return res.status(400).json({ status: 'error', message: 'Aucun abonnement en attente.' });
         }
 
+        const TND_TO_EUR_RATE = 0.30; // 1 TND ≈ 0.30 EUR
+
         const lineItems = subscriptions.map(sub => ({
             price_data: {
-                currency: 'eur', // Assuming EUR, adapt to your currency e.g. 'usd' or 'mad' but typically stripe needs supported ones
+                currency: 'eur',
                 product_data: {
                     name: sub.pack.name,
-                    description: `Abonnement ${sub.type === 'INDIVIDUAL' ? 'Individuel' : 'Groupe'}`,
+                    description: `Abonnement ${sub.type === 'INDIVIDUAL' ? 'Individuel' : 'Groupe'} (Prix original: ${sub.price} TND)`,
                 },
-                unit_amount: Math.round(sub.price * 100), // in cents
+                unit_amount: Math.round(sub.price * TND_TO_EUR_RATE * 100), // convert to EUR cents
             },
             quantity: 1,
         }));
@@ -98,16 +100,21 @@ export const createStripeSession = async (req: AuthRequest, res: Response) => {
 
 export const stripeWebhook = async (req: Request, res: Response) => {
     const signature = req.headers['stripe-signature'];
-    
-    let event;
+    const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+    let event: Stripe.Event;
 
     try {
-        // Express needs raw body for stripe webhook, assuming standard JSON parsing here might fail 
-        // if not configured, but you can also bypass validation if it's just test simulation
-        // In real apps, configure express to use raw body parser for this route
-        
-        // For test simulation, let's just parse the body directly if unverified
-        event = req.body; 
+        if (!webhookSecret) {
+            console.error('Missing STRIPE_WEBHOOK_SECRET');
+            return res.status(500).send('Webhook secret not configured');
+        }
+
+        if (!signature || Array.isArray(signature)) {
+            return res.status(400).send('Missing Stripe signature');
+        }
+
+        const rawBody = req.body as Buffer;
+        event = stripe.webhooks.constructEvent(rawBody, signature, webhookSecret);
     } catch (err: any) {
         console.warn(`Webhook Error: ${err.message}`);
         return res.status(400).send(`Webhook Error: ${err.message}`);

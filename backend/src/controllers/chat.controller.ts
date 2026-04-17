@@ -5,10 +5,8 @@ import { AuthRequest } from '../middleware/auth.middleware';
 import { getIO } from '../socket';
 
 // ─── Helper: auto-create CLASS conversations for user's groups ───
-const ensuredUsers = new Set<number>();
+// ─── Helper: auto-create CLASS conversations for user's groups ───
 const ensureGroupConversations = async (userId: number, role: string) => {
-    if (ensuredUsers.has(userId)) return;
-    ensuredUsers.add(userId);
     let groupIds: number[] = [];
 
     if (role === 'STUDENT') {
@@ -28,15 +26,40 @@ const ensureGroupConversations = async (userId: number, role: string) => {
     const uniqueGroupIds = [...new Set(groupIds)];
     if (uniqueGroupIds.length === 0) return;
 
-    const existing = await prisma.conversation.findMany({
-        where: { groupId: { in: uniqueGroupIds } },
-        select: { groupId: true }
-    });
-    const existingSet = new Set(existing.map(c => c.groupId).filter(Boolean));
-
     for (const gId of uniqueGroupIds) {
-        if (existingSet.has(gId)) continue;
+        // Find existing conversation for this group
+        const conversation = await prisma.conversation.findUnique({
+            where: { groupId: gId },
+            include: {
+                participants: {
+                    select: { userId: true }
+                }
+            }
+        });
 
+        if (conversation) {
+            // Check if current user is already a participant
+            const isParticipant = conversation.participants.some(p => p.userId === userId);
+            
+            if (!isParticipant) {
+                // Add missing user to existing conversation
+                console.log(`Adding user ${userId} to existing group conversation ${conversation.id}`);
+                await prisma.conversationParticipant.create({
+                    data: {
+                        userId: userId,
+                        conversationId: conversation.id
+                    }
+                }).catch((err: any) => {
+                    // Ignore race condition where participant was just added
+                    if (!err.message?.includes('Unique constraint')) {
+                        console.error('Add participant error:', err);
+                    }
+                });
+            }
+            continue;
+        }
+
+        // If no conversation exists, create it with all current group members
         const group = await prisma.group.findUnique({
             where: { id: gId },
             include: {
@@ -56,7 +79,8 @@ const ensureGroupConversations = async (userId: number, role: string) => {
             ...group.specializations.map(s => s.trainer.id)
         ]);
 
-        if (participantIds.size < 2) continue;
+        // Create conversation only if there are participants
+        if (participantIds.size === 0) continue;
 
         try {
             await prisma.conversation.create({
@@ -69,10 +93,40 @@ const ensureGroupConversations = async (userId: number, role: string) => {
                     }
                 }
             });
-        } catch (err) {
+            console.log(`Created new class conversation for group ${gId}`);
+        } catch (err: any) {
             // Ignore unique constraint violations (race condition)
-            console.error('Auto-create conversation error:', err);
+            if (!err.message?.includes('Unique constraint')) {
+                console.error('Auto-create conversation error:', err);
+            }
         }
+    }
+};
+
+// ─── Helper: Emit current unread count to a user ───
+const emitUnreadCountUpdate = async (userId: number) => {
+    try {
+        const participants = await prisma.conversationParticipant.findMany({
+            where: { userId },
+            select: { conversationId: true, lastReadAt: true }
+        });
+
+        let totalUnread = 0;
+        for (const p of participants) {
+            const unreadInConv = await prisma.message.count({
+                where: {
+                    conversationId: p.conversationId,
+                    createdAt: { gt: p.lastReadAt || new Date(0) },
+                    senderId: { not: userId }
+                }
+            });
+            totalUnread += unreadInConv;
+        }
+
+        const io = getIO();
+        io.to(`user_${userId}`).emit('unread_count_update', { unread: totalUnread });
+    } catch (err) {
+        console.error('Error emitting unread count update:', err);
     }
 };
 
@@ -112,6 +166,15 @@ export const sendMessage = async (req: AuthRequest, res: Response) => {
             where: { id: parseInt(conversationId.toString()) },
             data: { updatedAt: new Date() }
         });
+
+        // Update lastReadAt for the sender in this conversation
+        await prisma.conversationParticipant.updateMany({
+            where: { conversationId: parseInt(conversationId.toString()), userId: senderId },
+            data: { lastReadAt: new Date() }
+        });
+
+        // Trigger update for sender's sidebar immediately
+        emitUnreadCountUpdate(senderId);
 
         const participants = await prisma.conversationParticipant.findMany({
             where: { conversationId: message.conversationId },
@@ -167,7 +230,25 @@ export const getUserConversations = async (req: AuthRequest, res: Response) => {
             orderBy: { updatedAt: 'desc' }
         });
 
-        res.status(200).json({ status: 'success', data: conversations });
+        // Add unread count for each conversation
+        const enhancedConversations = await Promise.all(
+            conversations.map(async (conv) => {
+                const participant = conv.participants.find(p => p.userId === userId);
+                const lastReadAt = participant?.lastReadAt || new Date(0);
+
+                const unreadCount = await prisma.message.count({
+                    where: {
+                        conversationId: conv.id,
+                        senderId: { not: userId },
+                        createdAt: { gt: lastReadAt }
+                    }
+                });
+
+                return { ...conv, unreadCount };
+            })
+        );
+
+        res.status(200).json({ status: 'success', data: enhancedConversations });
     } catch (error) {
         console.error('Get Conversations error:', error);
         res.status(500).json({ status: 'error', message: 'Erreur' });
@@ -196,6 +277,8 @@ export const getConversationMessages = async (req: AuthRequest, res: Response) =
                 where: { conversationId: parsedId, userId },
                 data: { lastReadAt: new Date() }
             });
+            // Update sidebar badge immediately
+            emitUnreadCountUpdate(userId);
         }
 
         res.status(200).json({ status: 'success', data: messages });

@@ -7,14 +7,13 @@ import CourseManagement from './academic/Courses';
 import PaymentManagement from './finance/Payments';
 import AdminBI from './analytics/BusinessIntelligence';
 import ClassManagement from './academic/ClassManagement';
-import AdminCalendar from './core/AdminCalendar';
 import AdminProfile from './core/AdminProfile';
 import AdminNotifications from './core/Notifications';
 import TestManagement from './academic/TestManagement';
 import { useAuth } from '../../context/AuthContext';
 
 const AdminDashboard: React.FC = () => {
-    const [activeItem, setActiveItem] = useState('overview');
+    const [activeItem, setActiveItem] = useState(() => localStorage.getItem('eduplus_active_tab_admin') || 'overview');
 
     const renderContent = () => {
         switch (activeItem) {
@@ -26,8 +25,6 @@ const AdminDashboard: React.FC = () => {
                 return <CourseManagement />;
             case 'classes':
                 return <ClassManagement />;
-            case 'calendar':
-                return <AdminCalendar />;
             case 'payments':
                 return <PaymentManagement />;
             case 'bi':
@@ -51,8 +48,9 @@ const AdminDashboard: React.FC = () => {
 
     const { logout } = useAuth();
 
-    const handleItemClick = (id: string, metadata?: any) => {
+    const handleItemClick = (id: string) => {
         setActiveItem(id);
+        localStorage.setItem('eduplus_active_tab_admin', id);
     };
 
     return (
@@ -72,7 +70,7 @@ const AdminDashboard: React.FC = () => {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -10 }}
                     transition={{ duration: 0.2, ease: "easeOut" }}
-                    className="overflow-hidden"
+                    className="overflow-hidden text-base [&_.text-xs]:text-sm [&_.text-sm]:text-base"
                 >
                     {renderContent()}
                 </motion.div>

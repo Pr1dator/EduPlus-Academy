@@ -2,6 +2,8 @@ import { Request, Response } from 'express';
 import prisma from '../lib/prisma';
 import { createSystemNotification } from './notification.controller';
 import { AuthRequest } from '../middleware/auth.middleware';
+import { isLanguageCategory, LANGUAGE_CATEGORIES } from '../lib/categoryUtils';
+import { onLessonCompleted, onCourseCompleted, AchievementData } from '../lib/gamificationService';
 
 export const createCourse = async (req: Request, res: Response) => {
     try {
@@ -140,13 +142,10 @@ export const getStudentCourseWhereClause = async (userId: number) => {
     const languageConditions = testResults
         .filter(tr => subscribedLanguageAliases.includes(tr.language))
         .map(tr => {
-            const assignedIdx = tr.assignedLevel ? levelHierarchy.indexOf(tr.assignedLevel) : -1;
-            const accessibleLevels = assignedIdx >= 0
-                ? levelHierarchy.slice(0, assignedIdx + 1)
-                : [tr.assignedLevel];
+            const accessibleLevels = tr.assignedLevel ? [tr.assignedLevel] : levelHierarchy;
 
             return {
-                category: { in: ['Language', 'Langues', 'Langue', 'language', 'langues'] },
+                category: { in: LANGUAGE_CATEGORIES },
                 language: { in: getSubjectAliases(tr.language) },
                 languageLevel: { in: accessibleLevels as any }
             };
@@ -221,11 +220,13 @@ export const getCourses = async (req: any, res: Response) => {
             if (category === 'ACADEMIC') {
                 filterConditions.push({
                     OR: [
-                        { category: { not: 'Language' } },
+                        { category: { notIn: LANGUAGE_CATEGORIES } },
                         { category: null }
                     ],
                     type: 'CLASS'
                 });
+            } else if (isLanguageCategory(category as string)) {
+                filterConditions.push({ category: { in: LANGUAGE_CATEGORIES } });
             } else {
                 filterConditions.push({ category });
             }
@@ -440,7 +441,52 @@ export const toggleLessonComplete = async (req: AuthRequest, res: Response) => {
         }
 
         await prisma.lessonProgress.create({ data: { userId, lessonId } });
-        res.status(200).json({ status: 'success', data: { completed: true, lessonId } });
+
+        // Gamification: award XP, check achievements, detect course completion
+        let xpEarned = 0;
+        let newAchievements: AchievementData[] = [];
+        let courseCompleted = false;
+
+        try {
+            const gamResult = await onLessonCompleted(userId);
+            xpEarned += gamResult.xpEarned;
+            newAchievements.push(...gamResult.newAchievements);
+
+            // Check if the entire course is now completed
+            const lesson = await prisma.lesson.findUnique({
+                where: { id: lessonId },
+                select: { module: { select: { courseId: true } } }
+            });
+
+            if (lesson?.module?.courseId) {
+                const course = await prisma.course.findUnique({
+                    where: { id: lesson.module.courseId },
+                    select: { modules: { select: { lessons: { select: { id: true } } } } }
+                });
+
+                if (course) {
+                    const allLessonIds = course.modules.flatMap(m => m.lessons.map(l => l.id));
+                    const completedLessons = await prisma.lessonProgress.findMany({
+                        where: { userId, lessonId: { in: allLessonIds } },
+                        select: { lessonId: true }
+                    });
+
+                    if (completedLessons.length >= allLessonIds.length && allLessonIds.length > 0) {
+                        courseCompleted = true;
+                        const courseResult = await onCourseCompleted(userId);
+                        xpEarned += courseResult.xpEarned;
+                        newAchievements.push(...courseResult.newAchievements);
+                    }
+                }
+            }
+        } catch (gamErr) {
+            console.error('Gamification error (non-blocking):', gamErr);
+        }
+
+        res.status(200).json({
+            status: 'success',
+            data: { completed: true, lessonId, xpEarned, newAchievements, courseCompleted }
+        });
     } catch (error) {
         console.error('Toggle lesson complete error:', error);
         res.status(500).json({ status: 'error', message: 'Échec du changement de statut' });
@@ -498,8 +544,8 @@ export const getCourseMetadata = async (req: Request, res: Response) => {
         const { category } = req.query;
 
         const whereClause: any = category === 'ACADEMIC'
-            ? { OR: [{ category: { not: 'Language' } }, { category: null }] }
-            : (category ? { category: category as string } : {});
+            ? { OR: [{ category: { notIn: LANGUAGE_CATEGORIES } }, { category: null }] }
+            : (isLanguageCategory(category as string) ? { category: { in: LANGUAGE_CATEGORIES } } : (category ? { category: category as string } : {}));
 
         const [categories, subjects, languages, levels] = await Promise.all([
             // Always get all unique categories that have courses
@@ -531,8 +577,10 @@ export const getCourseMetadata = async (req: Request, res: Response) => {
                 distinct: ['name'],
                 where: {
                     courses: category === 'ACADEMIC'
-                        ? { some: { OR: [{ category: { not: 'Language' } }, { category: null }] } }
-                        : (category ? { some: { category: category as string } } : undefined)
+                        ? { some: { OR: [{ category: { notIn: LANGUAGE_CATEGORIES } }, { category: null }] } }
+                        : (isLanguageCategory(category as string)
+                            ? { some: { category: { in: LANGUAGE_CATEGORIES } } }
+                            : (category ? { some: { category: category as string } } : undefined))
                 }
             })
         ]);

@@ -14,6 +14,9 @@ import LanguageTest from '../shared/LanguageTest';
 import NotificationCenter from '../shared/NotificationCenter';
 import api from '../../lib/api';
 import { Zap, BookOpen, ClipboardCheck, Trophy, Sparkles, Bot, RefreshCw, ArrowRight } from 'lucide-react';
+import GamificationWidget from '../../components/dashboard/GamificationWidget';
+import LeaderboardWidget from '../../components/dashboard/LeaderboardWidget';
+import LeaderboardPage from './LeaderboardPage';
 
 interface StudentStats {
     coursesCount: number;
@@ -29,18 +32,24 @@ interface StudentStats {
         author: { fullName: string };
         level?: { name: string };
         _count: { modules: number };
+        completedLessons?: number;
+        totalLessonsCount?: number;
+        progressPercent?: number;
     }>;
 }
 
 const StudentDashboard: React.FC = () => {
     const { user, refreshUser, logout } = useAuth();
-    const [activeItem, setActiveItem] = useState('dashboard');
+    const [activeItem, setActiveItem] = useState(() => localStorage.getItem('eduplus_active_tab_student') || 'dashboard');
     const [stats, setStats] = useState<StudentStats | null>(null);
     const [statsLoading, setStatsLoading] = useState(true);
     const [selectedNotifId, setSelectedNotifId] = useState<number | null>(null);
-    const [recommendations, setRecommendations] = useState<any[]>([]);
+    const [recommendations, setRecommendations] = useState<any[]>(() => {
+        const saved = localStorage.getItem('eduplus_ai_recommendations');
+        return saved ? JSON.parse(saved) : [];
+    });
     const [recsLoading, setRecsLoading] = useState(false);
-    const [recsLoaded, setRecsLoaded] = useState(false);
+    const [recsLoaded, setRecsLoaded] = useState(() => !!localStorage.getItem('eduplus_ai_recommendations'));
 
     const navigate = useNavigate();
 
@@ -66,8 +75,10 @@ const StudentDashboard: React.FC = () => {
             setRecsLoading(true);
             const res = await api.get('/users/recommendations');
             if (res.data.status === 'success') {
-                setRecommendations(res.data.data.recommendations);
+                const fetchedRecs = res.data.data.recommendations;
+                setRecommendations(fetchedRecs);
                 setRecsLoaded(true);
+                localStorage.setItem('eduplus_ai_recommendations', JSON.stringify(fetchedRecs));
             }
         } catch (error) {
             console.error('Failed to fetch recommendations', error);
@@ -124,8 +135,10 @@ const StudentDashboard: React.FC = () => {
         switch (activeItem) {
             case 'dashboard':
                 return (
-                    <div className="space-y-8">
-                        {/* Welcome Section */}
+                    <div className="grid grid-cols-1 xl:grid-cols-12 gap-8 items-start">
+                        {/* Left Column: Main Content */}
+                        <div className="xl:col-span-8 space-y-8">
+                            {/* Welcome Section */}
                         <motion.div
                             initial={{ opacity: 0, y: 20 }}
                             animate={{ opacity: 1, y: 0 }}
@@ -186,8 +199,8 @@ const StudentDashboard: React.FC = () => {
                             </motion.div>
                         )}
 
-                        {/* Grid Stats / Highlights */}
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            {/* Grid Stats / Highlights (Now in left column) */}
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                             <div className="p-6 rounded-3xl bg-card border border-divider">
                                 <div className="flex items-center gap-3 mb-4">
                                     <div className="w-8 h-8 rounded-lg bg-logo-blue/20 flex items-center justify-center">
@@ -242,8 +255,8 @@ const StudentDashboard: React.FC = () => {
                         <div className="space-y-6">
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-3">
-                                    <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-purple-500/20 to-pink-500/20 flex items-center justify-center">
-                                        <Sparkles className="w-5 h-5 text-purple-400" />
+                                    <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-logo-blue/20 to-riot-teal/20 flex items-center justify-center">
+                                        <Sparkles className="w-5 h-5 text-logo-blue" />
                                     </div>
                                     <div>
                                         <h3 className="text-2xl font-black text-heading">Recommandé pour vous</h3>
@@ -255,7 +268,7 @@ const StudentDashboard: React.FC = () => {
                                 <button
                                     onClick={fetchRecommendations}
                                     disabled={recsLoading}
-                                    className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-purple-500/10 to-pink-500/10 border border-purple-500/20 text-purple-400 hover:from-purple-500/20 hover:to-pink-500/20 font-bold text-sm transition-all disabled:opacity-50"
+                                    className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-logo-blue/10 to-riot-teal/10 border border-logo-blue/20 text-logo-blue hover:from-logo-blue/20 hover:to-riot-teal/20 font-bold text-sm transition-all disabled:opacity-50"
                                 >
                                     <RefreshCw className={`w-4 h-4 ${recsLoading ? 'animate-spin' : ''}`} />
                                     {recsLoaded ? 'Actualiser' : 'Générer'}
@@ -281,17 +294,17 @@ const StudentDashboard: React.FC = () => {
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     {recommendations.map((rec: any, i: number) => {
                                         const typeStyles: Record<string, { bg: string; border: string; text: string; badgeBg: string }> = {
-                                            REVIEW: { bg: 'from-red-500/5 to-orange-500/5', border: 'border-red-500/20', text: 'text-red-400', badgeBg: 'bg-red-500/10' },
+                                            REVIEW: { bg: 'from-orange-500/5 to-amber-500/5', border: 'border-orange-500/20', text: 'text-orange-400', badgeBg: 'bg-orange-500/10' },
                                             ADVANCE: { bg: 'from-emerald-500/5 to-teal-500/5', border: 'border-emerald-500/20', text: 'text-emerald-400', badgeBg: 'bg-emerald-500/10' },
                                             EXPLORE: { bg: 'from-blue-500/5 to-cyan-500/5', border: 'border-blue-500/20', text: 'text-blue-400', badgeBg: 'bg-blue-500/10' },
-                                            PRACTICE: { bg: 'from-purple-500/5 to-pink-500/5', border: 'border-purple-500/20', text: 'text-purple-400', badgeBg: 'bg-purple-500/10' },
+                                            PRACTICE: { bg: 'from-logo-blue/5 to-riot-teal/5', border: 'border-logo-blue/20', text: 'text-logo-blue', badgeBg: 'bg-logo-blue/10' },
                                             UPGRADE: { bg: 'from-amber-500/10 to-yellow-500/5', border: 'border-amber-500/30', text: 'text-amber-400', badgeBg: 'bg-amber-500/10' },
                                         };
                                         const typeLabels: Record<string, string> = {
                                             REVIEW: 'Révision', ADVANCE: 'Avancer', EXPLORE: 'Découvrir', PRACTICE: 'Pratique', UPGRADE: 'Nouveau Pack'
                                         };
                                         const priorityColors: Record<string, string> = {
-                                            HIGH: 'bg-red-500/20 text-red-400', MEDIUM: 'bg-logo-yellow/20 text-accent', LOW: 'bg-emerald-500/20 text-emerald-400'
+                                            HIGH: 'bg-orange-500/20 text-orange-400', MEDIUM: 'bg-logo-yellow/20 text-accent', LOW: 'bg-emerald-500/20 text-emerald-400'
                                         };
                                         const style = typeStyles[rec.type] || typeStyles.EXPLORE;
 
@@ -340,13 +353,13 @@ const StudentDashboard: React.FC = () => {
                                     })}
                                 </div>
                             ) : !recsLoaded ? (
-                                <div className="p-10 rounded-3xl bg-gradient-to-br from-purple-500/5 to-pink-500/5 border border-dashed border-purple-500/20 text-center">
-                                    <Sparkles className="w-10 h-10 text-purple-400/40 mx-auto mb-4" />
+                                <div className="p-10 rounded-3xl bg-gradient-to-br from-logo-blue/5 to-riot-teal/5 border border-dashed border-logo-blue/20 text-center">
+                                    <Sparkles className="w-10 h-10 text-logo-blue/40 mx-auto mb-4" />
                                     <p className="text-heading font-bold mb-1">Découvrez vos recommandations personnalisées</p>
                                     <p className="text-subtle text-sm mb-4">Notre IA analyse vos performances et votre progression pour vous guider.</p>
                                     <button
                                         onClick={fetchRecommendations}
-                                        className="px-6 py-3 rounded-2xl bg-purple-500/20 text-purple-400 font-bold text-sm hover:bg-purple-500/30 transition-all inline-flex items-center gap-2"
+                                        className="px-6 py-3 rounded-2xl bg-logo-blue/20 text-logo-blue font-bold text-sm hover:bg-logo-blue/30 transition-all inline-flex items-center gap-2"
                                     >
                                         <Sparkles size={16} /> Générer mes recommandations
                                     </button>
@@ -375,9 +388,13 @@ const StudentDashboard: React.FC = () => {
                                 </div>
                             ) : stats && stats.recentCourses.length > 0 ? (
                                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                                    {stats.recentCourses.slice(0, 4).map((course) => (
+                                    {stats.recentCourses.slice(0, 4).map((course) => {
+                                        const progress = course.progressPercent ?? 0;
+                                        const isDone = progress === 100;
+                                        const hasStarted = (course.completedLessons ?? 0) > 0;
+                                        return (
                                         <div key={course.id} className="group p-4 rounded-3xl bg-card border border-divider hover:border-divider transition-all flex gap-6 cursor-pointer" onClick={() => setActiveItem('courses')}>
-                                            <div className="w-40 h-28 rounded-2xl bg-elevated flex items-center justify-center overflow-hidden flex-shrink-0">
+                                            <div className="w-40 h-28 rounded-2xl bg-elevated flex items-center justify-center overflow-hidden flex-shrink-0 relative">
                                                 {course.thumbnailUrl ? (
                                                     <img src={course.thumbnailUrl.startsWith('http') ? course.thumbnailUrl : `http://localhost:5000${course.thumbnailUrl}`} alt={course.title} className="w-full h-full object-cover" />
                                                 ) : (
@@ -385,19 +402,37 @@ const StudentDashboard: React.FC = () => {
                                                         <BookOpen className="w-8 h-8 text-heading/20" />
                                                     </div>
                                                 )}
+                                                {hasStarted && (
+                                                    <div className={`absolute top-2 right-2 px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider backdrop-blur-md ${isDone ? 'bg-emerald-500/90 text-white' : 'bg-black/50 text-white/90'}`}>
+                                                        {isDone ? '✓ Terminé' : `${progress}%`}
+                                                    </div>
+                                                )}
                                             </div>
                                             <div className="flex-1 flex flex-col justify-center min-w-0">
                                                 <h4 className="font-bold text-lg mb-1 group-hover:text-logo-blue transition-colors truncate">{course.title}</h4>
                                                 <p className="text-subtle text-sm mb-2">Par {course.author.fullName}</p>
-                                                <div className="flex items-center gap-3">
+                                                <div className="flex items-center gap-3 mb-2">
                                                     {course.level && (
-                                                        <span className="text-[10px] font-bold uppercase tracking-widest text-logo-blue bg-logo-blue/10 px-2 py-1 rounded-lg">{course.level.name}</span>
+                                                        <span className="text-[10px] font-bold uppercase tracking-widest text-blue-600 dark:text-logo-blue bg-logo-blue/10 px-2 py-1 rounded-lg">{course.level.name}</span>
                                                     )}
                                                     <span className="text-[10px] font-bold uppercase tracking-widest text-subtle">{course._count.modules} module{course._count.modules !== 1 ? 's' : ''}</span>
                                                 </div>
+                                                {/* Progress bar */}
+                                                <div className="flex items-center gap-2">
+                                                    <div className="flex-1 h-1.5 bg-elevated rounded-full overflow-hidden">
+                                                        <div
+                                                            className={`h-full rounded-full transition-all duration-500 ${isDone ? 'bg-emerald-500' : progress > 0 ? 'bg-logo-blue' : 'bg-transparent'}`}
+                                                            style={{ width: `${progress}%` }}
+                                                        />
+                                                    </div>
+                                                    <span className={`text-[10px] font-bold ${isDone ? 'text-emerald-400' : progress > 0 ? 'text-logo-blue' : 'text-subtle'}`}>
+                                                        {hasStarted ? `${course.completedLessons}/${course.totalLessonsCount}` : 'Nouveau'}
+                                                    </span>
+                                                </div>
                                             </div>
                                         </div>
-                                    ))}
+                                        );
+                                    })}
                                 </div>
                             ) : (
                                 <div className="p-8 rounded-3xl bg-card border border-divider text-center">
@@ -406,6 +441,13 @@ const StudentDashboard: React.FC = () => {
                                     <p className="text-slate-600 text-sm mt-1">Vos cours apparaîtront ici une fois vos abonnements activés.</p>
                                 </div>
                             )}
+                            </div>
+                        </div>
+
+                        {/* Right Column: Gamification & Quick Info */}
+                        <div className="xl:col-span-4 space-y-8">
+                            <GamificationWidget />
+                            <LeaderboardWidget />
                         </div>
                     </div>
                 );
@@ -421,6 +463,8 @@ const StudentDashboard: React.FC = () => {
                 return <ProgressionPage />;
             case 'exams':
                 return <QuizPage />;
+            case 'leaderboard':
+                return <LeaderboardPage />;
             case 'level_test':
                 return (
                     <LanguageTest
@@ -453,6 +497,7 @@ const StudentDashboard: React.FC = () => {
 
     const handleItemClick = (id: string, metadata?: any) => {
         setActiveItem(id);
+        localStorage.setItem('eduplus_active_tab_student', id);
         if (id === 'notifications' && metadata?.notifId) {
             setSelectedNotifId(metadata.notifId);
         } else if (id !== 'notifications') {

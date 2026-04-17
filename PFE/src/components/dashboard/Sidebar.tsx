@@ -10,10 +10,10 @@ import {
     ChevronRight,
     X,
     Video,
-    Calendar,
     TrendingUp,
     FileText,
-    ClipboardCheck
+    ClipboardCheck,
+    Crown
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useSocket } from '../../context/SocketContext';
@@ -60,13 +60,19 @@ const Sidebar: React.FC<SidebarProps> = ({ role, activeItem, onItemClick, onLogo
     useEffect(() => {
         if (!socket) return;
         const handleNewMessage = () => {
-             fetchUnreadCount();
+            fetchUnreadCount();
         };
 
-         socket.on('new_message', handleNewMessage);
-         return () => {
-             socket.off('new_message', handleNewMessage);
-         };
+        const handleUnreadUpdate = (data: { unread: number }) => {
+            setUnreadMessages(data.unread);
+        };
+
+        socket.on('new_message', handleNewMessage);
+        socket.on('unread_count_update', handleUnreadUpdate);
+        return () => {
+            socket.off('new_message', handleNewMessage);
+            socket.off('unread_count_update', handleUnreadUpdate);
+        };
     }, [socket, fetchUnreadCount]);
 
     const hasActiveLanguagePack = user?.subscriptions?.some(
@@ -79,6 +85,7 @@ const Sidebar: React.FC<SidebarProps> = ({ role, activeItem, onItemClick, onLogo
         { label: 'Mes Directs', icon: Video, id: 'live' },
         { label: 'Examens', icon: ClipboardCheck, id: 'exams' },
         { label: 'Ma Progression', icon: TrendingUp, id: 'progress' },
+        { label: 'Classement', icon: Crown, id: 'leaderboard' },
         ...(hasActiveLanguagePack ? [{ label: 'Examen de Niveau', icon: FileText, id: 'level_test' }] : []),
         { label: 'Messagerie', icon: MessageSquare, id: 'messages' },
     ];
@@ -89,7 +96,6 @@ const Sidebar: React.FC<SidebarProps> = ({ role, activeItem, onItemClick, onLogo
         { label: 'Examens & Quiz', icon: ClipboardCheck, id: 'quizzes' },
         { label: 'Suivi Étudiants', icon: Users, id: 'student_tracking' },
         { label: 'Directs', icon: Video, id: 'live_sessions' },
-        { label: 'Calendrier', icon: Calendar, id: 'calendar' },
         { label: 'Messagerie', icon: MessageSquare, id: 'messages' },
     ];
 
@@ -98,7 +104,6 @@ const Sidebar: React.FC<SidebarProps> = ({ role, activeItem, onItemClick, onLogo
         { label: 'Utilisateurs', icon: Users, id: 'users' },
         { label: 'Catalogue Cours', icon: BookOpen, id: 'courses' },
         { label: 'Classes & Cohortes', icon: Users, id: 'classes' },
-        { label: 'Calendrier', icon: Calendar, id: 'calendar' },
         { label: 'Analytics (BI)', icon: TrendingUp, id: 'bi' },
         { label: 'Inscriptions', icon: TrendingUp, id: 'payments' },
         { label: 'Test de Niveau', icon: FileText, id: 'level_test' },

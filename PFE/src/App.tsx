@@ -9,6 +9,7 @@ import LiveClasses from './components/home/LiveClasses';
 
 import Testimonials from './components/home/Testimonials';
 import CTA from './components/home/CTA';
+import ExperienceSection from './components/home/ExperienceSection';
 import AuthModal from './components/auth/AuthModal';
 import { useState, useEffect } from 'react';
 import { Toaster } from 'react-hot-toast';
@@ -30,6 +31,7 @@ const LandingPage = () => (
     <Ecosystem />
     <Features />
     <StrategicInsights />
+    <ExperienceSection />
     <LiveClasses />
     <Testimonials />
     <CTA onStartClicked={() => window.location.href = '/signup'} />

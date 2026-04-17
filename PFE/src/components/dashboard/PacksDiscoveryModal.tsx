@@ -35,11 +35,13 @@ const PacksDiscoveryModal: React.FC<PacksDiscoveryModalProps> = ({ isOpen, onClo
     }, [isOpen, user?.levelId]);
 
     const filteredPacks = useMemo(() => {
+        const subscribedPackIds = new Set(user?.subscriptions?.map((s: any) => s.packId) || []);
         return packs.filter(p => {
+            if (subscribedPackIds.has(p.id)) return false;
             if (activeCategory === 'Language') return p.category === 'Language';
             return p.category !== 'Language';
         });
-    }, [packs, activeCategory]);
+    }, [packs, activeCategory, user?.subscriptions]);
 
     const categories = [
         { id: 'ACADEMIC', label: 'Matières', icon: Brain },

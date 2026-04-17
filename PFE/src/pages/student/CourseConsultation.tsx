@@ -31,12 +31,17 @@ import {
     Award,
     ChevronRight,
     Zap,
-    CheckCircle2
+    CheckCircle2,
+    X,
+    UserCircle
 } from 'lucide-react';
 
 import { useAuth } from '../../context/AuthContext';
 import api from '../../lib/api';
 import { getImageUrl } from '../../lib/utils';
+import { toast } from 'react-hot-toast';
+import CourseCompletionModal from '../../components/dashboard/CourseCompletionModal';
+import type { Achievement } from '../../types/gamification';
 
 
 interface CourseConsultationProps {
@@ -64,10 +69,15 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
     const [isTransitioning, setIsTransitioning] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [completedLessonIds, setCompletedLessonIds] = useState<Set<number>>(new Set());
+    const [showCelebration, setShowCelebration] = useState(false);
+    const [celebrationData, setCelebrationData] = useState<{ courseName: string; xpEarned: number; newAchievements: Achievement[] }>({ courseName: '', xpEarned: 0, newAchievements: [] });
 
     const [activeHub, setActiveHub] = useState<'academic' | 'languages'>(
         (filterContext?.language || user?.studentGoal === 'LANGUAGES') ? 'languages' : 'academic'
     );
+    const [groupStudents, setGroupStudents] = useState<any[]>([]);
+    const [isLoadingStudents, setIsLoadingStudents] = useState(false);
+    const [showStudentsModal, setShowStudentsModal] = useState(false);
 
     const handleHubChange = (hub: 'academic' | 'languages') => {
         setActiveHub(hub);
@@ -216,12 +226,12 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
     const getThemeColor = (courseSubject?: string) => {
         const sub = courseSubject || filterContext?.subject || filterContext?.language || '';
         const s = sub.toLowerCase();
-        if (s.includes('math')) return { primary: 'text-indigo-400', bg: 'bg-indigo-500/10', border: 'border-indigo-500/20', glow: 'from-indigo-500/20', accent: '#818cf8', icon: Brain };
-        if (s.includes('physique') || s.includes('science')) return { primary: 'text-teal-400', bg: 'bg-teal-500/10', border: 'border-teal-500/20', glow: 'from-teal-500/20', accent: '#2dd4bf', icon: Zap };
-        if (s.includes('svt') || s.includes('nature')) return { primary: 'text-emerald-400', bg: 'bg-emerald-500/10', border: 'border-emerald-500/20', glow: 'from-emerald-500/20', accent: '#34d399', icon: Microscope };
-        if (s.includes('arabe') || s.includes('histoire') || s.includes('géo')) return { primary: 'text-amber-400', bg: 'bg-amber-500/10', border: 'border-amber-500/20', glow: 'from-amber-500/20', accent: '#fbbf24', icon: Book };
-        if (s.includes('informatique')) return { primary: 'text-yellow-400', bg: 'bg-yellow-500/10', border: 'border-yellow-500/20', glow: 'from-yellow-500/20', accent: '#facc15', icon: Cpu };
-        if (filterContext?.language || s.includes('français') || s.includes('anglais') || s.includes('espagnol') || s.includes('allemand') || s.includes('italien')) return { primary: 'text-sky-400', bg: 'bg-sky-500/10', border: 'border-sky-500/20', glow: 'from-sky-500/20', accent: '#38bdf8', icon: Languages };
+        if (s.includes('math')) return { primary: 'text-indigo-600 dark:text-indigo-400', bg: 'bg-indigo-500/10', border: 'border-indigo-500/20', glow: 'from-indigo-500/20', accent: '#6366f1', icon: Brain };
+        if (s.includes('physique') || s.includes('science')) return { primary: 'text-riot-teal dark:text-teal-400', bg: 'bg-teal-500/10', border: 'border-teal-500/20', glow: 'from-teal-500/20', accent: '#2dd4bf', icon: Zap };
+        if (s.includes('svt') || s.includes('nature')) return { primary: 'text-emerald-700 dark:text-emerald-400', bg: 'bg-emerald-500/10', border: 'border-emerald-500/20', glow: 'from-emerald-500/20', accent: '#34d399', icon: Microscope };
+        if (s.includes('arabe') || s.includes('histoire') || s.includes('géo')) return { primary: 'text-amber-700 dark:text-amber-400', bg: 'bg-amber-500/10', border: 'border-amber-500/20', glow: 'from-amber-500/20', accent: '#fbbf24', icon: Book };
+        if (s.includes('informatique')) return { primary: 'text-yellow-700 dark:text-yellow-400', bg: 'bg-yellow-500/10', border: 'border-yellow-500/20', glow: 'from-yellow-500/20', accent: '#facc15', icon: Cpu };
+        if (filterContext?.language || s.includes('français') || s.includes('anglais') || s.includes('espagnol') || s.includes('allemand') || s.includes('italien')) return { primary: 'text-sky-700 dark:text-sky-400', bg: 'bg-sky-500/10', border: 'border-sky-500/20', glow: 'from-sky-500/20', accent: '#38bdf8', icon: Languages };
         return { primary: 'text-body', bg: 'bg-card', border: 'border-divider', glow: 'from-white/10', accent: '#94a3b8', icon: BookOpen };
     };
 
@@ -239,16 +249,59 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
         if (currentLessonIdx < totalLessons - 1) setActiveLesson(allLessons[currentLessonIdx + 1]);
     };
 
+    const fetchGroupStudents = async () => {
+        if (!filterContext?.groupId) return;
+        setIsLoadingStudents(true);
+        try {
+            const res = await api.get(`/trainer/groups/${filterContext.groupId}/students`);
+            if (res.data.status === 'success') {
+                setGroupStudents(res.data.data);
+            }
+        } catch (err) {
+            console.error('Failed to fetch group students:', err);
+        } finally {
+            setIsLoadingStudents(false);
+        }
+    };
+
     const handleToggleComplete = async () => {
         if (!activeLesson) return;
         try {
             const res = await api.post(`/courses/lessons/${activeLesson.id}/toggle-complete`);
+            const { completed, courseCompleted, xpEarned, newAchievements } = res.data.data;
+
             setCompletedLessonIds(prev => {
                 const next = new Set(prev);
-                if (res.data.data.completed) next.add(activeLesson.id);
+                if (completed) next.add(activeLesson.id);
                 else next.delete(activeLesson.id);
                 return next;
             });
+
+            if (completed) {
+                if (courseCompleted) {
+                    // Show full celebration modal
+                    setCelebrationData({
+                        courseName: selectedCourse?.title || '',
+                        xpEarned: xpEarned || 0,
+                        newAchievements: newAchievements || [],
+                    });
+                    setShowCelebration(true);
+                } else {
+                    // Show XP toast for regular lesson completion
+                    if (xpEarned > 0) {
+                        toast(`✨ +${xpEarned} XP`, { style: { background: '#1a1d23', color: '#fff', border: '1px solid rgba(0,102,255,0.3)', fontWeight: 'bold' } });
+                    }
+                    // Show achievement toasts
+                    if (newAchievements?.length > 0) {
+                        newAchievements.forEach((a: Achievement) => {
+                            toast(`${a.icon} Badge débloqué : ${a.title}`, {
+                                duration: 4000,
+                                style: { background: '#1a1d23', color: '#fff', border: '1px solid rgba(255,183,0,0.3)', fontWeight: 'bold' },
+                            });
+                        });
+                    }
+                }
+            }
         } catch (err) {
             console.error('Toggle complete failed:', err);
         }
@@ -290,19 +343,106 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
                             </span>
                         </div>
                     </div>
-                    <span className="text-[9px] font-bold uppercase tracking-widest text-emerald-400 flex items-center gap-2">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                        Simulation Active
-                    </span>
+                    <div className="flex items-center gap-3">
+                        <button
+                            onClick={() => {
+                                setShowStudentsModal(true);
+                                fetchGroupStudents();
+                            }}
+                            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-heading font-bold text-[11px] hover:bg-white/10 transition-all"
+                        >
+                            <Users className="w-4 h-4" /> Voir les élèves
+                        </button>
+                        <span className="text-[9px] font-bold uppercase tracking-widest text-emerald-400 flex items-center gap-2">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                            Simulation Active
+                        </span>
+                    </div>
                 </motion.div>
             )}
+
+            {/* ── Students Modal ── */}
+            <AnimatePresence>
+                {showStudentsModal && (
+                    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+                        <motion.div
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            onClick={() => setShowStudentsModal(false)}
+                            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+                        />
+                        <motion.div
+                            initial={{ opacity: 0, scale: 0.95, y: 20 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.95, y: 20 }}
+                            className="relative w-full max-w-md bg-riot-obsidian border border-divider rounded-[2rem] overflow-hidden shadow-2xl"
+                        >
+                            <div className="p-6 border-b border-divider flex items-center justify-between bg-card/50">
+                                <div>
+                                    <h3 className="text-xl font-bold text-heading">Élèves inscrits</h3>
+                                    <p className="text-xs text-subtle font-medium">{filterContext?.className} · {filterContext?.groupName ? `Groupe ${filterContext.groupName}` : 'Individuel'}</p>
+                                </div>
+                                <button
+                                    onClick={() => setShowStudentsModal(false)}
+                                    className="p-2 rounded-xl hover:bg-white/5 text-subtle hover:text-heading transition-all"
+                                >
+                                    <X className="w-5 h-5" />
+                                </button>
+                            </div>
+
+                            <div className="p-4 max-h-[60vh] overflow-y-auto space-y-2">
+                                {isLoadingStudents ? (
+                                    <div className="flex flex-col items-center justify-center py-12 gap-3">
+                                        <Loader2 className="w-8 h-8 animate-spin text-logo-yellow" />
+                                        <p className="text-xs font-bold text-subtle uppercase tracking-widest">Chargement...</p>
+                                    </div>
+                                ) : groupStudents.length === 0 ? (
+                                    <div className="flex flex-col items-center justify-center py-12 text-center">
+                                        <Users className="w-12 h-12 text-divider mb-3 opacity-20" />
+                                        <p className="text-sm font-bold text-subtle">Aucun élève trouvé</p>
+                                    </div>
+                                ) : (
+                                    groupStudents.map((student) => (
+                                        <div key={student.id} className="flex items-center gap-4 p-3 rounded-2xl bg-white/[0.02] border border-white/5 hover:bg-white/[0.04] transition-all group">
+                                            <div className="w-10 h-10 rounded-xl overflow-hidden bg-divider border border-white/10">
+                                                {student.avatar ? (
+                                                    <img src={getImageUrl(student.avatar)} className="w-full h-full object-cover" alt="" />
+                                                ) : (
+                                                    <div className="w-full h-full flex items-center justify-center bg-logo-yellow/10">
+                                                        <UserCircle className="w-6 h-6 text-logo-yellow" />
+                                                    </div>
+                                                )}
+                                            </div>
+                                            <div className="flex-1 min-w-0">
+                                                <p className="font-bold text-heading truncate">{student.fullName}</p>
+                                                <p className="text-[10px] text-slate-500 font-medium truncate">{student.email}</p>
+                                            </div>
+                                            <div className={`w-2 h-2 rounded-full bg-emerald-500 shadow-lg shadow-emerald-500/20`} />
+                                        </div>
+                                    ))
+                                )}
+                            </div>
+
+                            <div className="p-4 bg-card/30 border-t border-divider">
+                                <button
+                                    onClick={() => setShowStudentsModal(false)}
+                                    className="w-full py-3 rounded-xl bg-elevated border border-divider text-heading font-bold text-xs uppercase tracking-widest hover:bg-white/5 transition-all"
+                                >
+                                    Fermer
+                                </button>
+                            </div>
+                        </motion.div>
+                    </div>
+                )}
+            </AnimatePresence>
 
             {/* ── Header ── */}
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
                 <div className="space-y-5">
                     <div className="flex items-center gap-4">
-                        <div className={`w-14 h-14 rounded-2xl ${activeHub === 'academic' ? 'bg-indigo-500/10 border-indigo-500/20' : 'bg-amber-500/10 border-amber-500/20'} border flex items-center justify-center`}>
-                            {activeHub === 'academic' ? <GraduationCap className="w-7 h-7 text-indigo-400" /> : <Globe className="w-7 h-7 text-amber-400" />}
+                        <div className={`w-14 h-14 rounded-2xl ${activeHub === 'academic' ? 'bg-logo-blue/10 border-logo-blue/20' : 'bg-amber-500/10 border-amber-500/20'} border flex items-center justify-center`}>
+                            {activeHub === 'academic' ? <GraduationCap className="w-7 h-7 text-logo-blue" /> : <Globe className="w-7 h-7 text-amber-400" />}
                         </div>
                         <div>
                             <h2 className="text-4xl font-black text-heading tracking-tight">
@@ -319,7 +459,7 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
                         <div className="flex items-center p-1.5 bg-white/[0.03] border border-divider-soft rounded-2xl w-fit">
                             <button
                                 onClick={() => handleHubChange('academic')}
-                                className={`px-5 py-2.5 rounded-xl text-[11px] font-bold flex items-center gap-2.5 transition-all ${activeHub === 'academic' ? 'bg-indigo-500 text-heading shadow-lg shadow-indigo-500/20' : 'text-subtle hover:text-heading'}`}
+                                className={`px-5 py-2.5 rounded-xl text-[11px] font-bold flex items-center gap-2.5 transition-all ${activeHub === 'academic' ? 'bg-logo-blue text-heading shadow-lg shadow-logo-blue/20' : 'text-subtle hover:text-heading'}`}
                             >
                                 <GraduationCap className="w-4 h-4" />
                                 Académique
@@ -438,7 +578,7 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
                                     {/* Level badge */}
                                     {course.level?.name && (
                                         <div className="absolute top-4 right-4">
-                                            <span className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-black/40 text-heading/80 border border-divider backdrop-blur-md">
+                                            <span className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-black/60 text-white/90 border border-white/10 backdrop-blur-md shadow-xl">
                                                 {course.level.name}
                                             </span>
                                         </div>
@@ -520,7 +660,7 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
                                     </span>
                                 )}
                                 {(selectedCourse?.subject || selectedCourse?.language) && (
-                                    <span className="px-2.5 py-1 rounded-md text-[10px] font-bold bg-card border border-divider text-body">
+                                    <span className="px-2.5 py-1 rounded-md text-[10px] font-bold bg-card border border-divider text-heading">
                                         {selectedCourse.subject || selectedCourse.language}
                                     </span>
                                 )}
@@ -867,6 +1007,15 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
                     {view === 'grid' ? renderGridView() : renderDetailsView()}
                 </motion.div>
             </AnimatePresence>
+
+            {/* Course Completion Celebration */}
+            <CourseCompletionModal
+                isOpen={showCelebration}
+                onClose={() => setShowCelebration(false)}
+                courseName={celebrationData.courseName}
+                xpEarned={celebrationData.xpEarned}
+                newAchievements={celebrationData.newAchievements}
+            />
         </div>
     );
 };

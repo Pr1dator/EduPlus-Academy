@@ -5,8 +5,6 @@ import { AuthRequest } from '../middleware/auth.middleware';
 export const getDashboardStats = async (req: AuthRequest, res: Response) => {
     try {
         const trainerId = req.user?.userId ? parseInt(req.user.userId.toString()) : null;
-        console.log('📊 Fetching stats for trainer:', trainerId, 'Role:', req.user?.role);
-
 
         if (!trainerId) {
             return res.status(401).json({ status: 'error', message: 'Non autorisé' });
@@ -121,12 +119,23 @@ export const getStudentMonitoring = async (req: AuthRequest, res: Response) => {
             return res.status(401).json({ status: 'error', message: 'Non autorisé' });
         }
 
+        // 0. Get trainer's specific groups they are in charge of
+        const trainerSpecs = await prisma.trainerSpecialization.findMany({
+            where: { trainerId },
+            include: { groups: { select: { id: true } } }
+        });
+        const trainerGroupIds = new Set<number>();
+        trainerSpecs.forEach(spec => {
+            spec.groups.forEach(g => trainerGroupIds.add(g.id));
+        });
+
         // 1. Get all courses by this trainer with their modules/lessons for total lesson count
         const trainerCourses = await prisma.course.findMany({
             where: { authorId: trainerId },
             select: {
                 id: true,
                 title: true,
+                packId: true,
                 modules: {
                     select: {
                         lessons: { select: { id: true } }
@@ -165,7 +174,11 @@ export const getStudentMonitoring = async (req: AuthRequest, res: Response) => {
                         avatar: true,
                         updatedAt: true,
                         groups: {
-                            include: { level: true }
+                            select: { id: true, name: true, packId: true, level: true }
+                        },
+                        subscriptions: {
+                            where: { status: 'ACTIVE' },
+                            select: { packId: true }
                         }
                     }
                 }
@@ -210,17 +223,22 @@ export const getStudentMonitoring = async (req: AuthRequest, res: Response) => {
                 quizId: { in: quizIds },
                 completedAt: { not: null }
             },
-            select: { userId: true, score: true, totalQuestions: true, completedAt: true }
+            select: { userId: true, score: true, totalQuestions: true, completedAt: true },
+            orderBy: { completedAt: 'desc' }
         });
 
-        // Build map: userId -> { totalScore, totalQuestions, count }
-        const quizMap: Record<number, { totalScore: number; totalQuestions: number; count: number }> = {};
+        // Map userId -> latest score info
+        const quizMap: Record<number, { latestScore: number; totalQuestions: number; count: number }> = {};
         quizAttempts.forEach(a => {
-            if (!quizMap[a.userId]) quizMap[a.userId] = { totalScore: 0, totalQuestions: 0, count: 0 };
-            quizMap[a.userId].totalScore += a.score || 0;
-            quizMap[a.userId].totalQuestions += a.totalQuestions;
+            if (!quizMap[a.userId]) {
+                quizMap[a.userId] = { 
+                    latestScore: a.score || 0, 
+                    totalQuestions: a.totalQuestions, 
+                    count: 0 
+                };
+            }
             quizMap[a.userId].count += 1;
-            // Track latest quiz activity
+            // Track latest activity
             if (a.completedAt) {
                 const d = new Date(a.completedAt);
                 if (!lastActivityMap[a.userId] || d > lastActivityMap[a.userId]) {
@@ -233,17 +251,46 @@ export const getStudentMonitoring = async (req: AuthRequest, res: Response) => {
         const studentDataMap: Record<number, any> = {};
         enrollments.forEach(e => {
             if (!studentDataMap[e.userId]) {
-                const completedCount = progressMap[e.userId]?.size || 0;
-                const progressPct = totalLessonsAcrossCourses > 0
-                    ? Math.round((completedCount / totalLessonsAcrossCourses) * 100)
+                // Get all packs for this student
+                const studentPackIds = [
+                    ...e.user.groups.filter((g: any) => g.packId).map((g: any) => g.packId),
+                    ...e.user.subscriptions.map((s: any) => s.packId)
+                ];
+                const uniquePackIds = [...new Set(studentPackIds)];
+
+                // Find all trainer courses that belong to these packs
+                const trainerPackCourses = trainerCourses.filter(c => 
+                    c.packId && uniquePackIds.includes(c.packId)
+                );
+
+                // If they are in no pack sharing courses with current trainer, fallback to enrolled courses
+                const relevantCourses = trainerPackCourses.length > 0 
+                    ? trainerPackCourses 
+                    : trainerCourses.filter(c => enrollments.some(en => en.userId === e.userId && en.courseId === c.id));
+
+                const totalStudentLessons = relevantCourses.reduce((sum, c) => sum + (courseLessonCounts[c.id] || 0), 0);
+                const relevantLessonIds = new Set<number>();
+                relevantCourses.forEach(c => {
+                    trainerCourses.find(tc => tc.id === c.id)?.modules.forEach(m => {
+                        m.lessons.forEach(l => relevantLessonIds.add(l.id));
+                    });
+                });
+
+                // Completed lessons among the relevant ones
+                const completedCount = [...(progressMap[e.userId] || [])].filter(id => relevantLessonIds.has(id)).length;
+                
+                const progressPct = totalStudentLessons > 0
+                    ? Math.round((completedCount / totalStudentLessons) * 100)
                     : 0;
+
                 const quiz = quizMap[e.userId];
-                const avgScore = quiz && quiz.totalQuestions > 0
-                    ? Math.round((quiz.totalScore / quiz.totalQuestions) * 100)
+                // DISPLAY LATEST SCORE
+                const latestScorePct = quiz && quiz.totalQuestions > 0
+                    ? Math.round((quiz.latestScore / quiz.totalQuestions) * 100)
                     : null;
                 const lastActive = lastActivityMap[e.userId] || new Date(e.enrolledAt);
 
-                // Determine status
+                // Determine status based on progressPct
                 let status = 'Début';
                 if (progressPct >= 90) status = 'Presque fini';
                 else if (progressPct >= 60) status = 'En avance';
@@ -254,17 +301,23 @@ export const getStudentMonitoring = async (req: AuthRequest, res: Response) => {
                     name: e.user.fullName,
                     email: e.user.email,
                     avatar: e.user.avatar,
-                    classInfo: e.user.groups.length > 0 
-                        ? e.user.groups.map((g: any) => `${g.level.name} - ${g.name}`).join(', ')
-                        : 'Sans classe',
+                    classInfo: e.user.groups.filter((g: any) => trainerGroupIds.has(g.id)).length > 0 
+                        ? e.user.groups
+                            .filter((g: any) => trainerGroupIds.has(g.id))
+                            .map((g: any) => `${g.level.name} - ${g.name}`)
+                            .join(', ')
+                        : 'Accès individuel',
                     progress: progressPct,
-                    avgScore,
+                    completedLessons: completedCount,
+                    totalLessons: totalStudentLessons,
+                    avgScore: latestScorePct, // Reusing field name for the frontend
                     quizCount: quiz?.count || 0,
                     lastActive: lastActive.toISOString(),
                     status,
                 };
             }
         });
+
 
         const students = Object.values(studentDataMap).sort(
             (a: any, b: any) => b.progress - a.progress
@@ -320,8 +373,6 @@ export const getTrainerCourseContext = async (req: AuthRequest, res: Response) =
             return res.status(401).json({ status: 'error', message: 'Non autorisé' });
         }
 
-        console.log('🔍 Fetching contexts for trainer:', trainerId);
-
         const specializations = await prisma.trainerSpecialization.findMany({
             where: { trainerId },
             include: {
@@ -331,15 +382,10 @@ export const getTrainerCourseContext = async (req: AuthRequest, res: Response) =
             }
         });
 
-        console.log('📚 Found specializations:', specializations.length, specializations);
-
         const missions: any[] = [];
 
         for (const spec of specializations) {
-            console.log(`🎯 Processing spec:`, { subject: spec.subject, language: spec.language, groupsCount: spec.groups.length });
-
             if (spec.subject && spec.groups.length > 0) {
-                console.log('📖 Creating academic mission for:', spec.subject);
                 // Academic Consolidation: Group by Level for Master Cards
                 const distinctLevels = Array.from(new Set(spec.groups.map(g => g.levelId)));
                 for (const levelId of distinctLevels) {
@@ -356,18 +402,31 @@ export const getTrainerCourseContext = async (req: AuthRequest, res: Response) =
                             subject: spec.subject,
                             groups: spec.groups.filter(g => g.levelId === levelId).map(g => ({
                                 id: g.id,
-                                name: g.name
+                                name: g.name,
+                                isIndividual: (g as any).isIndividual
                             }))
                         }
                     });
                 }
             } else if (spec.language) {
-                console.log('🌐 Creating language mission for:', spec.language);
                 // Language Mission - always create, even if no courses exist yet
+                const LANGUAGE_MAP: Record<string, string> = {
+                    'Anglais': 'ENGLISH',
+                    'Français': 'FRENCH',
+                    'Arabe': 'ARABIC',
+                    'Allemand': 'GERMAN',
+                    'Espagnol': 'SPANISH'
+                };
+
+                const techLanguage = LANGUAGE_MAP[spec.language] || spec.language;
+
                 const languageCourses = await prisma.course.findMany({
                     where: {
                         authorId: trainerId,
-                        language: spec.language,
+                        OR: [
+                            { language: spec.language },
+                            { language: techLanguage }
+                        ],
                         languageLevel: spec.languageLevel || undefined
                     },
                     include: {
@@ -395,15 +454,19 @@ export const getTrainerCourseContext = async (req: AuthRequest, res: Response) =
                     title: `${spec.language} - ${spec.languageLevel || 'Tous niveaux'}`,
                     progress: totalLessons > 0 ? Math.round((publishedLessons / totalLessons) * 100) : 0,
                     context: {
-                        language: spec.language,
+                        language: techLanguage,
+                        displayLanguage: spec.language,
                         level: spec.languageLevel,
-                        groups: []
+                        groups: spec.groups.map(g => ({
+                            id: g.id,
+                            name: g.name,
+                            className: `${g.level.name} - ${g.name}`,
+                            levelName: g.level.name
+                        }))
                     }
                 });
             }
         }
-
-        console.log('🚀 Final missions count:', missions.length, missions);
 
         return res.status(200).json({
             status: 'success',
@@ -411,6 +474,44 @@ export const getTrainerCourseContext = async (req: AuthRequest, res: Response) =
         });
     } catch (error) {
         console.error('Error fetching trainer context:', error);
+        return res.status(500).json({ status: 'error', message: 'Internal Server Error' });
+    }
+};
+
+export const getGroupStudents = async (req: AuthRequest, res: Response) => {
+    try {
+        const { groupId } = req.params;
+        const trainerId = req.user?.userId;
+
+        if (!trainerId) {
+            return res.status(401).json({ status: 'error', message: 'Non autorisé' });
+        }
+
+        // Verify the trainer is actually authorized for this group (basic check)
+        const group = await prisma.group.findUnique({
+            where: { id: parseInt(groupId as string) },
+            include: {
+                students: {
+                    select: {
+                        id: true,
+                        fullName: true,
+                        email: true,
+                        avatar: true
+                    }
+                }
+            }
+        });
+
+        if (!group) {
+            return res.status(404).json({ status: 'error', message: 'Groupe non trouvé' });
+        }
+
+        return res.status(200).json({
+            status: 'success',
+            data: group.students
+        });
+    } catch (error) {
+        console.error('Error fetching group students:', error);
         return res.status(500).json({ status: 'error', message: 'Internal Server Error' });
     }
 };

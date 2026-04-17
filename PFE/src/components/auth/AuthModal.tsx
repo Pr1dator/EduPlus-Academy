@@ -76,7 +76,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess }) => 
                         initial={{ opacity: 0, scale: 0.9, y: 20 }}
                         animate={{ opacity: 1, scale: 1, y: 0 }}
                         exit={{ opacity: 0, scale: 0.9, y: 20 }}
-                        className="relative w-full max-w-lg bg-card border border-divider rounded-[2.5rem] overflow-hidden shadow-2xl"
+                        className="relative w-full max-w-lg bg-card border border-divider rounded-[2.5rem] overflow-hidden shadow-2xl text-base [&_.text-xs]:text-sm [&_.text-sm]:text-base"
                     >
                         {/* Ambient Glow */}
                         <div className="absolute -top-24 -left-24 w-64 h-64 bg-logo-blue/10 blur-[80px] rounded-full pointer-events-none" />
@@ -115,6 +115,8 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess }) => 
                                     <label className="text-[10px] font-black uppercase tracking-widest text-subtle pl-4">Email</label>
                                     <input
                                         type="email"
+                                        name="email"
+                                        autoComplete="email"
                                         value={email}
                                         onChange={(e) => setEmail(e.target.value)}
                                         placeholder="email@exemple.com"
@@ -127,6 +129,8 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess }) => 
                                     <div className="relative group/input">
                                         <input
                                             type={showPassword ? "text" : "password"}
+                                            name="password"
+                                            autoComplete="current-password"
                                             value={password}
                                             onChange={(e) => setPassword(e.target.value)}
                                             placeholder="••••••••"

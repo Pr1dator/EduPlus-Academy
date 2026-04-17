@@ -10,6 +10,13 @@ interface GeneratedQuestion {
     correctOption: number;
 }
 
+interface PlacementGenerationParams {
+    language: string;
+    level: string;
+    numberOfQuestions?: number;
+    sourceText?: string;
+}
+
 export const generateQuizFromText = async (
     textContent: string,
     numberOfQuestions: number = 10,
@@ -78,6 +85,93 @@ correctOption est l'index (0-3) de la bonne réponse dans le tableau options.`
     });
 };
 
+const normalizeLanguageName = (language: string): string => {
+    const map: Record<string, string> = {
+        FRENCH: 'français',
+        ENGLISH: 'anglais',
+        ITALIAN: 'italien',
+        SPANISH: 'espagnol',
+        GERMAN: 'allemand',
+    };
+    return map[language] || language.toLowerCase();
+};
+
+export const generatePlacementQuestions = async ({
+    language,
+    level,
+    numberOfQuestions = 12,
+    sourceText,
+}: PlacementGenerationParams): Promise<GeneratedQuestion[]> => {
+    const langName = normalizeLanguageName(language);
+    const modeInstruction = sourceText && sourceText.trim().length > 50
+        ? `Base tes questions prioritairement sur le contenu fourni, mais ajuste la difficulté au niveau ${level}.`
+        : `Génère des questions originales adaptées au niveau ${level} en ${langName}.`;
+
+    const completion = await groq.chat.completions.create({
+        messages: [
+            {
+                role: 'system',
+                content: `Tu es un expert en évaluation linguistique (test de niveau).
+Crée un QCM de placement avec exactement ${numberOfQuestions} questions pour un apprenant de niveau ${level} en ${langName}.
+Chaque question doit avoir exactement 4 options, avec une seule bonne réponse.
+Évite les ambiguïtés et les formulations pièges.
+${modeInstruction}
+
+Retourne strictement un JSON de cette forme :
+{
+  "questions": [
+    {
+      "questionText": "Question ...",
+      "options": ["A", "B", "C", "D"],
+      "correctOption": 0
+    }
+  ]
+}`
+            },
+            {
+                role: 'user',
+                content: sourceText && sourceText.trim().length > 50
+                    ? `Contenu source:\n${sourceText.substring(0, 12000)}`
+                    : `Génère maintenant le test de niveau ${level} en ${langName}.`
+            }
+        ],
+        model: 'llama-3.3-70b-versatile',
+        response_format: { type: 'json_object' },
+        temperature: 0.4,
+        max_tokens: 4096,
+    });
+
+    const content = completion.choices[0]?.message?.content;
+    if (!content) throw new Error('No response from AI');
+
+    const parsed = JSON.parse(content);
+    if (!parsed.questions || !Array.isArray(parsed.questions)) {
+        throw new Error('Invalid AI response format');
+    }
+
+    return parsed.questions.map((q: GeneratedQuestion) => {
+        const options = Array.isArray(q.options) ? q.options.slice(0, 4) : [];
+        if (options.length !== 4) {
+            throw new Error('Each generated question must have exactly 4 options');
+        }
+        const correct = typeof q.correctOption === 'number' ? q.correctOption : 0;
+        const safeCorrect = Math.min(Math.max(correct, 0), 3);
+        const correctText = options[safeCorrect];
+
+        const shuffled = [...options];
+        for (let i = shuffled.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        }
+
+        return {
+            questionText: q.questionText,
+            options: shuffled,
+            correctOption: shuffled.indexOf(correctText),
+        };
+    });
+};
+
 export const extractTextFromPdf = async (filePath: string): Promise<string> => {
     const absolutePath = path.resolve(filePath);
     const dataBuffer = fs.readFileSync(absolutePath);
@@ -92,7 +186,7 @@ interface StudentProfile {
     name: string;
     level: string;
     subscribedPacks: string[];
-    enrolledCourses: Array<{ title: string; subject: string; progress: number }>;
+    enrolledCourses: Array<{ title: string; subject: string; progress: number; completedLessons?: number; totalLessons?: number }>;
     quizResults: Array<{ quizTitle: string; score: number; total: number; subject: string }>;
     weakAreas: string[];
     strongAreas: string[];
@@ -160,7 +254,7 @@ Niveau: ${profile.level}
 Packs abonnés: ${profile.subscribedPacks.join(', ') || 'Aucun'}
 
 Cours inscrits et progression :
-${profile.enrolledCourses.map(c => `- ${c.title} (${c.subject}) : ${c.progress}% complété`).join('\n') || 'Aucun cours commencé'}
+${profile.enrolledCourses.map(c => `- ${c.title} (${c.subject}) : ${c.progress}% complété${c.completedLessons != null ? ` (${c.completedLessons}/${c.totalLessons} leçons terminées)` : ''}`).join('\n') || 'Aucun cours commencé'}
 
 Résultats de quiz :
 ${profile.quizResults.map(q => `- ${q.quizTitle} (${q.subject}) : ${q.score}/${q.total} (${Math.round(q.score / q.total * 100)}%)`).join('\n') || 'Aucun quiz passé'}

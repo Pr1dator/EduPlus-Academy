@@ -26,7 +26,7 @@ interface PedagogicalContext {
         subject?: string;
         language?: string;
         level?: string;
-        groups?: Array<{ id: number; name: string }>;
+        groups?: Array<{ id: number; name: string; isIndividual?: boolean }>;
     };
 }
 
@@ -41,40 +41,18 @@ const CourseManagementLanding: React.FC<CourseManagementLandingProps> = ({ onCre
     const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
-        console.log('👤 Current user:', user);
-        console.log('🔑 User role:', user?.role);
-        
-        // Only fetch contexts if user is authenticated and is a trainer
         if (!user || user.role !== 'TRAINER') {
-            console.log('❌ User not authenticated or not a trainer');
             setIsLoading(false);
             return;
         }
         
         const fetchContexts = async () => {
             try {
-                console.log('🎯 Fetching trainer contexts...');
-                console.log('🔑 Token exists:', !!localStorage.getItem('token'));
-                console.log('👤 User from storage:', JSON.parse(localStorage.getItem('user') || '{}'));
-                
                 const response = await api.get('/trainer/get-context');
-                console.log('📊 API Response:', response.data);
-                console.log('📊 Response status:', response.status);
-                console.log('📊 Response headers:', response.headers);
-                
                 const missions = response.data.data.missions || [];
-                console.log('🚀 Missions:', missions);
-                console.log('🚀 Missions length:', missions.length);
-                
                 setContexts(missions);
             } catch (error) {
                 console.error("Failed to fetch trainer contexts", error);
-                if (error && typeof error === 'object' && 'response' in error) {
-                    const axiosError = error as any;
-                    console.error("Error response:", axiosError.response);
-                    console.error("Error status:", axiosError.response?.status);
-                    console.error("Error data:", axiosError.response?.data);
-                }
             } finally {
                 setIsLoading(false);
             }
@@ -84,10 +62,6 @@ const CourseManagementLanding: React.FC<CourseManagementLandingProps> = ({ onCre
 
     const academicContexts = contexts.filter(c => c.type === 'ACADEMIC');
     const languageContexts = contexts.filter(c => c.type === 'LANGUAGE');
-
-    console.log('📚 Academic contexts:', academicContexts);
-    console.log('🌐 Language contexts:', languageContexts);
-    console.log('📊 Total contexts:', contexts.length);
 
     if (isLoading) {
         return (
@@ -150,12 +124,20 @@ const CourseManagementLanding: React.FC<CourseManagementLandingProps> = ({ onCre
                     <div className="space-y-2">
                         <h3 className="text-3xl font-black text-heading leading-tight group-hover:text-logo-yellow transition-colors break-words">
                             {item.title}
+                            {item.context.groups && item.context.groups.length > 0 && item.context.groups.every(g => g.isIndividual) && (
+                                <span className="ml-3 text-amber-600 dark:text-amber-500/50 text-xl font-bold uppercase tracking-widest">(Indiv.)</span>
+                            )}
                         </h3>
                         <div className="flex items-center gap-2 text-subtle text-[10px] font-black uppercase tracking-[0.2em]">
                             <Users className="w-3.5 h-3.5" />
-                            {item.context.groups && item.context.groups.length > 0
-                                ? `${item.context.groups.length} Groupes Assignés`
-                                : 'Tous les élèves'}
+                            {(() => {
+                                const total = item.context.groups?.length || 0;
+                                const indiv = item.context.groups?.filter(g => g.isIndividual).length || 0;
+                                if (total === 0) return 'Tous les élèves';
+                                if (indiv === total) return `${total} ${total > 1 ? 'Étudiants Individuels' : 'Étudiant Individuel'}`;
+                                if (indiv > 0) return `${total} Groupes (${indiv} Indiv.)`;
+                                return `${total} Groupes Assignés`;
+                            })()}
                         </div>
                     </div>
                 </div>
@@ -210,10 +192,11 @@ const CourseManagementLanding: React.FC<CourseManagementLandingProps> = ({ onCre
                                                 {item.context.groups.map((group: any) => (
                                                     <button
                                                         key={group.id}
-                                                        onClick={() => onManageCourses({ ...item.context, groupId: group.id, groupName: group.name })}
-                                                        className="px-4 py-3 rounded-2xl bg-card border border-divider-soft hover:border-logo-yellow/30 hover:bg-logo-yellow/5 transition-all text-[10px] font-black uppercase tracking-widest text-body hover:text-heading group/groupbtn"
+                                                        onClick={() => onManageCourses({ ...item.context, groupId: group.id, groupName: group.name, isIndividual: group.isIndividual })}
+                                                        className={`px-4 py-3 rounded-2xl bg-card border border-divider-soft hover:border-logo-yellow/30 hover:bg-logo-yellow/5 transition-all text-[10px] font-black uppercase tracking-widest text-body hover:text-heading group/groupbtn flex items-center justify-center gap-2 ${group.isIndividual ? 'border-amber-500/20 bg-amber-500/5' : ''}`}
                                                     >
-                                                        Groupe {group.name}
+                                                        {group.isIndividual && <span className="text-amber-500 text-[10px]">👤</span>}
+                                                        <span>{group.isIndividual ? `Indiv. ${group.name}` : `Groupe ${group.name}`}</span>
                                                     </button>
                                                 ))}
                                             </div>
