@@ -151,13 +151,13 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
     return (
         <div className="max-w-6xl mx-auto space-y-10 pb-20">
             {/* --- HERO SECTION --- */}
-            <div className={`relative p-10 rounded-[3.5rem] bg-white/[0.03] border border-white/10 overflow-hidden group`}>
+            <div className={`relative p-10 rounded-[3.5rem] bg-white/[0.03] border border-divider overflow-hidden group`}>
                 <div className={`absolute top-0 right-0 w-[500px] h-[500px] bg-${themeColor}/10 blur-[120px] rounded-full -mr-40 -mt-40 transition-all duration-700 group-hover:bg-${themeColor}/20`} />
 
                 <div className="relative z-10 flex flex-col md:flex-row items-center gap-10">
                     <div className="relative group/avatar">
                         <div
-                            className={`w-40 h-40 rounded-[3rem] bg-gradient-to-br ${isStudent ? 'from-logo-blue to-blue-600' : 'from-logo-yellow to-yellow-600'} flex items-center justify-center font-black text-white text-6xl shadow-2xl ${themeShadow} border-4 border-white/10 overflow-hidden relative transition-transform duration-500 group-hover/avatar:scale-[1.02]`}
+                            className={`w-40 h-40 rounded-[3rem] bg-gradient-to-br ${isStudent ? 'from-logo-blue to-blue-600' : 'from-logo-yellow to-yellow-600'} flex items-center justify-center font-black text-heading text-6xl shadow-2xl ${themeShadow} border-4 border-divider overflow-hidden relative transition-transform duration-500 group-hover/avatar:scale-[1.02]`}
                         >
                             {avatar ? (
                                 <img src={getImageUrl(avatar)} alt="Profile" className="w-full h-full object-cover" />
@@ -169,13 +169,13 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
                                 onClick={() => fileInputRef.current?.click()}
                                 className="absolute inset-0 bg-black/60 opacity-0 group-hover/avatar:opacity-100 transition-all duration-300 flex flex-col items-center justify-center cursor-pointer backdrop-blur-sm"
                             >
-                                <Camera size={32} className="text-white mb-2" />
-                                <span className="text-[10px] font-black uppercase tracking-widest text-white">Changer</span>
+                                <Camera size={32} className="text-heading mb-2" />
+                                <span className="text-[10px] font-black uppercase tracking-widest text-heading">Changer</span>
                             </div>
                         </div>
 
                         {uploading && (
-                            <div className="absolute -bottom-2 -right-2 w-10 h-10 bg-black border border-white/10 rounded-full flex items-center justify-center">
+                            <div className="absolute -bottom-2 -right-2 w-10 h-10 bg-black border border-divider rounded-full flex items-center justify-center">
                                 <Loader2 size={20} className="text-logo-blue animate-spin" />
                             </div>
                         )}
@@ -184,7 +184,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
 
                     <div className="text-center md:text-left flex-1">
                         <div className="flex flex-wrap items-center justify-center md:justify-start gap-4 mb-4">
-                            <h2 className="text-5xl font-black text-white tracking-tight">{fullName}</h2>
+                            <h2 className="text-5xl font-black text-heading tracking-tight">{fullName}</h2>
                             <span className={`px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-${themeColor}/20 text-${themeColor} border border-${themeColor}/30 flex items-center gap-2`}>
                                 {role === 'ADMIN' ? <ShieldCheck size={14} /> : role === 'TRAINER' ? <Briefcase size={14} /> : <UserIcon size={14} />}
                                 {role === 'ADMIN' ? 'Administrateur' : role === 'TRAINER' ? 'Formateur' : 'Étudiant'}
@@ -192,12 +192,12 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
                         </div>
 
                         <div className="flex flex-wrap items-center justify-center md:justify-start gap-6">
-                            <div className="flex items-center gap-2 text-slate-400 group/info cursor-default font-medium">
+                            <div className="flex items-center gap-2 text-body group/info cursor-default font-medium">
                                 <Mail size={16} className={`group-hover/info:text-${themeColor} transition-colors`} />
                                 <span className="text-sm">{email}</span>
                             </div>
                             {phone && (
-                                <div className="flex items-center gap-2 text-slate-400 group/info cursor-default font-medium">
+                                <div className="flex items-center gap-2 text-body group/info cursor-default font-medium">
                                     <Phone size={16} className={`group-hover/info:text-${themeColor} transition-colors`} />
                                     <span className="text-sm">{phone}</span>
                                 </div>
@@ -206,13 +206,13 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
                     </div>
 
                     <div className="hidden lg:flex gap-4">
-                        <div className="p-6 rounded-[2rem] bg-white/5 border border-white/10 text-center min-w-[120px]">
-                            <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">Impact</p>
-                            <span className="text-2xl font-black text-white">4.8</span>
+                        <div className="p-6 rounded-[2rem] bg-card border border-divider text-center min-w-[120px]">
+                            <p className="text-[10px] font-black text-subtle uppercase tracking-widest mb-1">Impact</p>
+                            <span className="text-2xl font-black text-heading">4.8</span>
                         </div>
-                        <div className="p-6 rounded-[2rem] bg-white/5 border border-white/10 text-center min-w-[120px]">
-                            <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">Actif</p>
-                            <span className="text-2xl font-black text-white">92%</span>
+                        <div className="p-6 rounded-[2rem] bg-card border border-divider text-center min-w-[120px]">
+                            <p className="text-[10px] font-black text-subtle uppercase tracking-widest mb-1">Actif</p>
+                            <span className="text-2xl font-black text-heading">92%</span>
                         </div>
                     </div>
                 </div>
@@ -220,10 +220,10 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
                 <div className="lg:col-span-2 space-y-10">
-                    <form onSubmit={handleGeneralSubmit} className="bg-white/5 border border-white/10 rounded-[3rem] p-10 space-y-10">
-                        <div className="flex items-center justify-between">
-                            <h3 className="text-2xl font-black text-white flex items-center gap-4">
-                                <div className={`w-10 h-10 rounded-xl bg-${themeColor}/10 flex items-center justify-center text-${themeColor}`}>
+                    <form onSubmit={handleGeneralSubmit} className="bg-card border border-divider rounded-[3rem] p-10 space-y-10">
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 sm:gap-2">
+                            <h3 className="text-2xl font-black text-heading flex items-center gap-4">
+                                <div className={`w-10 h-10 rounded-xl bg-${themeColor}/10 flex items-center justify-center  text-${themeColor}`}>
                                     <Edit3 size={20} />
                                 </div>
                                 Informations du Compte
@@ -231,7 +231,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
                             <button
                                 type="submit"
                                 disabled={loading}
-                                className={`px-8 py-3 rounded-2xl bg-${themeColor} ${isStudent ? 'text-white' : 'text-black'} font-black uppercase tracking-widest text-[11px] hover:scale-105 active:scale-95 transition-all shadow-xl shadow-${themeColor}/20 disabled:opacity-50 flex items-center gap-2`}
+                                className={`px-8 py-3 rounded-2xl w-auto max-w-xs sm:max-w-none self-start bg-${themeColor} ${isStudent ? 'text-heading' : 'text-black'} font-black uppercase tracking-widest text-[11px] hover:scale-105 active:scale-95 transition-all shadow-xl shadow-${themeColor}/20 disabled:opacity-50 flex items-center gap-2`}
                             >
                                 {loading ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
                                 {loading ? 'Enregistrement...' : 'Enregistrer'}
@@ -240,88 +240,127 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                             <div className="space-y-3">
-                                <label className="text-[10px] font-black uppercase text-slate-500 tracking-[0.2em] ml-2">Nom Complet</label>
+                                <label className="text-[10px] font-black uppercase text-subtle tracking-[0.2em] ml-2">Nom Complet</label>
                                 <input
                                     type="text"
                                     value={fullName}
                                     onChange={(e) => setFullName(e.target.value)}
-                                    className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white font-bold focus:outline-none focus:border-white/20 transition-all"
+                                    className="w-full bg-card border border-divider rounded-2xl px-6 py-4 text-heading font-bold focus:outline-none focus:border-divider transition-all"
                                     placeholder="ex: Sarah Connor"
                                 />
                             </div>
                             <div className="space-y-3">
-                                <label className="text-[10px] font-black uppercase text-slate-500 tracking-[0.2em] ml-2">Email Professionnel</label>
+                                <label className="text-[10px] font-black uppercase text-subtle tracking-[0.2em] ml-2">Email Professionnel</label>
                                 <input
                                     type="email"
                                     value={email}
                                     onChange={(e) => setEmail(e.target.value)}
-                                    className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white font-bold focus:outline-none focus:border-white/20 transition-all"
+                                    className="w-full bg-card border border-divider rounded-2xl px-6 py-4 text-heading font-bold focus:outline-none focus:border-divider transition-all"
                                     placeholder="sarah@eduplus.com"
                                 />
                             </div>
                             <div className="space-y-3">
-                                <label className="text-[10px] font-black uppercase text-slate-500 tracking-[0.2em] ml-2">Téléphone</label>
+                                <label className="text-[10px] font-black uppercase text-subtle tracking-[0.2em] ml-2">Téléphone</label>
                                 <input
                                     type="text"
                                     value={phone}
                                     onChange={(e) => setPhone(e.target.value)}
-                                    className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white font-bold focus:outline-none focus:border-white/20 transition-all"
+                                    className="w-full bg-card border border-divider rounded-2xl px-6 py-4 text-heading font-bold focus:outline-none focus:border-divider transition-all"
                                     placeholder="+216 -- --- ---"
                                 />
                             </div>
                             {isStudent && (
-                                <div className="space-y-3">
-                                    <label className="text-[10px] font-black uppercase text-slate-500 tracking-[0.2em] ml-2">Niveau Académique</label>
-                                    <div className="w-full bg-white/[0.02] border border-white/5 rounded-2xl px-6 py-4 text-logo-blue font-bold opacity-70">
-                                        {user?.academicLevel?.replace(/_/g, ' ') || "Non spécifié"}
-                                    </div>
-                                </div>
+                                <>
+                                    {/* Academic Level - Show if Academic path or if explicitly set */}
+                                    {(user?.studentGoal === 'ACADEMIC' || !user?.studentGoal) && (
+                                        <div className="space-y-3">
+                                            <label className="text-[10px] font-black uppercase text-subtle tracking-[0.2em] ml-2">Niveau Académique</label>
+                                            <div className="w-full bg-white/[0.02] border border-divider-soft rounded-2xl px-6 py-4 text-logo-blue font-bold opacity-70">
+                                                {user?.level?.name || user?.academicLevel?.replace(/_/g, ' ') || "Non spécifié"}
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {/* Language Information */}
+                                    {user?.studentGoal === 'LANGUAGES' ? (
+                                        <div className="space-y-3">
+                                            <label className="text-[10px] font-black uppercase text-subtle tracking-[0.2em] ml-2">Parcours Choisi</label>
+                                            <div className="w-full bg-white/[0.02] border border-divider-soft rounded-2xl px-6 py-4 text-logo-blue font-bold opacity-70">
+                                                {Array.from(new Set(user.subscriptions
+                                                    ?.filter((sub: any) => (sub.pack?.category?.toLowerCase() === 'language' || sub.pack?.category?.toLowerCase() === 'langues'))
+                                                    ?.map((sub: any) => {
+                                                        const name = sub.pack?.name || '';
+                                                        if (name.includes('Anglais') || name.includes('English')) return 'Anglais';
+                                                        if (name.includes('Français') || name.includes('French')) return 'Français';
+                                                        if (name.includes('Italien') || name.includes('Italian')) return 'Italien';
+                                                        if (name.includes('Espagnol') || name.includes('Spanish')) return 'Espagnol';
+                                                        if (name.includes('Allemand') || name.includes('German')) return 'Allemand';
+                                                        return name;
+                                                    }) || [])).join(', ') || "Formation Langues"}
+                                            </div>
+                                        </div>
+                                    ) : (
+                                        user?.testResults && user.testResults.length > 0 && (
+                                            <div className="space-y-3">
+                                                <label className="text-[10px] font-black uppercase text-subtle tracking-[0.2em] ml-2">Niveau Linguistique</label>
+                                                <div className="w-full bg-white/[0.02] border border-divider-soft rounded-2xl px-6 py-4 text-logo-blue font-bold opacity-70">
+                                                    {user.testResults.map((r: any) => {
+                                                        const langMap: Record<string, string> = {
+                                                            'ENGLISH': 'Anglais', 'FRENCH': 'Français', 'ITALIAN': 'Italien', 'SPANISH': 'Espagnol', 'GERMAN': 'Allemand'
+                                                        };
+                                                        return `${langMap[r.language] || r.language}: ${r.assignedLevel}`;
+                                                    }).join(', ')}
+                                                </div>
+                                            </div>
+                                        )
+                                    )}
+                                </>
                             )}
                         </div>
                         <div className="space-y-3">
-                            <label className="text-[10px] font-black uppercase text-slate-500 tracking-[0.2em] ml-2">Biographie / Présentation</label>
+                            <label className="text-[10px] font-black uppercase text-subtle tracking-[0.2em] ml-2">Biographie / Présentation</label>
                             <textarea
                                 rows={4}
                                 value={bio}
                                 onChange={(e) => setBio(e.target.value)}
-                                className="w-full bg-white/5 border border-white/10 rounded-3xl px-6 py-4 text-white font-medium focus:outline-none focus:border-white/20 transition-all resize-none"
+                                className="w-full bg-card border border-divider rounded-3xl px-6 py-4 text-heading font-medium focus:outline-none focus:border-divider transition-all resize-none"
                                 placeholder="Dites-en plus sur vous..."
                             />
                         </div>
 
                         {/* --- SUBSCRIPTIONS SECTION --- */}
                         {isStudent && user?.subscriptions && user.subscriptions.length > 0 && (
-                            <div className="space-y-6 pt-10 border-t border-white/5">
+                            <div className="space-y-6 pt-10 border-t border-divider-soft">
                                 <div className="flex items-center justify-between">
                                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                                        <h3 className="text-xl font-black text-white flex items-center gap-3">
+                                        <h3 className="text-xl font-black text-heading flex items-center gap-3">
                                             <Layers size={18} className="text-logo-blue" />
                                             Mes Packs & Abonnements
                                         </h3>
                                         <button
                                             onClick={() => onNavigate?.('abonnements')}
-                                            className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-logo-blue hover:border-logo-blue/30 transition-all flex items-center gap-2 w-fit"
+                                            className="px-4 py-2 rounded-xl bg-card border border-divider text-[10px] font-black uppercase tracking-widest text-body hover:text-logo-blue hover:border-logo-blue/30 transition-all flex items-center gap-2 w-fit"
                                         >
                                             <Layers size={14} />
                                             Voir mes packs
                                         </button>
                                     </div>
-                                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">
+                                    <span className="text-[10px] font-black uppercase tracking-widest text-subtle">
                                         {user.subscriptions.length} Pack(s) Actif(s)
                                     </span>
                                 </div>
                                 <div className="grid grid-cols-1 gap-4">
                                     {user.subscriptions.map((sub: any) => (
-                                        <div key={sub.id} className="group p-6 rounded-3xl bg-white/[0.03] border border-white/10 hover:border-logo-blue/30 transition-all flex items-center justify-between">
+                                        <div key={sub.id} className="group p-6 rounded-3xl bg-white/[0.03] border border-divider hover:border-logo-blue/30 transition-all flex items-center justify-between">
                                             <div className="flex items-center gap-5">
                                                 <div className="w-14 h-14 rounded-2xl bg-logo-blue/10 flex items-center justify-center text-logo-blue group-hover:scale-110 transition-transform">
                                                     <BookOpen size={24} />
                                                 </div>
                                                 <div>
-                                                    <div className="text-white font-bold text-lg">{sub.pack?.name || 'Pack Académique'}</div>
+                                                    <div className="text-heading font-bold text-lg">{sub.pack?.name || 'Pack Académique'}</div>
                                                     <div className="flex items-center gap-3 mt-1">
-                                                        <span className="text-[10px] font-black uppercase text-slate-500 tracking-widest">{sub.type}</span>
-                                                        <span className="w-1 h-1 rounded-full bg-white/10" />
+                                                        <span className="text-[10px] font-black uppercase text-subtle tracking-widest">{sub.type}</span>
+                                                        <span className="w-1 h-1 rounded-full bg-elevated" />
                                                         <span className="text-[10px] font-black uppercase text-logo-blue tracking-widest">{sub.price} DT</span>
                                                     </div>
                                                 </div>
@@ -333,7 +372,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
                                                     }`}>
                                                     {sub.status === 'ACTIVE' ? 'Actif' : 'En attente'}
                                                 </div>
-                                                <p className="text-[9px] font-medium text-slate-500 italic">Depuis {new Date(sub.createdAt || Date.now()).toLocaleDateString()}</p>
+                                                <p className="text-[9px] font-medium text-subtle italic">Depuis {new Date(sub.createdAt || Date.now()).toLocaleDateString()}</p>
                                             </div>
                                         </div>
                                     ))}
@@ -343,8 +382,8 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
 
                         {role !== 'STUDENT' && (
                             <div className="space-y-3">
-                                <label className="text-[10px] font-black uppercase text-slate-500 tracking-[0.2em] ml-2">Domaine d'Expertise</label>
-                                <div className="w-full bg-white/[0.02] border border-white/5 rounded-2xl px-6 py-4 text-slate-400 font-bold opacity-70">
+                                <label className="text-[10px] font-black uppercase text-subtle tracking-[0.2em] ml-2">Domaine d'Expertise</label>
+                                <div className="w-full bg-white/[0.02] border border-divider-soft rounded-2xl px-6 py-4 text-body font-bold opacity-70">
                                     {user?.bio || "Expert EduPlus"}
                                 </div>
                             </div>
@@ -367,8 +406,8 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
                 </div>
 
                 <div className="space-y-10">
-                    <div className="bg-white/5 border border-white/10 rounded-[3rem] p-8 space-y-8">
-                        <h3 className="text-xl font-black text-white flex items-center gap-3">
+                    <div className="bg-card border border-divider rounded-[3rem] p-8 space-y-8">
+                        <h3 className="text-xl font-black text-heading flex items-center gap-3">
                             <Lock size={18} className={`text-${themeColor}`} />
                             Sécurité
                         </h3>
@@ -379,13 +418,13 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
                                     type={showPasswords ? "text" : "password"}
                                     value={currentPassword}
                                     onChange={(e) => setCurrentPassword(e.target.value)}
-                                    className="w-full bg-white/5 border border-white/10 rounded-2xl px-5 py-4 text-xs font-bold text-white focus:outline-none"
+                                    className="w-full bg-card border border-divider rounded-2xl px-5 py-4 text-xs font-bold text-heading focus:outline-none"
                                     placeholder="Mot de passe actuel"
                                 />
                                 <button
                                     type="button"
                                     onClick={() => setShowPasswords(!showPasswords)}
-                                    className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-600 hover:text-slate-400"
+                                    className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-600 hover:text-body"
                                 >
                                     {showPasswords ? <EyeOff size={16} /> : <Eye size={16} />}
                                 </button>
@@ -394,7 +433,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
                                 type={showPasswords ? "text" : "password"}
                                 value={newPassword}
                                 onChange={(e) => setNewPassword(e.target.value)}
-                                className="w-full bg-white/5 border border-white/10 rounded-2xl px-5 py-4 text-xs font-bold text-white focus:outline-none"
+                                className="w-full bg-card border border-divider rounded-2xl px-5 py-4 text-xs font-bold text-heading focus:outline-none"
                                 placeholder="Nouveau mot de passe"
                             />
                             <button
@@ -409,8 +448,8 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
                         </div>
                     </div>
 
-                    <div className="p-8 rounded-[3rem] bg-gradient-to-br from-white/5 to-transparent border border-white/10">
-                        <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest leading-relaxed mb-6">
+                    <div className="p-8 rounded-[3rem] bg-gradient-to-br from-white/5 to-transparent border border-divider">
+                        <p className="text-[10px] font-black text-subtle uppercase tracking-widest leading-relaxed mb-6">
                             {role === 'STUDENT'
                                 ? "Votre progression est partagée avec vos formateurs pour un meilleur suivi pédagogique."
                                 : "En tant que formateur, vos informations de profil sont visibles par vos étudiants rattachés."}

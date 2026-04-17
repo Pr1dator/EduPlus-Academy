@@ -13,11 +13,13 @@ interface AuthContextType {
         password: string,
         fullName: string,
         role: 'STUDENT' | 'TRAINER',
-        academicLevel?: string,
-        customClassName?: string,
+        levelId?: number,
         selectedPacks?: { packId: number, type: 'INDIVIDUAL' | 'GROUP' }[],
         phone?: string,
-        address?: string
+        address?: string,
+        studentGoal?: 'ACADEMIC' | 'LANGUAGES' | 'BOTH'
+
+
     ) => Promise<void>;
     logout: () => void;
     refreshUser: () => Promise<void>;
@@ -45,9 +47,32 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                     localStorage.setItem('user', JSON.stringify(updatedUser));
                     setUser(updatedUser);
                 })
-                .catch(err => console.error('Initial refresh failed', err));
+                .catch(err => {
+                    console.error('Initial refresh failed', err);
+                    if (err.response?.status === 401) {
+                        logout();
+                    }
+                });
         }
         setIsLoading(false);
+
+        // SYNC ACROSS TABS
+        const handleStorageChange = (e: StorageEvent) => {
+            if (e.key === 'token') {
+                const newToken = e.newValue;
+                setToken(newToken);
+                if (!newToken) {
+                    setUser(null);
+                }
+            }
+            if (e.key === 'user') {
+                const newUser = e.newValue ? JSON.parse(e.newValue) : null;
+                setUser(newUser);
+            }
+        };
+
+        window.addEventListener('storage', handleStorageChange);
+        return () => window.removeEventListener('storage', handleStorageChange);
     }, []);
 
     const login = async (email: string, password: string) => {
@@ -70,11 +95,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         password: string,
         fullName: string,
         role: 'STUDENT' | 'TRAINER',
-        academicLevel?: string,
-        customClassName?: string,
+        levelId?: number,
         selectedPacks?: { packId: number, type: 'INDIVIDUAL' | 'GROUP' }[],
         phone?: string,
-        address?: string
+        address?: string,
+        studentGoal?: 'ACADEMIC' | 'LANGUAGES' | 'BOTH'
+
+
     ) => {
         try {
             const response = await api.post<AuthResponse>('/auth/register', {
@@ -82,11 +109,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                 password,
                 fullName,
                 role,
-                academicLevel,
-                customClassName,
+                levelId,
                 selectedPacks,
                 phone,
-                address
+                address,
+                studentGoal
             });
             const { user, token } = response.data.data;
 
@@ -103,6 +130,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const logout = () => {
         localStorage.removeItem('token');
         localStorage.removeItem('user');
+        localStorage.removeItem('eduplus_active_tab_student');
+        localStorage.removeItem('eduplus_active_tab_trainer');
+        localStorage.removeItem('eduplus_active_tab_admin');
+        localStorage.removeItem('eduplus_ai_recommendations');
         setToken(null);
         setUser(null);
     };

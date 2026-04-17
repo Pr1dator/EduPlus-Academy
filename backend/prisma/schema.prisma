@@ -1,4 +1,3 @@
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -7,6 +6,399 @@ datasource db {
   provider = "postgresql"
 }
 
+model User {
+  id                     Int                       @id @default(autoincrement())
+  email                  String                    @unique
+  password               String
+  fullName               String
+  role                   Role                      @default(STUDENT)
+  createdAt              DateTime                  @default(now())
+  updatedAt              DateTime                  @updatedAt
+  avatar                 String?
+  phone                  String?
+  address                String?
+  bio                    String?
+  isVerified             Boolean                   @default(false)
+  isPaymentVerified      Boolean                   @default(false)
+  hasPassedPlacementTest Boolean                   @default(false)
+  verificationCode       String?
+  codeExpiresAt          DateTime?
+  studentGoal            String?
+  selectedLevelId        Int?
+  aiChatMessages         AiChatMessage[]           @relation("AiChatMessages")
+  conversations          ConversationParticipant[]
+  courses                Course[]
+  enrollments            Enrollment[]
+  testResults            LanguageTestResult[]
+  lessonProgress         LessonProgress[]
+  trainerSessions        LiveSession[]             @relation("TrainerSessions")
+  messages               Message[]
+  hiddenNotifications    NotificationHidden[]
+  notificationReads      NotificationRead[]
+  quizzes                Quiz[]                    @relation("TrainerQuizzes")
+  quizAttempts           QuizAttempt[]             @relation("QuizAttempts")
+  specializations        TrainerSpecialization[]
+  selectedLevel          Level?                    @relation("UserSelectedLevel", fields: [selectedLevelId], references: [id])
+  subscriptions          UserSubscription[]
+  groups                 Group[]                   @relation("GroupToUser")
+  gamification           UserGamification?
+  userAchievements       UserAchievement[]
+}
+
+model TrainerSpecialization {
+  id            Int            @id @default(autoincrement())
+  trainerId     Int
+  subject       String?
+  language      String?
+  languageLevel LanguageLevel?
+  createdAt     DateTime       @default(now())
+  trainer       User           @relation(fields: [trainerId], references: [id], onDelete: Cascade)
+  groups        Group[]        @relation("GroupToTrainerSpecialization")
+
+  @@unique([trainerId, subject, language, languageLevel])
+}
+
+model Level {
+  id              Int           @id @default(autoincrement())
+  name            String        @unique
+  category        String        @default("PRIMARY")
+  order           Int           @default(0)
+  conversation    Conversation?
+  courses         Course[]
+  groups          Group[]
+  selectedByUsers User[]        @relation("UserSelectedLevel")
+}
+
+model Group {
+  id              Int                     @id @default(autoincrement())
+  name            String                  @default("G1")
+  capacity        Int                     @default(10)
+  currentCount    Int                     @default(0)
+  isIndividual    Boolean                 @default(false)
+  levelId         Int
+  packId          Int?
+  conversation    Conversation?
+  level           Level                   @relation(fields: [levelId], references: [id], onDelete: Cascade)
+  pack            Pack?                   @relation(fields: [packId], references: [id])
+  liveSessions    LiveSession[]
+  quizzes         Quiz[]
+  courses         Course[]                @relation("CourseToGroup")
+  specializations TrainerSpecialization[] @relation("GroupToTrainerSpecialization")
+  students        User[]                  @relation("GroupToUser")
+
+  @@unique([name, levelId, packId])
+}
+
+model Pack {
+  id            Int                @id @default(autoincrement())
+  name          String
+  description   String?
+  category      String             @default("GENERAL")
+  hours         Int                @default(40)
+  price         Float              @default(150.0)
+  icon          String?
+  courses       Course[]
+  groups        Group[]
+  subscriptions UserSubscription[]
+}
+
+model Course {
+  id             Int             @id @default(autoincrement())
+  title          String
+  description    String?
+  published      Boolean         @default(false)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  authorId       Int
+  levelId        Int?
+  thumbnailUrl   String?
+  packId         Int?
+  type           CourseType      @default(CLASS)
+  category       String?
+  language       String?
+  languageLevel  LanguageLevel?
+  subject        String?
+  aiChatMessages AiChatMessage[] @relation("AiChatCourseContext")
+  author         User            @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  level          Level?          @relation(fields: [levelId], references: [id])
+  pack           Pack?           @relation(fields: [packId], references: [id])
+  students       Enrollment[]
+  modules        Module[]
+  quizzes        Quiz[]
+  groups         Group[]         @relation("CourseToGroup")
+}
+
+model Module {
+  id       Int      @id @default(autoincrement())
+  title    String
+  order    Int      @default(0)
+  courseId Int
+  lessons  Lesson[]
+  course   Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+}
+
+model Lesson {
+  id       Int              @id @default(autoincrement())
+  title    String
+  type     LessonType       @default(TEXT)
+  content  String?
+  url      String?
+  order    Int              @default(0)
+  moduleId Int
+  module   Module           @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  progress LessonProgress[]
+}
+
+model Enrollment {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  courseId   Int
+  enrolledAt DateTime @default(now())
+  course     Course   @relation(fields: [courseId], references: [id])
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseId])
+}
+
+model LessonProgress {
+  id          Int      @id @default(autoincrement())
+  userId      Int
+  lessonId    Int
+  completedAt DateTime @default(now())
+  lesson      Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonId])
+}
+
+model UserSubscription {
+  id              Int              @id @default(autoincrement())
+  userId          Int
+  packId          Int
+  type            SubscriptionType @default(GROUP)
+  price           Float
+  status          String           @default("PENDING")
+  paymentMethod   String?
+  proofUrl        String?
+  stripeSessionId String?
+  createdAt       DateTime         @default(now())
+  pack            Pack             @relation(fields: [packId], references: [id])
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model LanguageTestResult {
+  id            Int       @id @default(autoincrement())
+  userId        Int
+  language      String
+  score         Int?
+  assignedLevel String?
+  verifiedAt    DateTime?
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model PlacementTest {
+  id          Int                     @id @default(autoincrement())
+  title       String
+  language    String                  @default("FRENCH")
+  isPublished Boolean                 @default(false)
+  createdAt   DateTime                @default(now())
+  updatedAt   DateTime                @updatedAt
+  questions   PlacementTestQuestion[]
+}
+
+model PlacementTestQuestion {
+  id            Int           @id @default(autoincrement())
+  testId        Int
+  questionText  String
+  options       String[]
+  correctOption Int
+  order         Int           @default(0)
+  test          PlacementTest @relation(fields: [testId], references: [id], onDelete: Cascade)
+}
+
+model Quiz {
+  id            Int            @id @default(autoincrement())
+  title         String
+  description   String?
+  duration      Int            @default(30)
+  isPublished   Boolean        @default(false)
+  isAiGenerated Boolean        @default(false)
+  sourceFileUrl String?
+  type          String         @default("COURSE")
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  authorId      Int
+  groupId       Int?
+  courseId      Int?
+  author        User           @relation("TrainerQuizzes", fields: [authorId], references: [id], onDelete: Cascade)
+  course        Course?        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  group         Group?         @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  attempts      QuizAttempt[]
+  questions     QuizQuestion[]
+}
+
+model QuizQuestion {
+  id            Int      @id @default(autoincrement())
+  quizId        Int
+  questionText  String
+  options       String[]
+  correctOption Int
+  order         Int      @default(0)
+  quiz          Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+}
+
+model QuizAttempt {
+  id             Int       @id @default(autoincrement())
+  userId         Int
+  quizId         Int
+  score          Int?
+  totalQuestions Int
+  answers        String?
+  startedAt      DateTime  @default(now())
+  completedAt    DateTime?
+  quiz           Quiz      @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  user           User      @relation("QuizAttempts", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, quizId])
+}
+
+model AiChatMessage {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  role      String
+  content   String
+  courseId  Int?
+  createdAt DateTime @default(now())
+  course    Course?  @relation("AiChatCourseContext", fields: [courseId], references: [id])
+  user      User     @relation("AiChatMessages", fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model LiveSession {
+  id           Int       @id @default(autoincrement())
+  title        String
+  roomName     String    @unique
+  groupId      Int
+  trainerId    Int
+  status       String    @default("SCHEDULED")
+  scheduledAt  DateTime?
+  startedAt    DateTime?
+  endedAt      DateTime?
+  recordingUrl String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  group        Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  trainer      User      @relation("TrainerSessions", fields: [trainerId], references: [id])
+}
+
+model Notification {
+  id        Int                  @id @default(autoincrement())
+  title     String
+  message   String
+  target    String               @default("ALL")
+  type      String               @default("ADMIN")
+  sourceId  Int?
+  groupId   Int?
+  packId    Int?
+  createdAt DateTime             @default(now())
+  hidden    NotificationHidden[]
+  reads     NotificationRead[]
+}
+
+model NotificationHidden {
+  id             Int          @id @default(autoincrement())
+  userId         Int
+  notificationId Int
+  hiddenAt       DateTime     @default(now())
+  notification   Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, notificationId])
+}
+
+model NotificationRead {
+  id             Int          @id @default(autoincrement())
+  userId         Int
+  notificationId Int
+  readAt         DateTime     @default(now())
+  notification   Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, notificationId])
+}
+
+model Conversation {
+  id           Int                       @id @default(autoincrement())
+  name         String?
+  type         ConversationType          @default(DIRECT)
+  levelId      Int?                      @unique
+  groupId      Int?                      @unique
+  createdAt    DateTime                  @default(now())
+  updatedAt    DateTime                  @updatedAt
+  group        Group?                    @relation(fields: [groupId], references: [id])
+  level        Level?                    @relation(fields: [levelId], references: [id])
+  participants ConversationParticipant[]
+  messages     Message[]
+}
+
+model ConversationParticipant {
+  id             Int          @id @default(autoincrement())
+  userId         Int
+  conversationId Int
+  joinedAt       DateTime     @default(now())
+  lastReadAt     DateTime     @default(now())
+  conversation   Conversation @relation(fields: [conversationId], references: [id])
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, conversationId])
+}
+
+model Message {
+  id             Int          @id @default(autoincrement())
+  content        String
+  type           String       @default("TEXT")
+  fileUrl        String?
+  createdAt      DateTime     @default(now())
+  senderId       Int
+  conversationId Int
+  conversation   Conversation @relation(fields: [conversationId], references: [id])
+  sender         User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+}
+
+model UserGamification {
+  id               Int       @id @default(autoincrement())
+  userId           Int       @unique
+  totalXp          Int       @default(0)
+  currentStreak    Int       @default(0)
+  longestStreak    Int       @default(0)
+  lastActiveDate   DateTime?
+  lessonsCompleted Int       @default(0)
+  coursesCompleted Int       @default(0)
+  quizzesCompleted Int       @default(0)
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Achievement {
+  id          Int               @id @default(autoincrement())
+  key         String            @unique
+  title       String
+  description String
+  icon        String
+  xpReward    Int               @default(0)
+  category    String            @default("GENERAL")
+  threshold   Int               @default(1)
+  users       UserAchievement[]
+}
+
+model UserAchievement {
+  id            Int         @id @default(autoincrement())
+  userId        Int
+  achievementId Int
+  unlockedAt    DateTime    @default(now())
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievement   Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, achievementId])
+}
 
 enum Role {
   STUDENT
@@ -14,75 +406,13 @@ enum Role {
   ADMIN
 }
 
-enum AcademicLevel {
-  PREMIERE_ANNEE
-  DEUXIEME_ANNEE
-  TROISIEME_ANNEE
-  BAC
-  AUTRE
-}
-
-enum Specialty {
-  MATH
-  SCIENCE
-  TECHNIQUE
-  GENERAL
-}
-
 enum LanguageLevel {
-  BEGINNER
-  INTERMEDIATE
-  ADVANCED
-}
-
-model User {
-  id        Int      @id @default(autoincrement())
-  email     String   @unique
-  password  String
-  fullName  String
-  role      Role     @default(STUDENT)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  languageLevel LanguageLevel @default(BEGINNER)
-  avatar        String?       // URL to profile picture
-  phone         String?
-  address       String?
-  bio           String?       // For trainers/admins
-  isVerified           Boolean @default(false)
-  isPaymentVerified    Boolean @default(false)
-  academicLevel        AcademicLevel?
-
-  // Relationships
-  classId   Int?
-  class     Class?   @relation("StudentClass", fields: [classId], references: [id])
-  
-  taughtClasses Class[] @relation("TrainerClasses")
-  
-  subscriptions UserSubscription[]
-  testResults   LanguageTestResult[]
-  
-  messages      Message[]
-  conversations ConversationParticipant[]
-  courses       Course[]
-  enrollments   Enrollment[]
-}
-
-model Pack {
-  id          Int       @id @default(autoincrement())
-  name        String    @unique // e.g. "Mathématiques 1"
-  description String?
-  category    String    @default("GENERAL") // e.g. "Scientifique", "Informatique"
-  hours       Int       @default(40)
-  subjects    Subject[]
-  subscriptions UserSubscription[]
-  courses       Course[]
-}
-
-model Subject {
-  id        Int      @id @default(autoincrement())
-  name      String   // e.g. "Math", "React"
-  packId    Int
-  pack      Pack     @relation(fields: [packId], references: [id])
+  A1
+  A2
+  B1
+  B2
+  C1
+  C2
 }
 
 enum SubscriptionType {
@@ -90,105 +420,9 @@ enum SubscriptionType {
   GROUP
 }
 
-model UserSubscription {
-  id          Int              @id @default(autoincrement())
-  userId      Int
-  user        User             @relation(fields: [userId], references: [id])
-  packId      Int
-  pack        Pack             @relation(fields: [packId], references: [id])
-  type        SubscriptionType @default(GROUP)
-  price       Float
-  status      String           @default("PENDING") // PENDING, PAID, ACTIVE
-  createdAt   DateTime         @default(now())
-}
-
-model LanguageTestResult {
-  id            Int      @id @default(autoincrement())
-  userId        Int
-  user          User     @relation(fields: [userId], references: [id])
-  language      String   // "ENGLISH" or "FRENCH"
-  score         Int?
-  assignedLevel String?  // "A1", "A2", "B1", "B2", "C1", "C2"
-  verifiedAt    DateTime?
-}
-
-model PlacementTest {
-  id          Int      @id @default(autoincrement())
-  title       String
-  language    String   @default("FRENCH") // "ENGLISH" or "FRENCH"
-  isPublished Boolean  @default(false)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  questions   PlacementTestQuestion[]
-}
-
-model PlacementTestQuestion {
-  id             Int           @id @default(autoincrement())
-  testId         Int
-  test           PlacementTest @relation(fields: [testId], references: [id], onDelete: Cascade)
-  questionText   String
-  options        String[]      // JSON-like array for options
-  correctOption  Int           // Index of the correct option (0-based)
-  order          Int           @default(0)
-}
-
-model Class {
-  id            Int            @id @default(autoincrement())
-  name          String         @unique // e.g. "BAC Science 1"
-  level         AcademicLevel
-  specialty     Specialty      @default(GENERAL)
-  languageLevel LanguageLevel? // For specialized language tracks
-  
-  createdAt     DateTime       @default(now())
-  
-  students      User[]         @relation("StudentClass")
-  trainers      User[]         @relation("TrainerClasses")
-  courses       Course[]
-  conversation  Conversation?
-}
-
 enum CourseType {
   CLASS
   LANGUAGE
-}
-
-model Course {
-  id          Int      @id @default(autoincrement())
-  title       String
-  description String?
-  published   Boolean  @default(false)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  authorId    Int
-  author      User     @relation(fields: [authorId], references: [id])
-  
-  classId     Int?
-  class       Class?   @relation(fields: [classId], references: [id])
-  
-  level       AcademicLevel?
-  specialty     Specialty?
-  thumbnailUrl  String?
-
-  packId      Int?
-  pack        Pack?    @relation(fields: [packId], references: [id])
-
-  type         CourseType    @default(CLASS)
-  languageLevel LanguageLevel?
-
-  modules     Module[]
-  students    Enrollment[]
-}
-
-model Module {
-  id        Int      @id @default(autoincrement())
-  title     String
-  order     Int      @default(0)
-  
-  courseId  Int
-  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  
-  lessons   Lesson[]
 }
 
 enum LessonType {
@@ -199,70 +433,8 @@ enum LessonType {
   AUDIO
 }
 
-model Lesson {
-  id        Int      @id @default(autoincrement())
-  title     String
-  type      LessonType @default(TEXT)
-  content   String?    // For TEXT content
-  url       String?    // For VIDEO, PDF, IMAGE URLs
-  order     Int      @default(0)
-  
-  moduleId  Int
-  module    Module   @relation(fields: [moduleId], references: [id], onDelete: Cascade)
-}
-
 enum ConversationType {
   DIRECT
   GROUP
   CLASS
-}
-
-model Conversation {
-  id        Int      @id @default(autoincrement())
-  name      String?  // Optional for DMs, required for Groups
-  type      ConversationType @default(DIRECT)
-  
-  classId   Int?     @unique // Links to a Class if it's a class broadcast chat
-  class     Class?   @relation(fields: [classId], references: [id])
-  
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  participants ConversationParticipant[]
-  messages      Message[]
-}
-
-model ConversationParticipant {
-  id             Int          @id @default(autoincrement())
-  userId         Int
-  user           User         @relation(fields: [userId], references: [id])
-  conversationId Int
-  conversation   Conversation @relation(fields: [conversationId], references: [id])
-  joinedAt       DateTime     @default(now())
-
-  @@unique([userId, conversationId])
-}
-
-model Message {
-  id             Int          @id @default(autoincrement())
-  content        String
-  createdAt      DateTime     @default(now())
-  
-  senderId       Int
-  sender         User         @relation(fields: [senderId], references: [id])
-  
-  conversationId Int
-  conversation   Conversation @relation(fields: [conversationId], references: [id])
-}
-
-model Enrollment {
-  id        Int      @id @default(autoincrement())
-  userId    Int
-  courseId  Int
-  enrolledAt DateTime @default(now())
-
-  user      User     @relation(fields: [userId], references: [id])
-  course    Course   @relation(fields: [courseId], references: [id])
-
-  @@unique([userId, courseId])
 }

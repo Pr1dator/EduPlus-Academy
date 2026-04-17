@@ -26,7 +26,7 @@ const CubeCard = ({ children, className = '', delay = 0, disableHover = false }:
                 }}
                 transition={{ type: "spring", stiffness: 300, damping: 20 }}
             >
-                <div className={`${disableHover ? '' : 'premium-card'} h-full p-6 relative z-10 ${disableHover ? 'bg-white/[0.02] border border-white/10 rounded-[1.5rem]' : ''} ${className.includes('overflow-visible') ? 'overflow-visible' : ''}`}>
+                <div className={`${disableHover ? '' : 'premium-card'} h-full p-6 relative z-10 ${disableHover ? 'bg-white/[0.02] border border-divider rounded-[1.5rem]' : ''} ${className.includes('overflow-visible') ? 'overflow-visible' : ''}`}>
                     {/* Subtle side highlight for 3D effect */}
                     <div className="absolute top-0 right-0 w-1 h-full bg-gradient-to-b from-white/10 to-transparent rounded-r-2xl" />
                     <div className="absolute bottom-0 left-0 h-1 w-full bg-gradient-to-r from-white/10 to-transparent rounded-b-2xl" />

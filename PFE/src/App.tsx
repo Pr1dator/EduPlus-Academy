@@ -6,18 +6,24 @@ import Ecosystem from './components/home/Ecosystem';
 import Features from './components/home/Features';
 import StrategicInsights from './components/home/StrategicInsights';
 import LiveClasses from './components/home/LiveClasses';
-import Courses from './components/home/Courses';
-import PacksSection from './components/home/PacksSection';
+
 import Testimonials from './components/home/Testimonials';
 import CTA from './components/home/CTA';
+import ExperienceSection from './components/home/ExperienceSection';
 import AuthModal from './components/auth/AuthModal';
 import { useState, useEffect } from 'react';
+import { Toaster } from 'react-hot-toast';
 import StudentDashboard from './pages/student/StudentDashboard';
 import TrainerDashboard from './pages/trainer/TrainerDashboard';
 import { AuthProvider } from './context/AuthContext';
+import { SocketProvider } from './context/SocketContext';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import SignupPage from './pages/auth/SignupPage';
 import LanguageTest from './pages/shared/LanguageTest';
+import VerifyPage from './pages/auth/VerifyPage';
+import PacksPage from './pages/PacksPage';
+import AboutPage from './pages/AboutPage';
+import ProtectedRoute from './components/auth/ProtectedRoute';
 
 const LandingPage = () => (
   <main>
@@ -25,9 +31,8 @@ const LandingPage = () => (
     <Ecosystem />
     <Features />
     <StrategicInsights />
-    <PacksSection />
+    <ExperienceSection />
     <LiveClasses />
-    <Courses />
     <Testimonials />
     <CTA onStartClicked={() => window.location.href = '/signup'} />
     <Footer />
@@ -60,10 +65,15 @@ function AppContent() {
     }
   }, [location, navigate]);
 
-  const handleAuthSuccess = (role: 'STUDENT' | 'TRAINER' | 'ADMIN') => {
+  const handleAuthSuccess = (user: any) => {
     setIsAuthModalOpen(false);
+    const role = user.role;
     if (role === 'STUDENT') {
-      navigate('/student-dashboard');
+      if (!user.isVerified || !user.isPaymentVerified) {
+        navigate('/verify');
+      } else {
+        navigate('/student-dashboard');
+      }
     } else if (role === 'TRAINER') {
       navigate('/trainer-dashboard');
     } else if (role === 'ADMIN') {
@@ -72,7 +82,35 @@ function AppContent() {
   };
 
   return (
-    <div className="min-h-screen bg-riot-obsidian text-white selection:bg-riot-teal/30">
+    <div className="min-h-screen bg-riot-obsidian text-heading selection:bg-riot-teal/30 relative">
+      <Toaster
+        position="top-center"
+        toastOptions={{
+          duration: 3000,
+          style: {
+            background: 'var(--color-card)',
+            color: 'var(--color-heading)',
+            border: '1px solid var(--color-divider)',
+            borderRadius: '1rem',
+            padding: '16px',
+            boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+            fontSize: '0.875rem',
+            fontWeight: 500,
+          },
+          success: {
+            iconTheme: {
+              primary: 'var(--color-success)',
+              secondary: 'var(--color-card)',
+            },
+          },
+          error: {
+            iconTheme: {
+              primary: 'var(--color-error)',
+              secondary: 'var(--color-card)',
+            },
+          },
+        }}
+      />
       <Routes>
         <Route path="/" element={
           <>
@@ -85,11 +123,40 @@ function AppContent() {
             />
           </>
         } />
-        <Route path="/student-dashboard" element={<StudentDashboard />} />
-        <Route path="/trainer-dashboard" element={<TrainerDashboard />} />
-        <Route path="/admin" element={<AdminDashboard />} />
+        <Route path="/student-dashboard" element={
+          <ProtectedRoute allowedRoles={['STUDENT']}>
+            <StudentDashboard />
+          </ProtectedRoute>
+        } />
+        <Route path="/trainer-dashboard" element={
+          <ProtectedRoute allowedRoles={['TRAINER']}>
+            <TrainerDashboard />
+          </ProtectedRoute>
+        } />
+        <Route path="/admin" element={
+          <ProtectedRoute allowedRoles={['ADMIN']}>
+            <AdminDashboard />
+          </ProtectedRoute>
+        } />
         <Route path="/signup" element={<SignupPage />} />
         <Route path="/language-test" element={<LanguageTest />} />
+        <Route path="/verify" element={<VerifyPage />} />
+        <Route path="/packs" element={
+          <>
+            <Navbar onJoinPortal={toggleAuthModal} />
+            <PacksPage />
+            <AuthModal
+              isOpen={isAuthModalOpen}
+              onClose={() => setIsAuthModalOpen(false)}
+              onSuccess={handleAuthSuccess}
+            />
+          </>
+        } />
+        <Route path="/about" element={
+          <>
+            <AboutPage />
+          </>
+        } />
       </Routes>
     </div>
   );
@@ -98,9 +165,11 @@ function AppContent() {
 function App() {
   return (
     <AuthProvider>
-      <Router>
-        <AppContent />
-      </Router>
+      <SocketProvider>
+        <Router>
+          <AppContent />
+        </Router>
+      </SocketProvider>
     </AuthProvider>
   );
 }

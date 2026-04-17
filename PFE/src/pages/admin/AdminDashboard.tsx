@@ -1,21 +1,19 @@
 import React, { useState } from 'react';
 import DashboardLayout from '../../components/dashboard/DashboardLayout';
 import { motion, AnimatePresence } from 'framer-motion';
-import AdminOverview from './AdminOverview';
-import UserManagement from './Users';
-import CourseManagement from './Courses';
-import PaymentManagement from './Payments';
-import AdminBI from './BusinessIntelligence';
-import ClassManagement from '../trainer/ClassManagement';
-import AdminCalendar from './AdminCalendar';
-import EnrollmentManagement from './Enrollments';
-import AdminProfile from './AdminProfile';
-import AdminNotifications from './Notifications';
-import TestManagement from './TestManagement';
+import AdminOverview from './core/AdminOverview';
+import UserManagement from './users/Users';
+import CourseManagement from './academic/Courses';
+import PaymentManagement from './finance/Payments';
+import AdminBI from './analytics/BusinessIntelligence';
+import ClassManagement from './academic/ClassManagement';
+import AdminProfile from './core/AdminProfile';
+import AdminNotifications from './core/Notifications';
+import TestManagement from './academic/TestManagement';
 import { useAuth } from '../../context/AuthContext';
 
 const AdminDashboard: React.FC = () => {
-    const [activeItem, setActiveItem] = useState('overview');
+    const [activeItem, setActiveItem] = useState(() => localStorage.getItem('eduplus_active_tab_admin') || 'overview');
 
     const renderContent = () => {
         switch (activeItem) {
@@ -27,14 +25,10 @@ const AdminDashboard: React.FC = () => {
                 return <CourseManagement />;
             case 'classes':
                 return <ClassManagement />;
-            case 'calendar':
-                return <AdminCalendar />;
             case 'payments':
                 return <PaymentManagement />;
             case 'bi':
                 return <AdminBI />;
-            case 'enrollments':
-                return <EnrollmentManagement />;
             case 'profile':
                 return <AdminProfile />;
             case 'notifications':
@@ -43,7 +37,7 @@ const AdminDashboard: React.FC = () => {
                 return <TestManagement />;
             default:
                 return (
-                    <div className="flex flex-col items-center justify-center h-[60vh] text-slate-500">
+                    <div className="flex flex-col items-center justify-center h-[60vh] text-subtle">
                         <span className="text-4xl mb-4">🚧</span>
                         <h3 className="text-xl font-bold italic uppercase tracking-widest text-riot-teal">En cours de développement</h3>
                         <p className="text-sm">La section "{activeItem}" sera bientôt disponible.</p>
@@ -54,11 +48,16 @@ const AdminDashboard: React.FC = () => {
 
     const { logout } = useAuth();
 
+    const handleItemClick = (id: string) => {
+        setActiveItem(id);
+        localStorage.setItem('eduplus_active_tab_admin', id);
+    };
+
     return (
         <DashboardLayout
             role="admin"
             activeItem={activeItem}
-            onItemClick={setActiveItem}
+            onItemClick={handleItemClick}
             onLogout={() => {
                 logout();
                 window.location.href = '/';
@@ -71,7 +70,7 @@ const AdminDashboard: React.FC = () => {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -10 }}
                     transition={{ duration: 0.2, ease: "easeOut" }}
-                    className="overflow-hidden"
+                    className="overflow-hidden text-base [&_.text-xs]:text-sm [&_.text-sm]:text-base"
                 >
                     {renderContent()}
                 </motion.div>

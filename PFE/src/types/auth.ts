@@ -3,25 +3,34 @@ export interface User {
     email: string;
     fullName: string;
     role: 'STUDENT' | 'TRAINER' | 'ADMIN';
-    classId?: number | null;
+    levelId?: number | null;
     phone?: string;
     avatar?: string | null;
     bio?: string;
     isVerified: boolean;
     isPaymentVerified: boolean;
+    hasPassedPlacementTest: boolean;
+    studentGoal?: 'ACADEMIC' | 'LANGUAGES';
+
     academicLevel?: string;
-    class?: {
+    level?: {
         id: number;
         name: string;
-        level: string;
+        category: string;
     };
     subscriptions?: Array<{
         id: number;
         pack: {
             name: string;
+            category: string;
         };
         type: 'INDIVIDUAL' | 'GROUP';
         status: string;
+    }>;
+    testResults?: Array<{
+        language: 'FRENCH' | 'ENGLISH' | 'ITALIAN' | 'SPANISH' | 'GERMAN';
+        score: number;
+        assignedLevel: string;
     }>;
 }
 

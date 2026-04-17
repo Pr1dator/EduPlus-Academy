@@ -12,10 +12,16 @@ import {
     User
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import PacksDiscoveryModal from '../../components/dashboard/PacksDiscoveryModal';
 
 const SubscriptionsPage: React.FC = () => {
-    const { user } = useAuth();
+    const { user, refreshUser } = useAuth();
     const subscriptions = user?.subscriptions || [];
+    const [isDiscoveryOpen, setIsDiscoveryOpen] = React.useState(false);
+
+    React.useEffect(() => {
+        refreshUser();
+    }, []);
 
     const containerVariants = {
         hidden: { opacity: 0 },
@@ -35,7 +41,7 @@ const SubscriptionsPage: React.FC = () => {
     return (
         <div className="max-w-6xl mx-auto space-y-12 pb-20">
             {/* Header Section */}
-            <div className="relative p-12 rounded-[3.5rem] bg-white/[0.03] border border-white/10 overflow-hidden group">
+            <div className="relative p-12 rounded-[3.5rem] bg-white/[0.03] border border-divider overflow-hidden group">
                 <div className="absolute top-0 right-0 w-[400px] h-[400px] bg-logo-yellow/10 blur-[100px] rounded-full -mr-32 -mt-32 transition-all duration-700 group-hover:bg-logo-yellow/20" />
 
                 <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
@@ -44,20 +50,22 @@ const SubscriptionsPage: React.FC = () => {
                             <Layers size={21} className="animate-pulse" />
                             <span className="text-xs font-black uppercase tracking-[0.4em]">Portail Admissions</span>
                         </div>
-                        <h2 className="text-5xl md:text-6xl font-black text-white tracking-tight">
-                            Mes <span className="text-transparent bg-clip-text bg-gradient-to-r from-logo-yellow to-white italic">Abonnements</span>
+                        <h2 className="text-5xl md:text-6xl font-black text-heading tracking-tight">
+                            Mes <span className="text-transparent bg-clip-text bg-gradient-to-r from-logo-yellow to-logo-blue italic">Abonnements</span>
                         </h2>
-                        <p className="text-slate-400 font-medium max-w-2xl leading-relaxed">
+                        <p className="text-body font-medium max-w-2xl leading-relaxed">
                             Gérez vos accès premium, consultez vos packs actifs et suivez l'état de votre admission EduPlus Academy.
                         </p>
                     </div>
-                    <button
-                        onClick={() => window.location.href = '/#packs'}
-                        className="px-8 py-4 rounded-2xl bg-logo-yellow text-black font-black uppercase tracking-widest text-[11px] hover:scale-105 active:scale-95 transition-all shadow-xl shadow-logo-yellow/20 flex items-center gap-2 h-fit"
-                    >
-                        <Zap size={16} />
-                        Voir tous les packs
-                    </button>
+                    {subscriptions.length > 0 && (
+                        <button
+                            onClick={() => setIsDiscoveryOpen(true)}
+                            className="px-8 py-4 rounded-2xl bg-logo-yellow text-black font-black uppercase tracking-widest text-[11px] hover:scale-105 active:scale-95 transition-all shadow-xl shadow-logo-yellow/20 flex items-center gap-2 h-fit"
+                        >
+                            <Zap size={16} />
+                            S'abonner à d'autres packs
+                        </button>
+                    )}
                 </div>
             </div>
 
@@ -73,7 +81,7 @@ const SubscriptionsPage: React.FC = () => {
                         <motion.div
                             key={sub.id}
                             variants={itemVariants}
-                            className="p-8 rounded-[3rem] bg-white/5 border border-white/10 hover:border-white/20 transition-all group relative overflow-hidden"
+                            className="p-8 rounded-[3rem] bg-card border border-divider hover:border-divider transition-all group relative overflow-hidden"
                         >
                             <div className="absolute top-0 right-0 p-8 opacity-5 group-hover:opacity-10 transition-opacity">
                                 <ShieldCheck size={120} />
@@ -94,8 +102,8 @@ const SubscriptionsPage: React.FC = () => {
                                     </div>
 
                                     <div>
-                                        <h3 className="text-2xl font-black text-white mb-2">{sub.pack?.name || 'Pack Académique'}</h3>
-                                        <div className="flex items-center gap-4 text-slate-500 text-xs font-bold font-outfit uppercase tracking-widest">
+                                        <h3 className="text-2xl font-black text-heading mb-2">{sub.pack?.name || 'Pack Académique'}</h3>
+                                        <div className="flex items-center gap-4 text-subtle text-xs font-bold font-outfit uppercase tracking-widest">
                                             <div className="flex items-center gap-1.5 text-logo-blue">
                                                 {sub.type === 'INDIVIDUAL' ? <User size={12} /> : <Users size={12} />}
                                                 <span>Mode {sub.type}</span>
@@ -109,12 +117,12 @@ const SubscriptionsPage: React.FC = () => {
                                     </div>
                                 </div>
 
-                                <div className="pt-8 border-t border-white/5 flex items-center justify-between">
+                                <div className="pt-8 border-t border-divider-soft flex items-center justify-between">
                                     <div>
-                                        <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">Investissement</p>
-                                        <span className="text-3xl font-black text-white">{sub.price} <span className="text-sm opacity-50">DT</span></span>
+                                        <p className="text-[10px] font-black text-subtle uppercase tracking-widest mb-1">Investissement</p>
+                                        <span className="text-3xl font-black text-heading">{sub.price} <span className="text-sm opacity-50">DT</span></span>
                                     </div>
-                                    <button className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-white hover:bg-logo-yellow hover:text-black hover:border-logo-yellow transition-all">
+                                    <button className="w-12 h-12 rounded-2xl bg-card border border-divider flex items-center justify-center text-heading hover:bg-logo-yellow hover:text-black hover:border-logo-yellow transition-all">
                                         <ArrowRight size={20} />
                                     </button>
                                 </div>
@@ -123,32 +131,38 @@ const SubscriptionsPage: React.FC = () => {
                     ))}
                 </motion.div>
             ) : (
-                <div className="text-center py-20 p-8 rounded-[4rem] bg-white/[0.02] border border-dashed border-white/10">
-                    <div className="w-20 h-20 rounded-full bg-white/5 flex items-center justify-center mx-auto mb-6 text-slate-600">
+                <div className="text-center py-20 p-8 rounded-[4rem] bg-white/[0.02] border border-dashed border-divider">
+                    <div className="w-20 h-20 rounded-full bg-card flex items-center justify-center mx-auto mb-6 text-slate-600">
                         <Zap size={32} />
                     </div>
-                    <h3 className="text-2xl font-black text-white mb-4">Aucun abonnement trouvé</h3>
-                    <p className="text-slate-500 mb-8 max-w-sm mx-auto">
+                    <h3 className="text-2xl font-black text-heading mb-4">Aucun abonnement trouvé</h3>
+                    <p className="text-subtle mb-8 max-w-sm mx-auto">
                         Vous n'avez pas encore souscrit à des packs premium. Explorez nos offres pour booster votre apprentissage.
                     </p>
-                    <button className="px-8 py-4 rounded-2xl bg-logo-yellow text-black font-black uppercase tracking-widest text-[11px] hover:scale-105 active:scale-95 transition-all shadow-xl shadow-logo-yellow/20">
+                    <button
+                        onClick={() => setIsDiscoveryOpen(true)}
+                        className="px-8 py-4 rounded-2xl bg-logo-yellow text-black font-black uppercase tracking-widest text-[11px] hover:scale-105 active:scale-95 transition-all shadow-xl shadow-logo-yellow/20"
+                    >
                         Découvrir les Packs
                     </button>
                 </div>
             )}
 
+            {/* Modal for Pack Discovery */}
+            <PacksDiscoveryModal isOpen={isDiscoveryOpen} onClose={() => setIsDiscoveryOpen(false)} />
+
             {/* Help Card */}
-            <div className="p-8 rounded-[3rem] bg-gradient-to-br from-logo-blue/10 to-transparent border border-white/10 flex flex-col md:flex-row items-center gap-8 justify-between">
+            <div className="p-8 rounded-[3rem] bg-gradient-to-br from-logo-blue/10 to-transparent border border-divider flex flex-col md:flex-row items-center gap-8 justify-between">
                 <div className="flex items-center gap-6">
                     <div className="w-16 h-16 rounded-3xl bg-logo-blue/20 flex items-center justify-center text-logo-blue">
                         <CheckCircle2 size={32} />
                     </div>
                     <div>
-                        <h4 className="text-lg font-black text-white mb-1">Besoin d'aide ?</h4>
-                        <p className="text-sm text-slate-400">Si vous avez des questions sur votre abonnement, contactez notre support.</p>
+                        <h4 className="text-lg font-black text-heading mb-1">Besoin d'aide ?</h4>
+                        <p className="text-sm text-body">Si vous avez des questions sur votre abonnement, contactez notre support.</p>
                     </div>
                 </div>
-                <button className="px-8 py-4 rounded-2xl border border-white/10 text-white font-black uppercase tracking-widest text-[10px] hover:bg-white/5 transition-all">
+                <button className="px-8 py-4 rounded-2xl border border-divider text-heading font-black uppercase tracking-widest text-[10px] hover:bg-card transition-all">
                     Contacter Support
                 </button>
             </div>

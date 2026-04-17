@@ -1,6 +1,11 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET) {
+    throw new Error('JWT_SECRET environment variable is required');
+}
+
 export interface AuthRequest extends Request {
     user?: {
         userId: number;
@@ -19,7 +24,7 @@ export const authMiddleware = (req: AuthRequest, res: Response, next: NextFuncti
     const token = authHeader.split(' ')[1];
 
     try {
-        const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your_jwt_secret') as any;
+        const decoded = jwt.verify(token, JWT_SECRET) as any;
         req.user = decoded;
         next();
     } catch (error) {
@@ -32,4 +37,18 @@ export const adminMiddleware = (req: AuthRequest, res: Response, next: NextFunct
         return res.status(403).json({ status: 'error', message: 'Accès réservé aux administrateurs' });
     }
     next();
+};
+
+export const requireRoles = (...roles: string[]) => {
+    return (req: AuthRequest, res: Response, next: NextFunction) => {
+        if (!req.user) {
+            return res.status(401).json({ status: 'error', message: 'Unauthorized' });
+        }
+
+        if (!roles.includes(req.user.role)) {
+            return res.status(403).json({ status: 'error', message: 'Forbidden' });
+        }
+
+        next();
+    };
 };

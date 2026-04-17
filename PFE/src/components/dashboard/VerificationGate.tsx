@@ -1,14 +1,13 @@
-import React, { useState } from 'react';
+import React, { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-    CreditCard,
     Languages,
     ArrowRight,
-    ShieldCheck,
+    Clock,
     Loader2
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import api from '../../lib/api';
+import { isLanguageCategory, packNameToLanguageCode } from '../../lib/utils';
 
 interface VerificationGateProps {
     children: React.ReactNode;
@@ -16,143 +15,61 @@ interface VerificationGateProps {
 
 const VerificationGate: React.FC<VerificationGateProps> = ({ children }) => {
     const { user, refreshUser } = useAuth();
-    const [step, setStep] = useState<'CHOICE' | 'PAYMENT' | 'TEST'>('CHOICE');
-    const [loading, setLoading] = useState(false);
 
-    // If user is already verified and has payment verified, show content
-    if (user?.isVerified && user?.isPaymentVerified) {
+    // If user is Admin or Trainer, bypass the verification gate
+    if (user?.role === 'ADMIN' || user?.role === 'TRAINER') {
         return <>{children}</>;
     }
 
-    const handlePaymentComplete = async () => {
-        setLoading(true);
-        setTimeout(async () => {
-            try {
-                await api.patch('/users/profile', { isPaymentVerified: true });
-                await refreshUser();
-                setStep('TEST');
-            } catch (error) {
-                console.error('Payment verification failed', error);
-            } finally {
-                setLoading(false);
-            }
-        }, 2000);
-    };
+    // Check for ACTIVE language subscriptions that haven't been tested yet
+    const testedLanguages = user?.testResults?.map((r: any) => r.language) || [];
+    const hasUntestedActiveLanguages = user?.subscriptions?.some(
+        (s: any) => {
+            if (!isLanguageCategory(s.pack?.category)) return false;
+            if (s.status !== 'ACTIVE') return false;
+            const langCode = packNameToLanguageCode(s.pack?.name || '');
+            return !langCode || !testedLanguages.includes(langCode);
+        }
+    );
 
+    // If there are no untested active language packs, show dashboard
+    if (!hasUntestedActiveLanguages) {
+        return <>{children}</>;
+    }
+
+    // Student has ACTIVE language subscriptions but hasn't taken the test yet
     return (
         <div className="min-h-[80vh] flex items-center justify-center p-6">
             <motion.div
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className="w-full max-w-2xl bg-white/[0.03] border border-white/10 rounded-[3rem] overflow-hidden shadow-2xl backdrop-blur-md"
+                className="w-full max-w-2xl bg-card border border-divider rounded-[3rem] overflow-hidden shadow-2xl backdrop-blur-md"
             >
                 <div className="p-10 md:p-14 text-center">
-                    <AnimatePresence mode="wait">
-                        {step === 'CHOICE' && (
-                            <motion.div
-                                key="choice"
-                                initial={{ opacity: 0, y: 20 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                exit={{ opacity: 0, y: -20 }}
-                                className="space-y-8"
-                            >
-                                <div className="w-20 h-20 rounded-3xl bg-logo-blue/20 flex items-center justify-center mx-auto mb-6">
-                                    <ShieldCheck className="w-10 h-10 text-logo-blue" />
-                                </div>
-                                <div className="space-y-4">
-                                    <h2 className="text-4xl font-black text-white">Vérification Requise</h2>
-                                    <p className="text-slate-400 font-medium leading-relaxed">
-                                        Pour accéder à vos cours et outils d'apprentissage, vous devez d'abord vérifier votre compte et passer le test de niveau.
-                                    </p>
-                                </div>
+                    <motion.div
+                        key="test-prompt"
+                        initial={{ opacity: 0, scale: 0.9 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        className="space-y-8"
+                    >
+                        <div className="w-20 h-20 rounded-3xl bg-logo-blue/20 flex items-center justify-center mx-auto mb-6">
+                            <Languages className="w-10 h-10 text-logo-blue" />
+                        </div>
+                        <div className="space-y-4">
+                            <h2 className="text-4xl font-black text-heading">Test de Niveau Requis</h2>
+                            <p className="text-body font-medium leading-relaxed">
+                                Votre abonnement linguistique est actif ! Veuillez passer le test de placement (QCM) pour déterminer votre niveau et être affecté à un groupe.
+                            </p>
+                        </div>
 
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4">
-                                    <div className="p-6 rounded-3xl bg-white/5 border border-white/10 text-left space-y-3">
-                                        <CreditCard className="text-logo-yellow" />
-                                        <div className="text-white font-bold">1. Paiement</div>
-                                        <p className="text-xs text-slate-500">Vérification de la carte bancaire pour les frais d'inscription.</p>
-                                    </div>
-                                    <div className="p-6 rounded-3xl bg-white/5 border border-white/10 text-left space-y-3">
-                                        <Languages className="text-logo-blue" />
-                                        <div className="text-white font-bold">2. Test de Niveau</div>
-                                        <p className="text-xs text-slate-500">Évaluation QCM pour déterminer votre groupe linguistique.</p>
-                                    </div>
-                                </div>
-
-                                <button
-                                    onClick={() => setStep('PAYMENT')}
-                                    className="w-full py-5 rounded-2xl bg-logo-blue text-white font-black text-xl shadow-xl shadow-logo-blue/30 flex items-center justify-center gap-3 group"
-                                >
-                                    Commencer la Vérification
-                                    <ArrowRight className="w-6 h-6 group-hover:translate-x-1 transition-transform" />
-                                </button>
-                            </motion.div>
-                        )}
-
-                        {step === 'PAYMENT' && (
-                            <motion.div
-                                key="payment"
-                                initial={{ opacity: 0, x: 20 }}
-                                animate={{ opacity: 1, x: 0 }}
-                                exit={{ opacity: 0, x: -20 }}
-                                className="space-y-8"
-                            >
-                                <div className="text-left space-y-6">
-                                    <h3 className="text-2xl font-black text-white">Informations de Paiement</h3>
-                                    <div className="space-y-4">
-                                        <div className="p-4 rounded-xl bg-white/5 border border-white/10">
-                                            <label className="text-[10px] font-black uppercase text-slate-500 block mb-2 tracking-widest">Numéro de Carte</label>
-                                            <input type="text" placeholder="•••• •••• •••• ••••" className="w-full bg-transparent text-white font-bold outline-none" />
-                                        </div>
-                                        <div className="grid grid-cols-2 gap-4">
-                                            <div className="p-4 rounded-xl bg-white/5 border border-white/10">
-                                                <label className="text-[10px] font-black uppercase text-slate-500 block mb-2 tracking-widest">Expiration</label>
-                                                <input type="text" placeholder="MM/YY" className="w-full bg-transparent text-white font-bold outline-none" />
-                                            </div>
-                                            <div className="p-4 rounded-xl bg-white/5 border border-white/10">
-                                                <label className="text-[10px] font-black uppercase text-slate-500 block mb-2 tracking-widest">CVC</label>
-                                                <input type="text" placeholder="•••" className="w-full bg-transparent text-white font-bold outline-none" />
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <button
-                                    onClick={handlePaymentComplete}
-                                    disabled={loading}
-                                    className="w-full py-5 rounded-2xl bg-emerald-500 text-white font-black text-xl shadow-xl shadow-emerald-500/30 flex items-center justify-center gap-3"
-                                >
-                                    {loading ? <Loader2 className="w-6 h-6 animate-spin" /> : "Vérifier la Carte"}
-                                </button>
-                            </motion.div>
-                        )}
-
-                        {step === 'TEST' && (
-                            <motion.div
-                                key="test"
-                                initial={{ opacity: 0, scale: 0.9 }}
-                                animate={{ opacity: 1, scale: 1 }}
-                                className="space-y-8"
-                            >
-                                <div className="w-20 h-20 rounded-3xl bg-emerald-500/20 flex items-center justify-center mx-auto mb-6">
-                                    <Languages className="w-10 h-10 text-emerald-500" />
-                                </div>
-                                <div className="space-y-4">
-                                    <h2 className="text-4xl font-black text-white">Paiement Validé !</h2>
-                                    <p className="text-slate-400 font-medium leading-relaxed">
-                                        Votre paiement a été confirmé. La dernière étape est le test de langue (QCM) pour évaluer votre niveau.
-                                    </p>
-                                </div>
-
-                                <button
-                                    onClick={() => window.location.href = '/language-test'}
-                                    className="w-full py-5 rounded-2xl bg-logo-blue text-white font-black text-xl shadow-xl shadow-logo-blue/30"
-                                >
-                                    Passer le Test QCM
-                                </button>
-                            </motion.div>
-                        )}
-                    </AnimatePresence>
+                        <button
+                            onClick={() => window.location.href = '/language-test'}
+                            className="w-full py-5 rounded-2xl bg-logo-blue text-heading font-black text-xl shadow-xl shadow-logo-blue/30 flex items-center justify-center gap-3 group"
+                        >
+                            Passer le Test QCM
+                            <ArrowRight className="w-6 h-6 group-hover:translate-x-1 transition-transform" />
+                        </button>
+                    </motion.div>
                 </div>
             </motion.div>
         </div>

@@ -5,30 +5,54 @@
   --color-primary-600: #1d4ed8;
   --color-primary-700: #1e40af;
 
-  /* Professional Premium Palette */
-  --color-riot-obsidian: #050505;
+  /* Auto-switching surface via CSS variable */
+  --color-riot-obsidian: var(--t-surface);
   --color-riot-teal: #14b8a6;
-  /* Sophisticated Teal */
   --color-riot-gold: #b5a47a;
-  /* Muted Gold */
   --color-riot-blue: #3b82f6;
-  /* Trust Blue */
   --color-riot-red: #ef4444;
   --color-riot-pastel: #e0bc00;
   --color-pastel-yellow: #e0bc00;
   --color-logo-yellow: #ffb400;
   --color-logo-blue: #00aeef;
   --color-dark-yellow: #8B8000;
+
+  /* Semantic theme tokens */
+  --color-heading: var(--t-heading);
+  --color-body: var(--t-body);
+  --color-subtle: var(--t-subtle);
+  --color-card: var(--t-card);
+  --color-card-hover: var(--t-card-hover);
+  --color-elevated: var(--t-elevated);
+  --color-divider: var(--t-divider);
+  --color-divider-soft: var(--t-divider-soft);
+  --color-surface: var(--t-surface);
+  --color-overlay: var(--t-overlay);
+  --color-accent: var(--t-accent);
 }
 
 :root {
+  /* Dark theme (default) */
+  --t-surface: #050505;
+  --t-heading: #f8fafc;
+  --t-body: #94a3b8;
+  --t-subtle: #64748b;
+  --t-card: #0c0c0f;
+  --t-card-hover: #141418;
+  --t-elevated: #121216;
+  --t-divider: #1c1c22;
+  --t-divider-soft: #111115;
+  --t-accent: #ffb400;
+  --t-overlay: rgba(0, 0, 0, 0.6);
+  --t-nav-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   line-height: 1.6;
   font-weight: 400;
 
   color-scheme: dark;
-  color: #f8fafc;
-  background-color: var(--color-riot-obsidian);
+  color: var(--t-heading);
+  background-color: var(--t-surface);
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -36,10 +60,30 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+.light {
+  --t-surface: #faf8f5;
+  --t-heading: #1c1917;
+  --t-body: #44403c;
+  --t-subtle: #78716c;
+  --t-card: #ffffff;
+  --t-card-hover: #f5f3ef;
+  --t-elevated: #ffffff;
+  --t-divider: #e7e5e4;
+  --t-divider-soft: #f5f5f4;
+  --t-accent: #d97706;
+  --t-overlay: rgba(0, 0, 0, 0.4);
+  --t-nav-shadow: 0 4px 24px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+
+  color-scheme: light;
+  color: var(--t-heading);
+  background-color: var(--t-surface);
+}
+
 body {
   margin: 0;
   overflow-x: hidden;
-  background-color: var(--color-riot-obsidian);
+  background-color: var(--t-surface);
+  transition: background-color 0.3s ease;
 }
 
 * {
@@ -50,18 +94,17 @@ html {
   scroll-behavior: smooth;
 }
 
-/*Utility Classes */
+/* Utility Classes */
 @layer utilities {
   .premium-card {
-    @apply relative overflow-hidden bg-white/[0.02] border border-white/10 backdrop-blur-xl;
+    @apply relative overflow-hidden bg-card border border-divider backdrop-blur-xl;
     border-radius: 1.5rem;
   }
 
   .premium-card:hover {
-    @apply border-white/20 bg-white/[0.04] transition-all duration-500;
+    @apply border-divider bg-card-hover transition-all duration-500;
   }
 
-  /* Cube Aesthetic Utilities */
   .cube-face {
     @apply absolute inset-0 transition-all duration-500;
   }
@@ -80,7 +123,7 @@ html {
   }
 
   .glass-panel {
-    @apply bg-riot-obsidian/40 backdrop-blur-xl border border-white/10;
+    @apply bg-surface/60 backdrop-blur-xl border border-divider;
   }
 
   .glow-soft {
@@ -89,8 +132,8 @@ html {
 
   .admin-grid-bg {
     background-image:
-      linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+      linear-gradient(var(--t-divider-soft) 1px, transparent 1px),
+      linear-gradient(90deg, var(--t-divider-soft) 1px, transparent 1px);
     background-size: 40px 40px;
     mask-image: radial-gradient(circle at center, black, transparent 80%);
   }
@@ -114,16 +157,24 @@ html {
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--color-riot-obsidian);
+  background: var(--t-surface);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #333;
+  background: var(--t-divider);
   border-radius: 0;
 }
 
 ::-webkit-scrollbar-thumb:hover {
   background: var(--color-riot-teal);
+}
+
+/* Light mode scrollbar refinement */
+.light ::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+}
+.light ::-webkit-scrollbar-thumb:hover {
+  background: var(--color-logo-blue);
 }
 
 /* Animations */

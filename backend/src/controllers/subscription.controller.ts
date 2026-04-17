@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import prisma from '../lib/prisma';
+import { assignUserToGroupForPack } from '../lib/groupAssignment';
 
 export const getAllSubscriptions = async (req: Request, res: Response) => {
     try {
@@ -39,7 +40,7 @@ export const updateSubscriptionStatus = async (req: Request, res: Response) => {
         const { id } = req.params;
         const { status } = req.body;
 
-        if (!['PENDING', 'PAID', 'ACTIVE', 'REJECTED'].includes(status)) {
+        if (!['PENDING', 'ACTIVE', 'REJECTED'].includes(status)) {
             return res.status(400).json({ status: 'error', message: 'Invalid status' });
         }
 
@@ -52,6 +53,23 @@ export const updateSubscriptionStatus = async (req: Request, res: Response) => {
             }
         });
 
+        // When admin activates a subscription, auto-assign the student to a group
+        if (status === 'ACTIVE' && subscription.user && subscription.pack) {
+            const userId = subscription.userId;
+            const packId = subscription.packId;
+
+            await prisma.user.update({
+                where: { id: userId },
+                data: { isPaymentVerified: true }
+            });
+
+            try {
+                await assignUserToGroupForPack(userId, packId);
+            } catch (err) {
+                console.error(`Auto-group-assignment failed for user ${userId}, pack ${packId}:`, err);
+            }
+        }
+
         res.status(200).json({
             status: 'success',
             message: `Abonnement mis à jour en ${status}`,
@@ -60,5 +78,61 @@ export const updateSubscriptionStatus = async (req: Request, res: Response) => {
     } catch (error) {
         console.error('Update subscription error:', error);
         res.status(500).json({ status: 'error', message: 'Failed to update subscription' });
+    }
+};
+
+export const addSubscription = async (req: any, res: Response) => {
+    try {
+        const userId = req.user?.userId;
+        const { packId, type } = req.body;
+        const parsedPackId = parseInt(packId);
+
+        if (!userId) {
+            return res.status(401).json({ status: 'error', message: 'Unauthorized' });
+        }
+
+        // Check if subscription already exists
+        const existingSub = await prisma.userSubscription.findFirst({
+            where: {
+                userId,
+                packId: parsedPackId,
+                status: { in: ['ACTIVE', 'PENDING'] }
+            }
+        });
+
+        if (existingSub) {
+            return res.status(400).json({
+                status: 'error',
+                message: 'Vous êtes déjà abonné à ce pack ou avez une demande en cours.'
+            });
+        }
+
+        // Price calculation logic (similar to registration)
+        const basePrice = 150;
+        const price = type === 'INDIVIDUAL' ? basePrice * 4 : basePrice;
+
+        const subscription = await prisma.userSubscription.create({
+            data: {
+                userId,
+                packId: parsedPackId,
+                type: type || 'GROUP',
+                price,
+                status: 'PENDING'
+            },
+            include: {
+                pack: true
+            }
+        });
+
+        // Group assignment happens when admin activates the subscription (PENDING → ACTIVE)
+
+        res.status(201).json({
+            status: 'success',
+            message: 'Demande d\'abonnement créée avec succès',
+            data: subscription
+        });
+    } catch (error) {
+        console.error('Add subscription error:', error);
+        res.status(500).json({ status: 'error', message: 'Failed to add subscription' });
     }
 };

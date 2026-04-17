@@ -37,13 +37,13 @@ const OfferCard: React.FC<OfferCardProps> = ({
         >
             {/* Header Area */}
             <div className="flex flex-col items-center text-center space-y-4 mb-8">
-                <div className="w-24 h-24 rounded-full flex items-center justify-center text-white mb-2 shadow-inner p-4" style={{ backgroundColor: color }}>
+                <div className="w-24 h-24 rounded-full flex items-center justify-center text-heading mb-2 shadow-inner p-4" style={{ backgroundColor: color }}>
                     {icon}
                 </div>
                 <div className="space-y-1">
-                    <h3 className="text-xs font-black uppercase tracking-widest text-slate-400">Offre</h3>
+                    <h3 className="text-xs font-black uppercase tracking-widest text-body">Offre</h3>
                     <h2 className="text-3xl font-black text-slate-800 tracking-tight">{title}</h2>
-                    <p className="text-slate-500 font-medium text-sm">{subtitle}</p>
+                    <p className="text-subtle font-medium text-sm">{subtitle}</p>
                 </div>
             </div>
 
@@ -58,7 +58,7 @@ const OfferCard: React.FC<OfferCardProps> = ({
             <div className="space-y-4 mb-10 min-h-[140px]">
                 {features.map((feature, idx) => (
                     <div key={idx} className="flex items-start gap-3">
-                        <div className="mt-1 w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 text-white" style={{ backgroundColor: color }}>
+                        <div className="mt-1 w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 text-heading" style={{ backgroundColor: color }}>
                             <Check className="w-3.5 h-3.5" />
                         </div>
                         <span className="text-sm font-medium text-slate-600 leading-tight">{feature}</span>
@@ -69,14 +69,14 @@ const OfferCard: React.FC<OfferCardProps> = ({
             {/* Pricing Section */}
             <div className="flex items-center justify-between gap-4 pt-6 border-t border-slate-100">
                 <div className="flex flex-col">
-                    <span className="text-slate-400 line-through text-xs font-bold">{originalPrice} DT</span>
+                    <span className="text-body line-through text-xs font-bold">{originalPrice} DT</span>
                     <div className="flex items-baseline gap-1">
                         <span className="text-4xl font-black text-slate-800">{currentPrice}</span>
-                        <span className="text-slate-400 font-bold text-[10px]">DT / {period}</span>
+                        <span className="text-body font-bold text-[10px]">DT / {period}</span>
                     </div>
                 </div>
                 <button
-                    className="px-6 py-4 rounded-2xl text-white font-black text-sm transition-all hover:scale-105 active:scale-95 shadow-lg shadow-opacity-30"
+                    className="px-6 py-4 rounded-2xl text-heading font-black text-sm transition-all hover:scale-105 active:scale-95 shadow-lg shadow-opacity-30"
                     style={{ backgroundColor: color }}
                 >
                     S'inscrire
@@ -185,7 +185,7 @@ const OffersPage: React.FC = () => {
                     >
                         Toutes les Offres <span className="text-logo-blue">EduPlus Academy</span>
                     </motion.h1>
-                    <p className="text-slate-500 text-lg md:text-xl max-w-2xl mx-auto font-medium">
+                    <p className="text-subtle text-lg md:text-xl max-w-2xl mx-auto font-medium">
                         Choisissez le pack qui correspond à vos objectifs académiques. Un accompagnement premium pour une réussite garantie.
                     </p>
                 </div>
@@ -197,7 +197,7 @@ const OffersPage: React.FC = () => {
                             <button
                                 key={tab.id}
                                 onClick={() => setActiveTab(tab.id)}
-                                className={`px-8 py-3 rounded-2xl text-sm font-black transition-all ${activeTab === tab.id ? 'bg-logo-blue text-white shadow-lg shadow-logo-blue/20' : 'text-slate-400 hover:text-slate-600 hover:bg-slate-50'}`}
+                                className={`px-8 py-3 rounded-2xl text-sm font-black transition-all ${activeTab === tab.id ? 'bg-logo-blue text-heading shadow-lg shadow-logo-blue/20' : 'text-body hover:text-slate-600 hover:bg-slate-50'}`}
                             >
                                 {tab.label}
                             </button>
@@ -250,21 +250,21 @@ const OffersPage: React.FC = () => {
                             <Zap className="w-8 h-8" />
                         </div>
                         <h4 className="text-xl font-black text-slate-800">Support 24/7</h4>
-                        <p className="text-slate-500 text-sm font-medium leading-[1.6]">Une équipe de mentors disponible pour répondre à vos questions à tout moment.</p>
+                        <p className="text-subtle text-sm font-medium leading-[1.6]">Une équipe de mentors disponible pour répondre à vos questions à tout moment.</p>
                     </div>
                     <div className="flex flex-col items-center text-center space-y-4">
                         <div className="w-16 h-16 rounded-2xl bg-orange-100 flex items-center justify-center text-orange-500">
                             <ShieldCheck className="w-8 h-8" />
                         </div>
                         <h4 className="text-xl font-black text-slate-800">Contenu Certifié</h4>
-                        <p className="text-slate-500 text-sm font-medium leading-[1.6]">Des programmes conformes au système éducatif officiel avec des innovations locales.</p>
+                        <p className="text-subtle text-sm font-medium leading-[1.6]">Des programmes conformes au système éducatif officiel avec des innovations locales.</p>
                     </div>
                     <div className="flex flex-col items-center text-center space-y-4">
                         <div className="w-16 h-16 rounded-2xl bg-teal-100 flex items-center justify-center text-teal-600">
                             <Coins className="w-8 h-8" />
                         </div>
                         <h4 className="text-xl font-black text-slate-800">Flexibilité Totale</h4>
-                        <p className="text-slate-500 text-sm font-medium leading-[1.6]">Abonnez-vous au mois ou à l'année selon vos besoins et votre budget.</p>
+                        <p className="text-subtle text-sm font-medium leading-[1.6]">Abonnez-vous au mois ou à l'année selon vos besoins et votre budget.</p>
                     </div>
                 </div>
             </main>

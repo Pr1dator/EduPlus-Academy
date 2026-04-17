@@ -26,13 +26,25 @@ const storage = multer.diskStorage({
 
 const upload = multer({
     storage,
-    limits: { fileSize: 500 * 1024 * 1024 }, // Increase to 500MB for Video/Audio
+    limits: { fileSize: 100 * 1024 * 1024 }, // Cap upload size to reduce abuse risk
     fileFilter: (req, file, cb) => {
-        const filetypes = /jpeg|jpg|png|webp|pdf|mp4|webm|ogg|mp3|wav|mpeg/;
-        const mimetype = filetypes.test(file.mimetype);
-        const extname = filetypes.test(path.extname(file.originalname).toLowerCase());
+        const allowedExtensions = new Set(['.jpeg', '.jpg', '.png', '.webp', '.pdf', '.mp4', '.webm', '.ogg', '.mp3', '.wav', '.mpeg']);
+        const allowedMimeTypes = new Set([
+            'image/jpeg',
+            'image/png',
+            'image/webp',
+            'application/pdf',
+            'video/mp4',
+            'video/webm',
+            'video/ogg',
+            'audio/mpeg',
+            'audio/mp3',
+            'audio/wav',
+            'audio/x-wav'
+        ]);
+        const extname = path.extname(file.originalname).toLowerCase();
 
-        if (mimetype && extname) {
+        if (allowedExtensions.has(extname) && allowedMimeTypes.has(file.mimetype)) {
             return cb(null, true);
         }
         cb(new Error('Seuls les fichiers images, PDF, Vidéo (mp4, webm, ogg) et Audio (mp3, wav, mpeg) sont autorisés'));

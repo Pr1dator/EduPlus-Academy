@@ -1,154 +1,274 @@
-import React from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
     Users,
-    TrendingUp,
     Award,
     AlertCircle,
-    ChevronRight,
     Search,
-    Download
+    Loader2,
+    Clock
 } from 'lucide-react';
+import { motion } from 'framer-motion';
+import api from '../../lib/api';
+import { getImageUrl } from '../../lib/utils';
+
+interface StudentData {
+    id: number;
+    name: string;
+    email: string;
+    avatar: string | null;
+    classInfo: string;
+    progress: number;
+    completedLessons: number;
+    totalLessons: number;
+    avgScore: number | null;
+    quizCount: number;
+    lastActive: string;
+    status: string;
+}
+
+interface MonitoringStats {
+    avgCompletion: number;
+    newEnrollmentsThisMonth: number;
+    totalStudents: number;
+    inactiveCount: number;
+}
 
 const StudentMonitoring: React.FC = () => {
-    const students = [
-        { id: 1, name: 'Jean Dupont', progress: 85, avgScore: 92, lastActive: 'Il y a 2h', status: 'En avance' },
-        { id: 2, name: 'Marie Curie', progress: 45, avgScore: 88, lastActive: 'Il y a 5h', status: 'Régulier' },
-        { id: 3, name: 'Albert Einstein', progress: 10, avgScore: 100, lastActive: 'Il y a 1j', status: 'Début' },
-        { id: 4, name: 'Isaac Newton', progress: 95, avgScore: 78, lastActive: 'En ligne', status: 'Presque fini' },
-    ];
+    const [students, setStudents] = useState<StudentData[]>([]);
+    const [stats, setStats] = useState<MonitoringStats | null>(null);
+    const [loading, setLoading] = useState(true);
+    const [searchQuery, setSearchQuery] = useState('');
+
+    const fetchData = useCallback(async () => {
+        try {
+            setLoading(true);
+            const res = await api.get('/trainer/students');
+            if (res.data.status === 'success') {
+                setStudents(res.data.data.students);
+                setStats(res.data.data.stats);
+            }
+        } catch (err) {
+            console.error('Error fetching student monitoring:', err);
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        fetchData();
+    }, [fetchData]);
+
+    const formatLastActive = (isoDate: string) => {
+        const now = new Date();
+        const d = new Date(isoDate);
+        const diffMs = now.getTime() - d.getTime();
+        const diffMin = Math.floor(diffMs / 60000);
+        const diffHours = Math.floor(diffMs / 3600000);
+        const diffDays = Math.floor(diffMs / 86400000);
+
+        if (diffMin < 5) return 'En ligne';
+        if (diffMin < 60) return `Il y a ${diffMin} min`;
+        if (diffHours < 24) return `Il y a ${diffHours}h`;
+        if (diffDays < 7) return `Il y a ${diffDays}j`;
+        if (diffDays < 30) return `Il y a ${Math.floor(diffDays / 7)} sem.`;
+        return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+    };
+
+    const getStatusColor = (status: string) => {
+        switch (status) {
+            case 'Presque fini': return 'bg-emerald-500/10 text-emerald-500';
+            case 'En avance': return 'bg-riot-teal/10 text-riot-teal';
+            case 'Régulier': return 'bg-logo-blue/10 text-logo-blue';
+            case 'Début': return 'bg-elevated text-subtle';
+            default: return 'bg-elevated text-subtle';
+        }
+    };
+
+    const filteredStudents = students.filter(s =>
+        s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        s.email.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+
+    if (loading) {
+        return (
+            <div className="flex items-center justify-center py-32">
+                <Loader2 className="w-10 h-10 text-logo-blue animate-spin" />
+            </div>
+        );
+    }
 
     return (
         <div className="space-y-8 pb-20">
             {/* Header */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                 <div>
-                    <h2 className="text-3xl font-black text-white">Suivi des Étudiants</h2>
-                    <p className="text-slate-400 font-medium">Analysez les performances individuelles et collectives de vos classes.</p>
+                    <h2 className="text-3xl font-black text-heading">Suivi des Étudiants</h2>
+                    <p className="text-body font-medium">Analysez les performances individuelles et collectives de vos classes.</p>
                 </div>
-                <button className="px-6 py-4 bg-white/5 border border-white/10 rounded-2xl font-bold flex items-center gap-3 hover:bg-white/10 transition-all text-slate-300">
-                    <Download className="w-5 h-5" />
-                    Exporter (CSV)
-                </button>
             </div>
 
             {/* Quick Stats Grid */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="p-8 rounded-[2.5rem] bg-white/[0.03] border border-white/10 relative overflow-hidden group">
-                    <div className="relative z-10">
-                        <TrendingUp className="w-8 h-8 text-riot-teal mb-6 opacity-50 group-hover:opacity-100 transition-opacity" />
-                        <h4 className="text-4xl font-black mb-1">82%</h4>
-                        <p className="text-slate-500 text-[10px] font-black uppercase tracking-widest">Taux de Complétion Moyen</p>
-                    </div>
-                </div>
-                <div className="p-8 rounded-[2.5rem] bg-white/[0.03] border border-white/10 relative overflow-hidden group">
-                    <div className="relative z-10">
-                        <Users className="w-8 h-8 text-logo-blue mb-6 opacity-50 group-hover:opacity-100 transition-opacity" />
-                        <h4 className="text-4xl font-black mb-1">156</h4>
-                        <p className="text-slate-500 text-[10px] font-black uppercase tracking-widest">Inscriptions ce mois</p>
-                    </div>
-                </div>
-                <div className="p-8 rounded-[2.5rem] bg-white/[0.03] border border-white/10 relative overflow-hidden group border-riot-teal/20">
-                    <div className="relative z-10">
-                        <Award className="w-8 h-8 text-logo-yellow mb-6 opacity-50 group-hover:opacity-100 transition-opacity" />
-                        <h4 className="text-4xl font-black mb-1">45</h4>
-                        <p className="text-slate-500 text-[10px] font-black uppercase tracking-widest">Certificats Délivrés</p>
-                    </div>
-                </div>
+                {[
+                    {
+                        icon: Users,
+                        value: stats ? stats.totalStudents.toString() : '—',
+                        label: 'Étudiants Inscrits',
+                        color: 'text-logo-blue',
+                    },
+                    {
+                        icon: Award,
+                        value: stats ? stats.newEnrollmentsThisMonth.toString() : '—',
+                        label: 'Inscriptions ce mois',
+                        color: 'text-logo-yellow',
+                    },
+                    {
+                        icon: AlertCircle,
+                        value: stats ? stats.inactiveCount.toString() : '—',
+                        label: 'Inactifs (+14 jours)',
+                        color: stats && stats.inactiveCount > 0 ? 'text-red-400' : 'text-emerald-500',
+                    },
+                ].map((stat, i) => (
+                    <motion.div
+                        key={i}
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: i * 0.05 }}
+                        className="p-8 rounded-[2.5rem] bg-white/[0.03] border border-divider relative overflow-hidden group"
+                    >
+                        <div className="relative z-10">
+                            <stat.icon className={`w-8 h-8 ${stat.color} mb-6 opacity-50 group-hover:opacity-100 transition-opacity`} />
+                            <h4 className="text-4xl font-black mb-1 text-heading">{stat.value}</h4>
+                            <p className="text-subtle text-[10px] font-black uppercase tracking-widest">{stat.label}</p>
+                        </div>
+                    </motion.div>
+                ))}
             </div>
 
             {/* Student Table/List */}
-            <div className="bg-white/[0.03] border border-white/10 rounded-[3rem] overflow-hidden">
-                <div className="p-8 border-b border-white/5 flex items-center justify-between">
-                    <h3 className="text-xl font-black">Liste des Étudiants</h3>
+            <div className="bg-white/[0.03] border border-divider rounded-[3rem] overflow-hidden">
+                <div className="p-8 border-b border-divider-soft flex items-center justify-between">
+                    <h3 className="text-xl font-black text-heading">Liste des Étudiants</h3>
                     <div className="flex items-center gap-4">
                         <div className="relative">
-                            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-subtle" />
                             <input
                                 type="text"
                                 placeholder="Rechercher..."
-                                className="bg-riot-obsidian border border-white/5 rounded-xl pl-12 pr-6 py-2 text-sm focus:outline-none focus:border-logo-blue transition-all"
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                className="bg-elevated border border-divider-soft rounded-xl pl-12 pr-6 py-2 text-sm text-heading focus:outline-none focus:border-logo-blue transition-all"
                             />
                         </div>
                     </div>
                 </div>
 
-                <div className="overflow-x-auto">
-                    <table className="w-full text-left">
-                        <thead>
-                            <tr className="border-b border-white/5 bg-white/5 text-[10px] font-black uppercase tracking-[0.2em] text-slate-500">
-                                <th className="px-8 py-5">Étudiant</th>
-                                <th className="px-8 py-5">Progression</th>
-                                <th className="px-8 py-5">Score Quiz</th>
-                                <th className="px-8 py-5">Statut</th>
-                                <th className="px-8 py-5 text-right">Action</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-white/5">
-                            {students.map((student) => (
-                                <tr key={student.id} className="group hover:bg-white/5 transition-colors">
-                                    <td className="px-8 py-6">
-                                        <div className="flex items-center gap-4">
-                                            <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center font-bold text-xs">
-                                                {student.name.split(' ').map(n => n[0]).join('')}
-                                            </div>
-                                            <div>
-                                                <p className="font-bold text-sm">{student.name}</p>
-                                                <p className="text-[10px] text-slate-500 line-clamp-1">Dernière activité: {student.lastActive}</p>
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <td className="px-8 py-6">
-                                        <div className="flex items-center gap-4">
-                                            <div className="flex-1 min-w-[100px] h-1.5 bg-white/10 rounded-full overflow-hidden">
-                                                <div
-                                                    className="h-full bg-logo-blue"
-                                                    style={{ width: `${student.progress}%` }}
-                                                />
-                                            </div>
-                                            <span className="text-xs font-bold">{student.progress}%</span>
-                                        </div>
-                                    </td>
-                                    <td className="px-8 py-6">
-                                        <div className="flex items-center gap-2">
-                                            <div className={`w-2 h-2 rounded-full ${student.avgScore >= 90 ? 'bg-riot-teal' : 'bg-logo-yellow'}`} />
-                                            <span className="font-bold text-sm">{student.avgScore}%</span>
-                                        </div>
-                                    </td>
-                                    <td className="px-8 py-6">
-                                        <span className={`text-[9px] font-black uppercase tracking-widest px-3 py-1 rounded-full ${student.status === 'En avance' ? 'bg-riot-teal/10 text-riot-teal' : 'bg-white/10 text-slate-500'
-                                            }`}>
-                                            {student.status}
-                                        </span>
-                                    </td>
-                                    <td className="px-8 py-6 text-right">
-                                        <button className="p-3 bg-white/5 rounded-xl hover:bg-white/10 transition-colors text-slate-400 hover:text-white">
-                                            <ChevronRight className="w-4 h-4" />
-                                        </button>
-                                    </td>
+                {filteredStudents.length === 0 ? (
+                    <div className="p-16 text-center">
+                        <Users className="w-12 h-12 mx-auto mb-4 text-subtle opacity-20" />
+                        <p className="text-subtle font-bold text-lg mb-1">
+                            {searchQuery ? 'Aucun résultat' : 'Aucun étudiant inscrit'}
+                        </p>
+                        <p className="text-subtle text-sm">
+                            {searchQuery
+                                ? 'Essayez un autre terme de recherche.'
+                                : 'Les étudiants apparaîtront ici une fois inscrits à vos cours.'}
+                        </p>
+                    </div>
+                ) : (
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-left">
+                            <thead>
+                                <tr className="border-b border-divider-soft bg-card text-[10px] font-black uppercase tracking-[0.2em] text-subtle">
+                                    <th className="px-8 py-5">Étudiant</th>
+                                    <th className="px-8 py-5">Dernier Quiz</th>
+                                    <th className="px-8 py-5">Dernière Activité</th>
+                                    <th className="px-8 py-5">Statut</th>
                                 </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
+                            </thead>
+                            <tbody className="divide-y divide-white/5">
+                                {filteredStudents.map((student) => (
+                                    <tr key={student.id} className="group hover:bg-card transition-colors">
+                                        <td className="px-8 py-6">
+                                            <div className="flex items-center gap-4">
+                                                {student.avatar ? (
+                                                    <img
+                                                        src={getImageUrl(student.avatar)}
+                                                        alt=""
+                                                        className="w-10 h-10 rounded-xl object-cover border border-divider-soft"
+                                                    />
+                                                ) : (
+                                                    <div className="w-10 h-10 rounded-xl bg-elevated flex items-center justify-center font-bold text-xs text-heading">
+                                                        {student.name.split(' ').map(n => n[0]).join('').slice(0, 2)}
+                                                    </div>
+                                                )}
+                                                <div>
+                                                    <p className="font-bold text-sm text-heading">{student.name}</p>
+                                                    <div className="flex flex-col gap-0.5">
+                                                        <p className="text-[10px] text-subtle line-clamp-1">{student.email}</p>
+                                                        <p className="text-[9px] font-black uppercase tracking-wider text-logo-yellow/80">{student.classInfo}</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td className="px-8 py-6">
+                                            {student.avgScore !== null ? (
+                                                <div className="flex items-center gap-2">
+                                                    <div className={`w-2 h-2 rounded-full ${
+                                                        student.avgScore >= 80 ? 'bg-emerald-500' :
+                                                        student.avgScore >= 60 ? 'bg-riot-teal' :
+                                                        student.avgScore >= 40 ? 'bg-logo-yellow' : 'bg-red-400'
+                                                    }`} />
+                                                    <span className="font-bold text-sm text-heading">{student.avgScore}%</span>
+                                                    <span className="text-[10px] text-subtle">({student.quizCount} quiz)</span>
+                                                </div>
+                                            ) : (
+                                                <span className="text-subtle text-xs font-medium italic">Aucun quiz</span>
+                                            )}
+                                        </td>
+                                        <td className="px-8 py-6">
+                                            <div className="flex items-center gap-2">
+                                                <Clock size={12} className="text-subtle" />
+                                                <span className="text-xs font-bold text-body">
+                                                    {formatLastActive(student.lastActive)}
+                                                </span>
+                                            </div>
+                                        </td>
+                                        <td className="px-8 py-6">
+                                            <span className={`text-[9px] font-black uppercase tracking-widest px-3 py-1 rounded-full ${getStatusColor(student.status)}`}>
+                                                {student.status}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
             </div>
 
-            {/* Support Requests / Alerts */}
-            <div className="p-10 rounded-[3rem] bg-white/[0.03] border border-white/10 relative overflow-hidden group border-logo-yellow/20">
-                <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-8">
-                    <div className="flex items-center gap-6">
-                        <div className="w-16 h-16 rounded-[2rem] bg-logo-yellow/10 flex items-center justify-center text-logo-yellow">
-                            <AlertCircle className="w-8 h-8" />
-                        </div>
-                        <div>
-                            <h3 className="text-2xl font-black">Besoin d'attention</h3>
-                            <p className="text-slate-400 font-medium">3 étudiants n'ont pas progressé depuis plus de 2 semaines.</p>
+            {/* Inactive Students Alert */}
+            {stats && stats.inactiveCount > 0 && (
+                <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="p-10 rounded-[3rem] bg-white/[0.03] border border-divider relative overflow-hidden group border-logo-yellow/20"
+                >
+                    <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-8">
+                        <div className="flex items-center gap-6">
+                            <div className="w-16 h-16 rounded-[2rem] bg-logo-yellow/10 flex items-center justify-center text-logo-yellow">
+                                <AlertCircle className="w-8 h-8" />
+                            </div>
+                            <div>
+                                <h3 className="text-2xl font-black text-heading">Besoin d'attention</h3>
+                                <p className="text-body font-medium">
+                                    {stats.inactiveCount} étudiant{stats.inactiveCount > 1 ? 's' : ''} n'{stats.inactiveCount > 1 ? 'ont' : 'a'} pas progressé depuis plus de 2 semaines.
+                                </p>
+                            </div>
                         </div>
                     </div>
-                    <button className="px-8 py-4 bg-logo-yellow text-black rounded-2xl font-black hover:scale-105 transition-transform">
-                        Envoyer un rappel
-                    </button>
-                </div>
-            </div>
+                </motion.div>
+            )}
         </div>
     );
 };

@@ -4,8 +4,9 @@ import { authMiddleware, adminMiddleware } from '../middleware/auth.middleware';
 
 const router = Router();
 
-// Subscriptions management (Admin Only)
+// Subscriptions management
 router.get('/', authMiddleware, adminMiddleware, subscriptionController.getAllSubscriptions);
+router.post('/', authMiddleware, subscriptionController.addSubscription);
 router.patch('/:id/status', authMiddleware, adminMiddleware, subscriptionController.updateSubscriptionStatus);
 
 export default router;
