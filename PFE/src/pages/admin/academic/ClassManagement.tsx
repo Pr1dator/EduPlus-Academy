@@ -499,7 +499,7 @@ const getLanguageLevelInfo = (lvlName: string) => {
                                         type="button"
                                         aria-expanded={groupOpen}
                                         onClick={() => toggleGroupExpanded(group.id)}
-                                        className="flex flex-1 flex-wrap items-center gap-3 p-5 min-w-0 text-left hover:bg-surface/40 transition-colors rounded-tl-[2rem]"
+                                        className="flex flex-1 flex-wrap items-center gap-4 p-8 min-w-0 text-left hover:bg-surface/40 transition-colors rounded-tl-[2rem]"
                                     >
                                         <ChevronDown
                                             size={20}
@@ -572,7 +572,7 @@ const getLanguageLevelInfo = (lvlName: string) => {
                                                         {group.students.map((student: StudentData) => (
                                                             <div
                                                                 key={student.id}
-                                                                className="flex items-center justify-between gap-3 px-3 py-2.5 hover:bg-divider transition-colors"
+                                                                className="flex items-center justify-between gap-4 px-6 py-4 hover:bg-divider transition-colors"
                                                             >
                                                                 <div className="flex items-center gap-1.5 min-w-0 flex-1">
                                                                     <div className="w-7 h-7 rounded-md bg-indigo-500/20 flex items-center justify-center text-indigo-400 text-[10px] font-black shrink-0">
@@ -626,7 +626,7 @@ const getLanguageLevelInfo = (lvlName: string) => {
                             <button
                                 type="button"
                                 onClick={() => setShowUnassigned(!showUnassigned)}
-                                className="flex items-center justify-between w-full text-left gap-3 rounded-2xl border border-riot-gold/25 bg-riot-gold/[0.06] px-4 py-3 mb-3 hover:bg-riot-gold/[0.1] transition-colors"
+                                className="flex items-center justify-between w-full text-left gap-4 rounded-2xl border border-riot-gold/25 bg-riot-gold/[0.06] px-6 py-5 mb-4 hover:bg-riot-gold/[0.1] transition-colors"
                             >
                                 <span className="flex items-center gap-2 text-sm font-black text-riot-gold uppercase tracking-widest">
                                     <UserPlus size={18} />

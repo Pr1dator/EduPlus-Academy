@@ -56,7 +56,7 @@ interface Conversation {
 
 // ─── Audio Player Component ───
 
-const AudioPlayer: React.FC<{ src: string; compact?: boolean }> = ({ src, compact }) => {
+const AudioPlayer: React.FC<{ src: string; compact?: boolean; inverted?: boolean }> = ({ src, compact, inverted }) => {
     const audioRef = useRef<HTMLAudioElement>(null);
     const [isPlaying, setIsPlaying] = useState(false);
     const [progress, setProgress] = useState(0);
@@ -115,21 +115,27 @@ const AudioPlayer: React.FC<{ src: string; compact?: boolean }> = ({ src, compac
             />
             <button
                 onClick={togglePlay}
-                className="w-9 h-9 rounded-full bg-elevated hover:bg-card-hover flex items-center justify-center transition-colors flex-shrink-0"
+                className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors flex-shrink-0 ${
+                    inverted ? 'bg-white/10 hover:bg-white/20 text-white' : 'bg-elevated hover:bg-card-hover'
+                }`}
             >
                 {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
             </button>
             <div className="flex-1 space-y-1">
                 <div
-                    className="h-1.5 bg-elevated rounded-full cursor-pointer overflow-hidden"
+                    className={`h-1.5 rounded-full cursor-pointer overflow-hidden ${
+                        inverted ? 'bg-white/20' : 'bg-elevated'
+                    }`}
                     onClick={handleSeek}
                 >
                     <div
-                        className="h-full bg-logo-blue rounded-full transition-all duration-100"
+                        className={`h-full rounded-full transition-all duration-100 ${
+                            inverted ? 'bg-white' : 'bg-logo-blue'
+                        }`}
                         style={{ width: `${progress}%` }}
                     />
                 </div>
-                <span className="text-[10px] opacity-60 font-mono">
+                <span className={`text-[10px] font-mono ${inverted ? 'text-white/70' : 'opacity-60'}`}>
                     {formatTime(audioRef.current?.currentTime || 0)} / {formatTime(duration)}
                 </span>
             </div>
@@ -415,7 +421,7 @@ const MessagesPage: React.FC = () => {
 
     const getChatSubtitle = (c: Conversation) => {
         if (c.type === 'CLASS' && c.group) {
-            const count = c.group._count?.students || c.participants.length;
+            const count = c.participants.length;
             const participantText = count === 1 ? 'participant' : 'participants';
             return `${count} ${participantText} · Classe`;
         }
@@ -541,7 +547,8 @@ const MessagesPage: React.FC = () => {
         try {
             const ext = blob.type.includes('webm') ? 'webm' : 
                        blob.type.includes('ogg') ? 'ogg' : 
-                       blob.type.includes('mp4') ? 'm4a' : 'webm';
+                       blob.type.includes('mp4') || blob.type.includes('m4a') ? 'm4a' : 
+                       blob.type.includes('aac') ? 'aac' : 'webm';
             
             const file = new File([blob], `voice-${Date.now()}.${ext}`, { type: blob.type });
             const formData = new FormData();
@@ -815,7 +822,7 @@ const MessagesPage: React.FC = () => {
                                 >
                                     <UsersIcon className="w-3.5 h-3.5" />
                                     {(() => {
-                                        const count = activeChat.group._count?.students || activeChat.participants.length;
+                                        const count = activeChat.participants.length;
                                         return `${count} ${count === 1 ? 'participant' : 'participants'}`;
                                     })()}
                                 </button>
@@ -872,7 +879,7 @@ const MessagesPage: React.FC = () => {
                                                     {msg.type === 'VOICE' && msg.fileUrl ? (
                                                         <div className="flex items-center gap-2">
                                                             <Mic className="w-4 h-4 flex-shrink-0 opacity-60" />
-                                                            <AudioPlayer src={msg.fileUrl} compact />
+                                                            <AudioPlayer src={msg.fileUrl} compact inverted={fromMe} />
                                                         </div>
                                                     ) : msg.type === 'FILE' && msg.fileUrl ? (
                                                         <div>

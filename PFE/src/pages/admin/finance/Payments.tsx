@@ -33,7 +33,7 @@ const FactureModal = ({ isOpen, onClose, sub }: { isOpen: boolean, onClose: () =
                         <span className="text-xl font-black">×</span>
                     </button>
                 </div>
-                
+
                 <div className="p-8 overflow-y-auto space-y-6">
                     <div className="flex gap-4 items-center">
                         <span className="text-sm font-bold text-subtle uppercase tracking-widest">Méthode :</span>
@@ -229,14 +229,14 @@ const PaymentManagement = () => {
                     <p className="text-body font-medium">Gérez les inscriptions et suivez les paiements des étudiants en temps réel.</p>
                 </div>
                 <motion.button
-                    whileHover={{ backgroundColor: "#009ed9", boxShadow: "0 0 40px rgba(0, 174, 239, 0.4)" }}
+                    whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
                     onClick={exportToCSV}
-                    className="group relative flex items-center justify-center gap-4 bg-logo-blue text-heading font-black py-5 px-10 rounded-2xl transition-all duration-500 overflow-hidden border border-divider shadow-lg shadow-black/20"
+                    className="group relative flex items-center justify-center gap-4 bg-logo-blue text-white font-black py-4 px-8 rounded-2xl transition-all duration-300 overflow-hidden shadow-lg shadow-logo-blue/20"
                 >
-                    <div className="absolute inset-0 bg-gradient-to-tr from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none" />
-                    <Download size={20} className="relative z-10 text-heading group-hover:scale-110 transition-transform duration-500" />
-                    <span className="relative z-10 uppercase tracking-[0.2em] text-xs font-black text-heading">Exporter En Csv</span>
+                    <div className="absolute inset-0 bg-gradient-to-tr from-white/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
+                    <Download size={18} className="relative z-10 transition-transform duration-500 group-hover:scale-110" />
+                    <span className="relative z-10 uppercase tracking-[0.2em] text-[10px] font-black">Exporter En Csv</span>
                 </motion.button>
             </div>
 
@@ -288,13 +288,13 @@ const PaymentManagement = () => {
                     <table className="w-full text-left border-collapse">
                         <thead>
                             <tr className="border-b border-divider-soft">
-                                <th className="py-6 px-8 text-xs font-black text-subtle uppercase tracking-[0.2em] min-w-[200px]">Étudiant</th>
-                                <th className="py-6 px-8 text-xs font-black text-subtle uppercase tracking-[0.2em] min-w-[200px]">Pack</th>
-                                <th className="py-6 px-8 text-xs font-black text-subtle uppercase tracking-[0.2em] min-w-[150px]">Mode</th>
-                                <th className="py-6 px-8 text-xs font-black text-subtle uppercase tracking-[0.2em]">Montant</th>
-                                <th className="py-6 px-8 text-xs font-black text-subtle uppercase tracking-[0.2em]">Date</th>
-                                <th className="py-6 px-8 text-xs font-black text-subtle uppercase tracking-[0.2em]">Statut</th>
-                                <th className="py-6 px-8 text-xs font-black text-subtle uppercase tracking-[0.2em] text-right min-w-[200px]">Actions</th>
+                                <th className="py-8 px-6 text-xs font-black text-subtle uppercase tracking-[0.2em] min-w-[180px]">Étudiant</th>
+                                <th className="py-8 px-6 text-xs font-black text-subtle uppercase tracking-[0.2em] min-w-[180px]">Pack</th>
+                                <th className="py-8 px-6 text-xs font-black text-subtle uppercase tracking-[0.2em] min-w-[140px]">Mode</th>
+                                <th className="py-8 px-6 text-xs font-black text-subtle uppercase tracking-[0.2em]">Montant</th>
+                                <th className="py-8 px-6 text-xs font-black text-subtle uppercase tracking-[0.2em]">Date</th>
+                                <th className="py-8 px-6 text-xs font-black text-subtle uppercase tracking-[0.2em]">Statut</th>
+                                <th className="py-8 px-6 text-xs font-black text-subtle uppercase tracking-[0.2em] text-right min-w-[180px]">Actions</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-white/5">
@@ -307,7 +307,7 @@ const PaymentManagement = () => {
                             ) : (
                                 filtered.map((sub) => (
                                     <tr key={sub.id} className="group hover:bg-white/[0.02] transition-colors">
-                                        <td className="py-5 px-8">
+                                        <td className="py-7 px-6">
                                             <div className="flex items-center gap-3">
                                                 <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-riot-teal/20 to-riot-blue/20 border border-divider-soft flex items-center justify-center group-hover:scale-110 transition-transform shadow-lg">
                                                     <span className="text-riot-teal font-black text-sm">
@@ -320,10 +320,10 @@ const PaymentManagement = () => {
                                                 </div>
                                             </div>
                                         </td>
-                                        <td className="py-5 px-8">
+                                        <td className="py-7 px-6">
                                             <span className="text-sm font-bold text-heading/70">{sub.pack?.name || 'Pack supprimé'}</span>
                                         </td>
-                                        <td className="py-5 px-8">
+                                        <td className="py-7 px-6">
                                             <span className={`inline-flex items-center gap-1.5 whitespace-nowrap text-[12px] font-black uppercase tracking-widest px-3 py-1.5 rounded-lg border w-max ${sub.type === 'INDIVIDUAL'
                                                 ? 'border-purple-500/30 text-purple-400 bg-purple-500/10'
                                                 : 'border-emerald-500/30 text-emerald-400 bg-emerald-500/10'
@@ -332,15 +332,15 @@ const PaymentManagement = () => {
                                                 {sub.type === 'INDIVIDUAL' ? 'Individuel' : 'Groupe'}
                                             </span>
                                         </td>
-                                        <td className="py-5 px-8">
+                                        <td className="py-7 px-6">
                                             <span className="text-sm font-black text-heading tracking-tight">{sub.price?.toFixed(2)} DT</span>
                                         </td>
-                                        <td className="py-5 px-8">
+                                        <td className="py-7 px-6">
                                             <span className="text-xs font-black text-heading/20 tracking-widest uppercase">
                                                 {sub.createdAt ? new Date(sub.createdAt).toLocaleDateString() : '-'}
                                             </span>
                                         </td>
-                                        <td className="py-5 px-8">
+                                        <td className="py-7 px-6">
                                             <div className="flex items-center gap-2">
                                                 <div className={`w-1.5 h-1.5 rounded-full ${sub.status === 'ACTIVE' ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.6)]' :
                                                     'bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.6)]'
@@ -352,21 +352,21 @@ const PaymentManagement = () => {
                                                 </span>
                                             </div>
                                         </td>
-                                        <td className="py-5 px-8 text-right">
+                                        <td className="py-7 px-6 text-right">
                                             <div className="flex items-center justify-end gap-2">
                                                 {sub.status === 'PENDING' && (
                                                     <button
                                                         onClick={() => handleStatusChange(sub.id, 'ACTIVE')}
-                                                        className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500 hover:text-white transition-all hover:scale-105 group/btn flex items-center gap-2"
+                                                        className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500 hover:text-white transition-all  group/btn flex items-center gap-2"
                                                         title="Activer l'inscription"
                                                     >
                                                         <CheckCircle2 size={16} />
-                                                        <span className="text-[10px] font-black uppercase tracking-widest hidden group-hover/btn:inline">Valider</span>
+                                                     
                                                     </button>
                                                 )}
-                                                
-                                                <button 
-                                                    onClick={() => setSelectedProofInfo(sub)} 
+
+                                                <button
+                                                    onClick={() => setSelectedProofInfo(sub)}
                                                     className="flex items-center gap-2 py-2 px-3 rounded-xl bg-riot-teal/10 text-riot-teal hover:bg-riot-teal hover:text-riot-obsidian transition-all hover:scale-105 font-black text-[10px] uppercase tracking-widest border border-riot-teal/20"
                                                     title="Voir la Facture"
                                                 >
@@ -394,10 +394,10 @@ const PaymentManagement = () => {
             </div>
 
             <AnimatePresence>
-                <FactureModal 
-                    isOpen={!!selectedProofInfo} 
-                    onClose={() => setSelectedProofInfo(null)} 
-                    sub={selectedProofInfo} 
+                <FactureModal
+                    isOpen={!!selectedProofInfo}
+                    onClose={() => setSelectedProofInfo(null)}
+                    sub={selectedProofInfo}
                 />
             </AnimatePresence>
         </div>

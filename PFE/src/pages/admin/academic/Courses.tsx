@@ -285,20 +285,20 @@ const CourseManagement = () => {
                             <table className="w-full text-left border-collapse">
                                 <thead>
                                     <tr className="border-b border-divider-soft">
-                                        <th className="py-6 px-6 text-xs font-black text-heading uppercase tracking-[0.2em]">Cours</th>
-                                        <th className="py-6 px-6 text-xs font-black text-heading uppercase tracking-[0.2em]">Cycle / Matière</th>
-                                        <th className="py-6 px-6 text-xs font-black text-heading uppercase tracking-[0.2em]">Niveau</th>
-                                        <th className="py-6 px-6 text-xs font-black text-heading uppercase tracking-[0.2em]">Formateur</th>
+                                        <th className="py-8 px-10 text-xs font-black text-heading uppercase tracking-[0.2em]">Cours</th>
+                                        <th className="py-8 px-10 text-xs font-black text-heading uppercase tracking-[0.2em]">Cycle / Matière</th>
+                                        <th className="py-8 px-10 text-xs font-black text-heading uppercase tracking-[0.2em]">Niveau</th>
+                                        <th className="py-8 px-10 text-xs font-black text-heading uppercase tracking-[0.2em]">Formateur</th>
 
-                                        <th className="py-6 px-6 text-xs font-black text-subtle uppercase tracking-[0.2em]">Modules</th>
-                                        <th className="py-6 px-6 text-xs font-black text-subtle uppercase tracking-[0.2em]">Statut</th>
-                                        <th className="py-6 px-6 text-xs font-black text-subtle uppercase tracking-[0.2em] text-right">Actions</th>
+                                        <th className="py-8 px-10 text-xs font-black text-subtle uppercase tracking-[0.2em]">Modules</th>
+                                        <th className="py-8 px-10 text-xs font-black text-subtle uppercase tracking-[0.2em]">Statut</th>
+                                        <th className="py-8 px-10 text-xs font-black text-subtle uppercase tracking-[0.2em] text-right">Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-white/5">
                                     {filteredCourses.map((course) => (
                                         <tr key={course.id} className="group hover:bg-white/[0.02] transition-colors">
-                                            <td className="py-5 px-6">
+                                            <td className="py-7 px-10">
                                                 <div className="flex items-center gap-4">
                                                     <div className="w-12 h-12 rounded-xl bg-riot-obsidian flex items-center justify-center border border-divider-soft overflow-hidden">
                                                         {course.thumbnailUrl ? (
@@ -313,14 +313,14 @@ const CourseManagement = () => {
                                                     </div>
                                                 </div>
                                             </td>
-                                            <td className="py-5 px-6">
+                                            <td className="py-7 px-10">
                                                 <div className="space-y-1">
                                                     <span className="text-xs font-bold text-heading block">{getCategoryDisplay(course)}</span>
                                                     <span className="text-xs font-black text-logo-yellow uppercase tracking-wider">{course.subject || course.language || 'Général'}</span>
                                                 </div>
                                             </td>
 
-                                            <td className="py-5 px-6">
+                                            <td className="py-7 px-10">
                                                 <span className="text-sm font-bold text-heading/50">{course.level?.name || (
                                                     course.languageLevel
                                                         ? ({ A1: 'A1 - Débutant', A2: 'A2 - Élémentaire', B1: 'B1 - Intermédiaire', B2: 'B2 - Intermédiaire+', C1: 'C1 - Avancé', C2: 'C2 - Maîtrise' } as Record<string, string>)[course.languageLevel as string] || course.languageLevel
@@ -328,7 +328,7 @@ const CourseManagement = () => {
                                                 )}</span>
                                             </td>
 
-                                            <td className="py-5 px-6">
+                                            <td className="py-7 px-10">
                                                 <div className="flex items-center gap-2">
                                                     <div className="w-7 h-7 rounded-full bg-elevated flex items-center justify-center text-xs font-bold text-riot-teal">
                                                         {course.author?.fullName[0] || 'U'}
@@ -336,13 +336,13 @@ const CourseManagement = () => {
                                                     <span className="text-sm text-heading/60">{course.author?.fullName}</span>
                                                 </div>
                                             </td>
-                                            <td className="py-5 px-6">
+                                            <td className="py-7 px-10">
                                                 <div className="flex items-center gap-2">
                                                     <Users size={14} className="text-subtle" />
                                                     <span className="text-sm font-bold text-heading/70">{course._count?.modules || 0} Modules</span>
                                                 </div>
                                             </td>
-                                            <td className="py-5 px-6">
+                                            <td className="py-7 px-10">
                                                 <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-black uppercase tracking-tighter border ${course.published
                                                     ? 'border-emerald-500/20 text-emerald-500 bg-emerald-500/5'
                                                     : 'border-riot-red/20 text-riot-red bg-riot-red/5'

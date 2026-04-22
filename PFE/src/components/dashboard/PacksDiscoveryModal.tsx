@@ -55,59 +55,63 @@ const PacksDiscoveryModal: React.FC<PacksDiscoveryModalProps> = ({ isOpen, onClo
 
     return (
         <>
-            <AnimatePresence>
-                {isOpen && (
-                    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-                        <motion.div
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            onClick={onClose}
-                            className="absolute inset-0 bg-overlay backdrop-blur-md"
-                        />
+        <AnimatePresence>
+            {isOpen && (
+                <div className="fixed inset-0 z-[1000] flex items-center justify-center p-4">
+                    {/* Backdrop - now outside the flex container to ensure true fullscreen coverage */}
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        onClick={onClose}
+                        className="fixed inset-0 bg-overlay/60 backdrop-blur-xl"
+                    />
 
-                        <motion.div
-                            initial={{ opacity: 0, scale: 0.9, y: 30 }}
-                            animate={{ opacity: 1, scale: 1, y: 0 }}
-                            exit={{ opacity: 0, scale: 0.9, y: 30 }}
-                            className="relative w-full max-w-5xl h-[85vh] bg-card border border-divider rounded-[3.5rem] overflow-hidden shadow-2xl flex flex-col"
-                        >
-                            <div className="absolute top-0 right-0 w-[400px] h-[400px] bg-logo-blue/10 blur-[100px] rounded-full -mr-32 -mt-32" />
+                    <motion.div
+                        initial={{ opacity: 0, scale: 0.9, y: 30 }}
+                        animate={{ opacity: 1, scale: 1, y: 0 }}
+                        exit={{ opacity: 0, scale: 0.9, y: 30 }}
+                        className="relative w-full max-w-5xl h-[85vh] bg-card/80 backdrop-blur-3xl border border-divider rounded-[3.5rem] overflow-hidden shadow-2xl flex flex-col"
+                    >
+                        {/* Ambient Background Glow */}
+                        <div className="absolute top-0 right-0 w-[400px] h-[400px] bg-logo-blue/10 blur-[100px] rounded-full -mr-32 -mt-32 pointer-events-none" />
+                        <div className="absolute bottom-0 left-0 w-[300px] h-[300px] bg-logo-yellow/5 blur-[80px] rounded-full -ml-20 -mb-20 pointer-events-none" />
 
-                            {/* Header */}
-                            <div className="p-10 md:p-14 border-b border-divider-soft space-y-8">
-                                <div className="flex justify-between items-center">
-                                    <div className="space-y-2">
-                                        <div className="flex items-center gap-3 text-logo-yellow">
-                                            <Sparkles className="w-5 h-5 animate-pulse" />
-                                            <span className="text-[10px] font-black uppercase tracking-[0.4em] text-logo-yellow">Elite Curriculum</span>
-                                        </div>
-                                        <h2 className="text-4xl md:text-5xl font-black text-heading tracking-tight">
-                                            Découvrez nos <span className="text-transparent bg-clip-text bg-gradient-to-r from-logo-blue to-logo-yellow italic">Packs Premium</span>
-                                        </h2>
+                        {/* Header */}
+                        <div className="p-10 md:p-14 border-b border-divider-soft space-y-8 relative shrink-0">
+                            <div className="flex justify-between items-center">
+                                <div className="space-y-2">
+                                    <div className="flex items-center gap-3 text-logo-yellow">
+                                        <Sparkles className="w-5 h-5 animate-pulse" />
+                                        <span className="text-[10px] font-black uppercase tracking-[0.4em] text-logo-yellow">Elite Curriculum</span>
                                     </div>
-                                    <button onClick={onClose} className="p-3 hover:bg-elevated rounded-full transition-colors group">
-                                        <X className="w-8 h-8 text-subtle group-hover:text-heading" />
-                                    </button>
+                                    <h2 className="text-4xl md:text-5xl font-black text-heading tracking-tight">
+                                        Découvrez nos <span className="text-transparent bg-clip-text bg-gradient-to-r from-logo-blue to-logo-yellow italic">Packs Premium</span>
+                                    </h2>
                                 </div>
-
-                                {/* Category Filter */}
-                                <div className="flex flex-wrap gap-4 bg-elevated p-2 rounded-[2rem] border border-divider-soft max-w-fit backdrop-blur-xl">
-                                    {categories.map((cat) => (
-                                        <button
-                                            key={cat.id}
-                                            onClick={() => setActiveCategory(cat.id as any)}
-                                            className={`flex items-center gap-3 px-6 py-3 rounded-[1.5rem] transition-all duration-500 font-black text-[10px] uppercase tracking-widest ${activeCategory === cat.id ? 'bg-logo-blue text-heading shadow-xl shadow-logo-blue/30' : 'text-body hover:text-heading hover:bg-card-hover'}`}
-                                        >
-                                            <cat.icon className={`w-4 h-4 ${activeCategory === cat.id ? 'text-heading' : 'text-logo-blue/60'}`} />
-                                            {cat.label}
-                                        </button>
-                                    ))}
-                                </div>
+                                <button onClick={onClose} className="p-3 hover:bg-elevated rounded-full transition-colors group">
+                                    <X className="w-8 h-8 text-subtle group-hover:text-heading" />
+                                </button>
                             </div>
 
-                            {/* Content */}
-                            <div className="flex-1 overflow-y-auto p-10 md:p-14 custom-scrollbar">
+                            {/* Category Filter */}
+                            <div className="flex flex-wrap gap-4 bg-elevated/50 p-2 rounded-[2rem] border border-divider-soft max-w-fit backdrop-blur-3xl">
+                                {categories.map((cat) => (
+                                    <button
+                                        key={cat.id}
+                                        onClick={() => setActiveCategory(cat.id as any)}
+                                        className={`flex items-center gap-3 px-6 py-3 rounded-[1.5rem] transition-all duration-500 font-black text-[10px] uppercase tracking-widest ${activeCategory === cat.id ? 'bg-logo-blue text-heading shadow-xl shadow-logo-blue/30' : 'text-body hover:text-heading hover:bg-card-hover'}`}
+                                    >
+                                        <cat.icon className={`w-4 h-4 ${activeCategory === cat.id ? 'text-heading' : 'text-logo-blue/60'}`} />
+                                        {cat.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* Content Area with Glassy Scroll Transition */}
+                        <div className="relative flex-1 overflow-hidden">
+                            <div className="h-full overflow-y-auto p-10 md:p-14 custom-scrollbar">
                                 {loading ? (
                                     <div className="h-full flex flex-col items-center justify-center space-y-4">
                                         <Loader2 className="w-12 h-12 text-logo-blue animate-spin" />
@@ -127,13 +131,13 @@ const PacksDiscoveryModal: React.FC<PacksDiscoveryModalProps> = ({ isOpen, onClo
                                                     key={pack.id}
                                                     whileHover={{ y: -8 }}
                                                     onClick={() => handlePackClick(pack)}
-                                                    className="p-8 rounded-[3rem] bg-elevated border border-divider-soft hover:border-divider transition-all group cursor-pointer relative overflow-hidden"
+                                                    className="p-8 rounded-[3rem] bg-elevated/40 backdrop-blur-md border border-divider-soft hover:border-divider-strong transition-all group cursor-pointer relative overflow-hidden h-full flex flex-col"
                                                 >
                                                     <div className="relative z-10 flex flex-col h-full justify-between space-y-8">
                                                         <div className="space-y-6">
                                                             <div className="flex justify-between items-start">
                                                                 <div className="w-16 h-16 rounded-2xl flex items-center justify-center text-heading shadow-xl relative" style={{ backgroundColor: accent }}>
-                                                                    <div className="absolute inset-0 bg-elevated blur-xl rounded-full" />
+                                                                    <div className="absolute inset-0 bg-white/20 blur-xl rounded-full" />
                                                                     {pack.category === 'Language' ? <Languages className="w-8 h-8 relative z-10" /> :
                                                                         pack.name.includes('Math') ? <Brain className="w-8 h-8 relative z-10" /> :
                                                                             pack.name.includes('Physique') ? <Zap className="w-8 h-8 relative z-10" /> :
@@ -146,9 +150,9 @@ const PacksDiscoveryModal: React.FC<PacksDiscoveryModalProps> = ({ isOpen, onClo
                                                                 <p className="text-sm text-body leading-relaxed line-clamp-2">{pack.description}</p>
                                                             </div>
                                                         </div>
-                                                        <div className="pt-6 border-t border-divider-soft flex items-center justify-between">
+                                                        <div className="pt-6 border-t border-divider-soft flex items-center justify-between mt-auto">
                                                             <span className="text-2xl font-black text-heading">150 <span className="text-xs opacity-50">DT</span></span>
-                                                            <div className="w-10 h-10 rounded-xl bg-elevated flex items-center justify-center text-heading group-hover:bg-logo-blue group-hover:text-heading transition-colors">
+                                                            <div className="w-10 h-10 rounded-xl bg-elevated flex items-center justify-center text-body group-hover:bg-logo-blue group-hover:text-heading transition-colors">
                                                                 <ArrowRight className="w-5 h-5" />
                                                             </div>
                                                         </div>
@@ -159,10 +163,11 @@ const PacksDiscoveryModal: React.FC<PacksDiscoveryModalProps> = ({ isOpen, onClo
                                     </div>
                                 )}
                             </div>
-                        </motion.div>
-                    </div>
-                )}
-            </AnimatePresence>
+                        </div>
+                    </motion.div>
+                </div>
+            )}
+        </AnimatePresence>
 
             <SubscriptionModal
                 isOpen={isSubModalOpen}

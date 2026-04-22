@@ -11,19 +11,19 @@ interface SupportModalProps {
 const FAQ_VISITOR = [
     {
         q: "Comment s'inscrire sur EduPlus ?",
-        a: "Il suffit de cliquer sur le bouton 'S'inscrire' ou 'Rejoindre' sur la page d'accueil. Remplissez le formulaire avec votre nom, email et choisissez un mot de passe sécurisé. Vous recevrez ensuite un email de confirmation.",
+        a: "Il suffit de cliquer sur le bouton 'S'inscrire'  sur la page d'accueil. Remplissez le formulaire avec votre nom, email et choisissez un mot de passe sécurisé. Vous recevrez ensuite un email de confirmation.",
         icon: User,
         color: "text-logo-blue"
     },
     {
         q: "Quels sont les types d'abonnements disponibles ?",
-        a: "EduPlus propose deux types de packs : les Packs Généraux (par niveau scolaire) et les Packs de Langues (Général, Business, etc.). Vous pouvez choisir entre un paiement mensuel ou par pack complet.",
+        a: "EduPlus propose des packs bien déterminées par l'administration, vous pouvez les consulter dans la page des packs.",
         icon: Layers,
         color: "text-logo-yellow"
     },
     {
         q: "Qu'est-ce que EduPlus Academy ?",
-        a: "EduPlus est une plateforme d'enseignement moderne qui combine des cours interactifs, une assistance par Intelligence Artificielle 24/7 et des séances de live avec des professeurs qualifiés.",
+        a: "EduPlus est une plateforme d'enseignement qui combine des cours interactifs, des séances de live avec des professeurs qualifiés et un style d'apprentissage moderne et unique.",
         icon: BookOpen,
         color: "text-riot-teal"
     }
@@ -44,8 +44,14 @@ const FAQ_STUDENT = [
     },
     {
         q: "Comment voir mon progrès ?",
-        a: "Votre tableau de bord affiche vos badges, vos points XP et votre progression globale. Vous pouvez aussi consulter le classement pour vous motiver !",
+        a: "Votre tableau de bord affiche vos badges, vos points XP et votre progression globale. Vous pouvez aussi consulter 'classement' dans votre barre latérale pour vous motiver et suivre votre progression !",
         icon: ShieldAlert,
+        color: "text-logo-yellow"
+    },
+    {
+        q: "Comment voir des autres packs ?",
+        a: "Vous pouvez voir les autres packs en cliquant sur 'abonnements' en haut à droite, et cliquer sur 's'abonner à d'autres packs'. Vous y trouverez tous les packs disponibles.",
+        icon: MessageCircle,
         color: "text-logo-yellow"
     }
 ];
@@ -171,20 +177,20 @@ const SupportModal: React.FC<SupportModalProps> = ({ isOpen, onClose, user }) =>
                                                 </div>
                                                 <div>
                                                     <p className="text-[10px] font-black uppercase tracking-widest text-subtle mb-0.5">Email Officiel</p>
-                                                    <p className="text-sm font-bold text-heading">support@eduplus.com</p>
+                                                    <p className="text-sm font-bold text-heading">smart.tech.mahdia@gmail.com</p>
                                                 </div>
                                             </div>
                                             <ChevronDown size={14} className="text-subtle -rotate-90" />
                                         </a>
 
-                                        <a href="https://wa.me/212600000000" target="_blank" rel="noopener noreferrer" className="flex items-center justify-between p-5 rounded-2xl bg-elevated/30 border border-divider hover:border-green-500 hover:bg-green-500/5 transition-all group">
+                                        <a href="https://wa.me/+21699620004" target="_blank" rel="noopener noreferrer" className="flex items-center justify-between p-5 rounded-2xl bg-elevated/30 border border-divider hover:border-green-500 hover:bg-green-500/5 transition-all group">
                                             <div className="flex items-center gap-4">
                                                 <div className="w-10 h-10 rounded-xl bg-green-500/10 flex items-center justify-center text-green-500">
                                                     <MessageCircle size={20} />
                                                 </div>
                                                 <div>
                                                     <p className="text-[10px] font-black uppercase tracking-widest text-subtle mb-0.5">WhatsApp Support</p>
-                                                    <p className="text-sm font-bold text-heading">+212 6 00 00 00 00</p>
+                                                    <p className="text-sm font-bold text-heading">+216 99 620 004</p>
                                                 </div>
                                             </div>
                                             <ChevronDown size={14} className="text-subtle -rotate-90" />
@@ -197,7 +203,7 @@ const SupportModal: React.FC<SupportModalProps> = ({ isOpen, onClose, user }) =>
                                                 </div>
                                                 <div>
                                                     <p className="text-[10px] font-black uppercase tracking-widest text-subtle mb-0.5">Appel Direct</p>
-                                                    <p className="text-sm font-bold text-heading">+212 5 22 00 00 00</p>
+                                                    <p className="text-sm font-bold text-heading">+216 99 620 004</p>
                                                 </div>
                                             </div>
                                             <ChevronDown size={14} className="text-subtle -rotate-90" />
@@ -211,7 +217,7 @@ const SupportModal: React.FC<SupportModalProps> = ({ isOpen, onClose, user }) =>
                                         <div>
                                             <p className="text-xs font-black uppercase tracking-widest text-heading mb-1">Horaires de Support</p>
                                             <p className="text-[12px] text-subtle leading-relaxed">
-                                                L'administration est disponible du Lundi au Samedi, de 09h00 à 18h00. Les demandes reçues le weekend seront traitées dès le lundi matin.
+                                                L'administration est disponible Tous les jours, de 09h00 à 20h00. Les demandes reçues le weekend seront traitées dès le lundi matin.
                                             </p>
                                         </div>
                                     </div>

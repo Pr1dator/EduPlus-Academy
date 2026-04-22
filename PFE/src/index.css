@@ -173,6 +173,7 @@ html {
 .light ::-webkit-scrollbar-thumb {
   background: #cbd5e1;
 }
+
 .light ::-webkit-scrollbar-thumb:hover {
   background: var(--color-logo-blue);
 }

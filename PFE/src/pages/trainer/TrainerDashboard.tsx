@@ -300,8 +300,7 @@ const TrainerDashboard: React.FC = () => {
                 return <NotificationCenter initialNotificationId={selectedNotifId} />;
             case 'profile':
                 return <ProfilePage />;
-            case 'help':
-                return <SupportSection />;
+
 
             default:
                 return (

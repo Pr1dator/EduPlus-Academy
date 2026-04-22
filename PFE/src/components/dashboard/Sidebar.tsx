@@ -203,3 +203,4 @@ const Sidebar: React.FC<SidebarProps> = ({ role, activeItem, onItemClick, onLogo
 };
 
 export default Sidebar;
+

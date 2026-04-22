@@ -6,11 +6,37 @@ import {
     Trophy,
     Layers,
     ArrowUpRight,
-    ArrowDownRight
+    ArrowDownRight,
+    TrendingUp
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useState, useEffect } from 'react';
 import { adminService } from '../../../services/adminService';
+import {
+    Chart as ChartJS,
+    CategoryScale,
+    LinearScale,
+    PointElement,
+    LineElement,
+    BarElement,
+    Title,
+    Tooltip,
+    Legend,
+    Filler
+} from 'chart.js';
+import { Line } from 'react-chartjs-2';
+
+ChartJS.register(
+    CategoryScale,
+    LinearScale,
+    PointElement,
+    LineElement,
+    BarElement,
+    Title,
+    Tooltip,
+    Legend,
+    Filler
+);
 
 const AdminOverview = () => {
     const [stats, setStats] = useState<any>(null);
@@ -39,6 +65,80 @@ const AdminOverview = () => {
         { label: 'Taux de Succès', count: '94.2%', icon: Trophy, color: 'text-logo-yellow', trend: '+1.5%', isUp: true },
     ];
 
+    // Chart Configuration for Revenue
+    const revenueChartData = {
+        labels: ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'],
+        datasets: [
+            {
+                label: 'Revenus (DT)',
+                data: stats?.revenueByMonth?.map((m: any) => m.revenue) || Array(12).fill(0),
+                fill: true,
+                borderColor: '#00F5FF', // riot-teal
+                backgroundColor: 'rgba(0, 245, 255, 0.1)',
+                borderWidth: 2,
+                pointRadius: 3,
+                pointBackgroundColor: '#00F5FF',
+                pointBorderColor: '#fff',
+                pointHoverRadius: 6,
+                tension: 0.2, // Smoother, less aggressive curve
+            },
+        ],
+    };
+
+    const chartOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        layout: {
+            padding: {
+                top: 5,
+                right: 20,
+                bottom: 15,
+                left: 10
+            }
+        },
+        plugins: {
+            legend: { display: false },
+            tooltip: {
+                backgroundColor: '#0F1115',
+                titleColor: '#fff',
+                bodyColor: '#A0AEC0',
+                padding: 10,
+                borderRadius: 10,
+                borderWidth: 1,
+                borderColor: 'rgba(255, 255, 255, 0.1)',
+                displayColors: false,
+                callbacks: {
+                    label: (context: any) => `${context.parsed.y.toLocaleString()} DT`
+                }
+            },
+        },
+        scales: {
+            x: {
+                grid: { display: false },
+                border: { display: false },
+                ticks: { 
+                    color: 'rgba(100, 116, 139, 0.6)', 
+                    font: { family: 'Inter', weight: 700, size: 10 },
+                    padding: 8
+                }
+            },
+            y: {
+                beginAtZero: true,
+                border: { display: false },
+                grid: { 
+                    color: 'rgba(0, 0, 0, 0.05)',
+                    drawTicks: false
+                },
+                ticks: { 
+                    color: 'rgba(100, 116, 139, 0.6)', 
+                    font: { family: 'Inter', weight: 700, size: 10 },
+                    padding: 12,
+                    callback: (value: any) => value.toLocaleString()
+                }
+            },
+        },
+    };
+
     if (loading) {
         return (
             <div className="flex items-center justify-center h-[60vh]">
@@ -48,83 +148,130 @@ const AdminOverview = () => {
     }
 
     return (
-        <div className="space-y-8 pb-12">
+        <div className="space-y-6 pb-8">
             {/* Welcome Header */}
-            <div>
-                <h2 className="text-4xl font-black text-heading mb-2">Tableau de Bord 📊</h2>
-                <p className="text-body font-medium text-lg">Bienvenue dans votre centre de décision <span className="text-riot-teal font-black">stratégique</span>.</p>
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div>
+                    <h2 className="text-5xl font-black text-heading mb-2">Tableau de Bord 📊</h2>
+                    <p className="text-body font-medium text-xl opacity-90">Bienvenue dans votre centre de décision <span className="text-riot-teal font-black">stratégique</span>.</p>
+                </div>
+                <div className="bg-card border border-divider rounded-2xl px-6 py-3 flex items-center gap-3 shadow-lg shadow-black/5">
+                    <div className="relative">
+                        <div className="w-3.5 h-3.5 rounded-full bg-emerald-500" />
+                        <div className="absolute inset-0 w-3.5 h-3.5 rounded-full bg-emerald-500 animate-ping" />
+                    </div>
+                    <span className="text-sm font-black text-heading uppercase tracking-widest">Connecté au direct</span>
+                </div>
             </div>
 
             {/* KPI Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-6 gap-6">
                 {kpiData.map((kpi, idx) => (
                     <motion.div
                         key={kpi.label}
-                        initial={{ opacity: 0, y: 20 }}
+                        initial={{ opacity: 0, y: 15 }}
                         animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: idx * 0.1 }}
-                        className="bg-card border border-divider rounded-[2rem] p-6 hover:bg-white/[0.08] transition-all duration-300 group"
+                        transition={{ delay: idx * 0.05 }}
+                        className="bg-card border border-divider rounded-3xl p-8 md:p-10 hover:bg-white/[0.08] transition-all duration-300 group"
                     >
                         <div className="flex flex-col h-full justify-between">
-                            <div className="flex items-center justify-between mb-4">
-                                <div className={`p-3 rounded-2xl bg-card ${kpi.color} group-hover:scale-110 transition-transform duration-500`}>
-                                    <kpi.icon size={24} />
+                            <div className="flex items-center justify-between mb-3">
+                                <div className={`p-2.5 rounded-xl bg-card ${kpi.color} group-hover:scale-110 transition-transform duration-500`}>
+                                    <kpi.icon size={20} />
                                 </div>
-                                <div className={`flex items-center text-xs font-black px-2.5 py-1 rounded-full uppercase tracking-tighter ${kpi.isUp ? 'bg-emerald-500/10 text-emerald-500' : 'bg-riot-red/10 text-riot-red'}`}>
+                                <div className={`flex items-center text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-tighter ${kpi.isUp ? 'bg-emerald-500/10 text-emerald-500' : 'bg-riot-red/10 text-riot-red'}`}>
                                     {kpi.isUp ? <ArrowUpRight size={10} className="mr-0.5" /> : <ArrowDownRight size={10} className="mr-0.5" />}
                                     {kpi.trend}
                                 </div>
                             </div>
                             <div>
-                                <p className="text-3xl font-black text-heading mb-1 tracking-tighter">{kpi.count}</p>
-                                <p className="text-xs text-heading/40 font-black uppercase tracking-widest leading-tight">{kpi.label}</p>
+                                <p className="text-3xl font-black text-heading mb-3 tracking-tighter">{kpi.count}</p>
+                                <p className="text-sm text-heading/60 font-black uppercase tracking-widest leading-normal">{kpi.label}</p>
                             </div>
                         </div>
                     </motion.div>
                 ))}
             </div>
 
-            {/* Charts Section Placeholder */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                <div className="bg-card border border-divider rounded-[2.5rem] p-8 min-h-[450px] flex flex-col">
-                    <div className="flex items-center justify-between mb-8">
+            {/* Analytics Section */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                {/* Revenue Trend Chart */}
+                <div className="lg:col-span-8 bg-card border border-divider rounded-[2rem] p-8 min-h-[420px] h-[420px] flex flex-col">
+                    <div className="flex items-center justify-between mb-6">
                         <div>
-                            <h3 className="text-xl font-black text-heading tracking-tight">Revenus par Période</h3>
-                            <p className="text-sm text-subtle font-bold uppercase tracking-widest mt-1">Analyse Financière</p>
+                            <h3 className="text-xl font-black text-heading tracking-tight flex items-center gap-2">
+                                <TrendingUp className="text-riot-teal" size={24} />
+                                Revenus par Période
+                            </h3>
+                            <p className="text-sm text-subtle font-bold uppercase tracking-widest mt-1 opacity-60">Analyse des flux financiers (2024)</p>
                         </div>
                         <div className="flex items-center gap-2">
-                            <div className="w-2 h-2 rounded-full bg-riot-teal animate-pulse" />
-                            <span className="text-xs text-riot-teal font-black uppercase tracking-widest">Temps Réel</span>
+                            <span className="text-[9px] text-subtle font-black uppercase tracking-[0.2em] bg-card border border-divider px-3 py-1 rounded-full">Mensuel</span>
                         </div>
                     </div>
-                    <div className="flex-1 flex items-center justify-center border-2 border-dashed border-divider-soft rounded-[2rem] bg-white/[0.02] group hover:border-divider transition-colors cursor-help">
-                        <div className="text-center group-hover:scale-105 transition-transform duration-700">
-                            <div className="w-16 h-16 bg-card rounded-2xl flex items-center justify-center mx-auto mb-4 border border-divider-soft">
-                                <DollarSign size={32} className="text-heading/20" />
-                            </div>
-                            <p className="text-heading/20 font-black uppercase tracking-[0.2em] text-sm">Visualisation BI en cours...</p>
-                        </div>
+                    <div className="flex-1 w-full relative">
+                        <Line data={revenueChartData} options={chartOptions as any} />
                     </div>
                 </div>
 
-                <div className="bg-card border border-divider rounded-[2.5rem] p-8 min-h-[450px] flex flex-col">
-                    <div className="flex items-center justify-between mb-8">
+                {/* Top Courses Ranking */}
+                <div className="lg:col-span-4 bg-card border border-divider rounded-[2rem] p-8 h-[420px] flex flex-col relative overflow-hidden group">
+                    <div className="flex items-center justify-between mb-6">
                         <div>
-                            <h3 className="text-xl font-black text-heading tracking-tight">Cours les plus Consultés</h3>
-                            <p className="text-sm text-subtle font-bold uppercase tracking-widest mt-1">Performance Académique</p>
-                        </div>
-                        <div className="flex items-center gap-2 text-glow-yellow">
-                            <Trophy size={16} className="text-logo-yellow" />
-                            <span className="text-xs text-logo-yellow font-black uppercase tracking-widest">TOP 10</span>
+                            <h3 className="text-xl font-black text-heading tracking-tight flex items-center gap-2">
+                                <Trophy className="text-logo-yellow" size={24} />
+                                Top 5 des Cours
+                            </h3>
+                            <p className="text-sm text-subtle font-bold uppercase tracking-widest mt-1 opacity-60">Popularité & Engagement</p>
                         </div>
                     </div>
-                    <div className="flex-1 flex items-center justify-center border-2 border-dashed border-divider-soft rounded-[2rem] bg-white/[0.02] group hover:border-divider transition-colors cursor-help">
-                        <div className="text-center group-hover:scale-105 transition-transform duration-700">
-                            <div className="w-16 h-16 bg-card rounded-2xl flex items-center justify-center mx-auto mb-4 border border-divider-soft">
-                                <BookOpen size={32} className="text-heading/20" />
+
+                    <div className="flex-1 space-y-4 overflow-y-auto pr-1 custom-scrollbar">
+                        {stats?.topCourses && stats.topCourses.length > 0 ? (
+                            stats.topCourses.map((course: any, idx: number) => {
+                                const maxEnrollments = stats.topCourses[0].enrollments || 1;
+                                const percentage = (course.enrollments / maxEnrollments) * 100;
+                                
+                                return (
+                                    <motion.div 
+                                        key={course.id}
+                                        initial={{ opacity: 0, x: 15 }}
+                                        animate={{ opacity: 1, x: 0 }}
+                                        transition={{ delay: 0.2 + idx * 0.05 }}
+                                        className="relative group bg-card border border-divider/50 rounded-xl p-3 hover:bg-white/[0.04] transition-all duration-300"
+                                    >
+                                        <div className="flex items-center justify-between mb-1.5">
+                                            <div className="flex items-center gap-2">
+                                                <div className="w-6 h-6 rounded-md bg-card border border-divider-soft flex items-center justify-center text-[10px] font-black text-heading/40 group-hover:text-riot-teal group-hover:border-riot-teal/30 transition-colors">
+                                                    #{idx + 1}
+                                                </div>
+                                                <div className="max-w-[120px]">
+                                                    <p className="text-xs font-black text-heading line-clamp-1">{course.title}</p>
+                                                    <p className="text-[9px] text-subtle font-black uppercase tracking-widest">{course.category || 'Général'}</p>
+                                                </div>
+                                            </div>
+                                            <div className="text-right">
+                                                <p className="text-xs font-black text-riot-teal">{course.enrollments}</p>
+                                                <p className="text-[9px] text-subtle font-black uppercase tracking-widest opacity-60">Inscrits</p>
+                                            </div>
+                                        </div>
+                                        <div className="w-full h-2 bg-black/[0.05] rounded-full overflow-hidden">
+                                            <motion.div 
+                                                initial={{ width: 0 }}
+                                                animate={{ width: `${percentage}%` }}
+                                                transition={{ duration: 1, delay: 0.2 + idx * 0.05 }}
+                                                className={`h-full rounded-full ${idx === 0 ? 'bg-gradient-to-r from-logo-yellow to-orange-400' : 'bg-riot-teal'}`}
+                                            />
+                                        </div>
+                                    </motion.div>
+                                );
+                            })
+                        ) : (
+                            <div className="h-full flex flex-col items-center justify-center text-center opacity-10 py-6">
+                                <BookOpen size={32} className="mb-2" />
+                                <p className="text-[10px] font-black uppercase tracking-widest">Aucune donnée</p>
                             </div>
-                            <p className="text-heading/20 font-black uppercase tracking-[0.2em] text-sm">Analyse de popularité en cours...</p>
-                        </div>
+                        )}
                     </div>
                 </div>
             </div>

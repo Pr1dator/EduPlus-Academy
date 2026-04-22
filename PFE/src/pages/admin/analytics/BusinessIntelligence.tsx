@@ -15,6 +15,7 @@ import {
 } from 'chart.js';
 import { Doughnut, Bar, Line } from 'react-chartjs-2';
 import { adminService } from '../../../services/adminService';
+import { useTheme } from '../../../context/ThemeContext';
 
 ChartJS.register(
     ArcElement, Tooltip, Legend, CategoryScale, LinearScale,
@@ -53,15 +54,27 @@ interface BIData {
 
 const MONTH_LABELS = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Jun', 'Jul', 'Aoû', 'Sep', 'Oct', 'Nov', 'Déc'];
 
-const baseTooltip = {
-    backgroundColor: '#0d0f14', borderColor: '#1e2433', borderWidth: 1,
-    titleColor: '#f8fafc', bodyColor: '#94a3b8',
-    padding: 12, titleFont: { weight: 700 as const, size: 12 }, bodyFont: { size: 11 },
+const getBaseTooltip = (isDark: boolean) => ({
+    backgroundColor: isDark ? '#0d0f14' : '#ffffff',
+    borderColor: isDark ? '#1e2433' : '#e2e8f0',
+    borderWidth: 1,
+    titleColor: isDark ? '#f8fafc' : '#1e293b',
+    bodyColor: isDark ? '#94a3b8' : '#64748b',
+    padding: 12,
+    titleFont: { weight: 700 as const, size: 12 },
+    bodyFont: { size: 11 },
     cornerRadius: 10,
-};
-const baseLegend = {
-    labels: { color: '#94a3b8', font: { family: 'Inter', size: 11, weight: 700 as const }, padding: 14, usePointStyle: true, pointStyleWidth: 8 }
-};
+});
+
+const getBaseLegend = (isDark: boolean) => ({
+    labels: {
+        color: isDark ? '#94a3b8' : '#64748b',
+        font: { family: 'Inter', size: 11, weight: 700 as const },
+        padding: 14,
+        usePointStyle: true,
+        pointStyleWidth: 8
+    }
+});
 
 // Interactive Donut — clicking any segment highlights it in the chart itself
 const InteractiveDonut = ({ title, chartData, segments }: {
@@ -70,6 +83,7 @@ const InteractiveDonut = ({ title, chartData, segments }: {
     segments: Array<{ label: string; value: number | string; pct: number; color: string; bg: string; hint?: string }>;
 }) => {
     const [activeIdx, setActiveIdx] = useState<number | null>(null);
+    const { isDark } = useTheme();
 
     // Dynamically animate the chart slices via 'offset' (movement outward)
     const dynamicData = {
@@ -92,7 +106,7 @@ const InteractiveDonut = ({ title, chartData, segments }: {
         },
         plugins: {
             legend: { display: false },
-            tooltip: { ...baseTooltip, enabled: activeIdx === null }
+            tooltip: { ...getBaseTooltip(isDark), enabled: activeIdx === null }
         },
         onClick: (_: any, elements: any[]) => {
             if (elements.length > 0) {
@@ -190,6 +204,8 @@ const AdminBI = () => {
 
     useEffect(() => { fetchBI(); }, []);
 
+    const { isDark } = useTheme();
+
     if (loading) return (
         <div className="flex items-center justify-center h-[60vh]">
             <div className="flex flex-col items-center gap-4">
@@ -221,39 +237,44 @@ const AdminBI = () => {
     const avgLivesPerTrainer = trainerPerformance.totalTrainers > 0
         ? Number((studentBehavior.liveSessionsTotal / trainerPerformance.totalTrainers).toFixed(1)) : 0;
 
+    const tooltipColor = isDark ? '#94a3b8' : '#64748b';
+    const gridColor = isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.05)';
+    const baseTooltip = getBaseTooltip(isDark);
+    const baseLegend = getBaseLegend(isDark);
+
     // ── Chart Data ───────────────────────────────────────────────
     const engChartData = {
         labels: ['Actifs', 'Inactifs'],
-        datasets: [{ data: [pedagogical.studentsWithActiveSubs, pedagogical.totalStudents - pedagogical.studentsWithActiveSubs], backgroundColor: ['#3b82f6', '#1e2433'], borderColor: ['#60a5fa', '#1e2433'], borderWidth: 2 }]
+        datasets: [{ data: [pedagogical.studentsWithActiveSubs, pedagogical.totalStudents - pedagogical.studentsWithActiveSubs], backgroundColor: ['#00aeef', isDark ? '#111827' : '#f1f5f9'], borderColor: ['#00aeef', isDark ? '#1f2937' : '#e2e8f0'], borderWidth: 2 }]
     };
     const verChartData = {
         labels: ['Vérifiés', 'Non vérifiés'],
-        datasets: [{ data: [pedagogical.verifiedStudents, pedagogical.totalStudents - pedagogical.verifiedStudents], backgroundColor: ['#10b981', '#1e2433'], borderColor: ['#34d399', '#1e2433'], borderWidth: 2 }]
+        datasets: [{ data: [pedagogical.verifiedStudents, pedagogical.totalStudents - pedagogical.verifiedStudents], backgroundColor: ['#10b981', isDark ? '#111827' : '#f1f5f9'], borderColor: ['#34d399', isDark ? '#1f2937' : '#e2e8f0'], borderWidth: 2 }]
     };
     const subTypeChart = {
         labels: ['Groupe', 'Individuel'],
-        datasets: [{ data: [financial.groupSubscriptions, financial.individualSubscriptions], backgroundColor: ['#f59e0b', '#3b82f6'], borderColor: ['#fbbf24', '#60a5fa'], borderWidth: 2 }]
+        datasets: [{ data: [financial.groupSubscriptions, financial.individualSubscriptions], backgroundColor: ['#ffb400', '#00aeef'], borderColor: ['#ffb400', '#00aeef'], borderWidth: 2 }]
     };
     const subStatusChart = {
         labels: Object.keys(financial.subscriptionsByStatus).map(s => ({ ACTIVE: 'Actif', PENDING: 'Attente', REJECTED: 'Rejeté' }[s] || s)),
-        datasets: [{ data: Object.values(financial.subscriptionsByStatus).map(v => v.count), backgroundColor: ['#10b981', '#f97316', '#ef4444', '#8b5cf6'], borderColor: ['#0d0f14'], borderWidth: 3 }]
+        datasets: [{ data: Object.values(financial.subscriptionsByStatus).map(v => v.count), backgroundColor: ['#10b981', '#f97316', '#ef4444', '#8b5cf6'], borderColor: [isDark ? '#0d0f14' : '#ffffff'], borderWidth: 3 }]
     };
     const revenueBarData = {
         labels: MONTH_LABELS,
         datasets: [{
             label: 'Revenus (DT)',
             data: financial.revenueByMonth.map(m => m.revenue),
-            backgroundColor: financial.revenueByMonth.map(m => m.revenue > 0 ? 'rgba(59,130,246,0.75)' : 'rgba(255,255,255,0.04)'),
-            borderColor: financial.revenueByMonth.map(m => m.revenue > 0 ? '#60a5fa' : 'transparent'),
+            backgroundColor: financial.revenueByMonth.map(m => m.revenue > 0 ? 'rgba(0,174,239,0.75)' : (isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)')),
+            borderColor: financial.revenueByMonth.map(m => m.revenue > 0 ? '#00aeef' : 'transparent'),
             borderWidth: 2, borderRadius: 8, borderSkipped: false
         }]
     };
     const trainerBarData = {
         labels: trainerPerformance.trainers.slice(0, 8).map(t => t.name.split(' ')[0]),
         datasets: [
-            { label: 'Cours', data: trainerPerformance.trainers.slice(0, 8).map(t => t.coursesCount), backgroundColor: 'rgba(59,130,246,0.75)', borderColor: '#3b82f6', borderWidth: 2, borderRadius: 6 },
+            { label: 'Cours', data: trainerPerformance.trainers.slice(0, 8).map(t => t.coursesCount), backgroundColor: 'rgba(0,174,239,0.75)', borderColor: '#00aeef', borderWidth: 2, borderRadius: 6 },
             { label: 'Étudiants', data: trainerPerformance.trainers.slice(0, 8).map(t => t.studentsCount), backgroundColor: 'rgba(16,185,129,0.75)', borderColor: '#10b981', borderWidth: 2, borderRadius: 6 },
-            { label: 'Lives', data: trainerPerformance.trainers.slice(0, 8).map(t => t.liveSessionsCount), backgroundColor: 'rgba(245,158,11,0.75)', borderColor: '#f59e0b', borderWidth: 2, borderRadius: 6 },
+            { label: 'Lives', data: trainerPerformance.trainers.slice(0, 8).map(t => t.liveSessionsCount), backgroundColor: 'rgba(255,180,0,0.75)', borderColor: '#ffb400', borderWidth: 2, borderRadius: 6 },
         ]
     };
     const liveLineData = {
@@ -271,8 +292,8 @@ const AdminBI = () => {
         datasets: [{
             label: 'Étudiants',
             data: studentBehavior.locations?.slice(0, 10).map(l => l.count) || [],
-            backgroundColor: 'rgba(59,130,246,0.75)',
-            borderColor: '#3b82f6',
+            backgroundColor: 'rgba(0,174,239,0.75)',
+            borderColor: '#00aeef',
             borderWidth: 2,
             borderRadius: 8,
         }]
@@ -282,8 +303,8 @@ const AdminBI = () => {
         responsive: true, animation: false,
         plugins: { legend: { display: false }, tooltip: baseTooltip },
         scales: {
-            x: { ticks: { color: '#475569', font: { size: 10, weight: 700 as const } }, grid: { display: false }, border: { display: false } },
-            y: { ticks: { color: '#475569', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.04)' }, border: { display: false }, beginAtZero: true }
+            x: { ticks: { color: isDark ? '#475569' : '#64748b', font: { size: 10, weight: 700 as const } }, grid: { display: false }, border: { display: false } },
+            y: { ticks: { color: isDark ? '#475569' : '#64748b', font: { size: 10 } }, grid: { color: gridColor }, border: { display: false }, beginAtZero: true }
         }
     };
     const barOptsWithLegend: any = { ...barOpts, plugins: { ...barOpts.plugins, legend: { ...baseLegend, position: 'top' as const, display: true } } };
@@ -477,8 +498,8 @@ const AdminBI = () => {
                     datasets: [{
                         label: 'Ventes',
                         data: topPacks.map(p => p.salesCount),
-                        backgroundColor: topPacks.map((_, i) => i === 0 ? 'rgba(245,158,11,0.85)' : 'rgba(255,255,255,0.07)'),
-                        borderColor: topPacks.map((_, i) => i === 0 ? '#fbbf24' : 'rgba(255,255,255,0.15)'),
+                        backgroundColor: topPacks.map((_, i) => i === 0 ? 'rgba(255,180,0,0.85)' : (isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.05)')),
+                        borderColor: topPacks.map((_, i) => i === 0 ? '#ffb400' : (isDark ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.1)')),
                         borderWidth: 2,
                         borderRadius: 10,
                         borderSkipped: false,
@@ -492,13 +513,13 @@ const AdminBI = () => {
                     plugins: { legend: { display: false }, tooltip: baseTooltip },
                     scales: {
                         x: {
-                            ticks: { color: '#475569', font: { size: 10, weight: 700 as const } },
-                            grid: { color: 'rgba(255,255,255,0.04)' },
+                            ticks: { color: isDark ? '#475569' : '#64748b', font: { size: 10, weight: 700 as const } },
+                            grid: { color: gridColor },
                             border: { display: false },
                             beginAtZero: true
                         },
                         y: {
-                            ticks: { color: '#94a3b8', font: { size: 11, weight: 700 as const } },
+                            ticks: { color: isDark ? '#94a3b8' : '#475569', font: { size: 11, weight: 700 as const } },
                             grid: { display: false },
                             border: { display: false }
                         }

@@ -1195,17 +1195,17 @@ const UserManagement = () => {
                     <table className="w-full text-left border-collapse">
                         <thead>
                             <tr className="border-b border-divider-soft">
-                                <th className="py-6 px-6 text-xs font-black text-subtle uppercase tracking-[0.2em] min-w-[200px]">Utilisateur</th>
-                                <th className="py-6 px-6 text-xs font-black text-subtle uppercase tracking-[0.2em] min-w-[320px]">Abonnements</th>
-                                <th className="py-6 px-6 text-xs font-black text-subtle uppercase tracking-[0.2em]">Rôle / Statut</th>
-                                <th className="py-6 px-6 text-xs font-black text-subtle uppercase tracking-[0.2em] w-[180px]">Date Inscription</th>
-                                <th className="py-6 px-6 text-xs font-black text-subtle uppercase tracking-[0.2em] text-right">Actions</th>
+                                <th className="py-8 px-8 text-xs font-black text-subtle uppercase tracking-[0.2em] min-w-[200px]">Utilisateur</th>
+                                <th className="py-8 px-8 text-xs font-black text-subtle uppercase tracking-[0.2em] min-w-[320px]">Abonnements</th>
+                                <th className="py-8 px-8 text-xs font-black text-subtle uppercase tracking-[0.2em]">Rôle / Statut</th>
+                                <th className="py-8 px-8 text-xs font-black text-subtle uppercase tracking-[0.2em] w-[180px]">Date Inscription</th>
+                                <th className="py-8 px-8 text-xs font-black text-subtle uppercase tracking-[0.2em] text-right">Actions</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-white/5">
                             {filteredUsers.map((user) => (
                                 <tr key={user.id} className="group hover:bg-white/[0.02] transition-colors">
-                                    <td className="py-5 px-6">
+                                    <td className="py-7 px-8">
                                         <div className="flex items-center gap-4">
                                             <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-riot-teal/20 to-riot-blue/20 flex items-center justify-center border border-divider-soft group-hover:scale-110 transition-transform shadow-lg shadow-black/20 overflow-hidden">
                                                 {user.avatar ? (
@@ -1284,7 +1284,7 @@ const UserManagement = () => {
                                         </div>
                                     </td>
                                     {/* Abonnements Column */}
-                                    <td className="py-5 px-6">
+                                    <td className="py-7 px-8">
                                         {user.role === 'STUDENT' && user.subscriptions && user.subscriptions.length > 0 ? (
                                             <div className="space-y-2 max-w-[320px]">
 
@@ -1342,7 +1342,7 @@ const UserManagement = () => {
                                             </div>
                                         </div>
                                     </td>
-                                    <td className="py-5 px-6">
+                                    <td className="py-7 px-8">
                                         <span className="text-xs font-black text-heading/30 tracking-widest">{new Date(user.createdAt).toLocaleDateString()}</span>
                                     </td>
                                     <td className="py-5 px-6 text-right">

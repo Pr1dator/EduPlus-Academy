@@ -42,7 +42,7 @@ const SubscriptionsPage: React.FC = () => {
         <div className="max-w-6xl mx-auto space-y-12 pb-20">
             {/* Header Section */}
             <div className="relative p-12 rounded-[3.5rem] bg-white/[0.03] border border-divider overflow-hidden group">
-                <div className="absolute top-0 right-0 w-[400px] h-[400px] bg-logo-yellow/10 blur-[100px] rounded-full -mr-32 -mt-32 transition-all duration-700 group-hover:bg-logo-yellow/20" />
+                <div className="absolute top-0 right-0 w-[400px] h-[400px] bg-logo-yellow/10 blur-[100px] rounded-full -mr-32 -mt-32 transition-all duration-700 group-hover:bg-logo-yellow/20 pointer-events-none" />
 
                 <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
                     <div className="space-y-4">

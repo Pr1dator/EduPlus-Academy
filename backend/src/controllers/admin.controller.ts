@@ -5,12 +5,19 @@ import bcrypt from 'bcrypt';
 export const getDashboardStats = async (req: Request, res: Response) => {
     try {
         // Run queries in parallel for efficiency
+        const currentYear = new Date().getFullYear();
+        const yearStart = new Date(currentYear, 0, 1);
+        const yearEnd = new Date(currentYear, 11, 31, 23, 59, 59);
+
+        // Run queries in parallel for efficiency
         const [
             studentCount,
             trainerCount,
             courseCount,
             classCount,
-            revenueData
+            activeRevenueData,
+            monthlyRevenueData,
+            topCoursesData
         ] = await Promise.all([
             prisma.user.count({ where: { role: 'STUDENT' } }),
             prisma.user.count({ where: { role: 'TRAINER' } }),
@@ -19,8 +26,33 @@ export const getDashboardStats = async (req: Request, res: Response) => {
             prisma.userSubscription.aggregate({
                 where: { status: 'ACTIVE' },
                 _sum: { price: true }
+            }),
+            prisma.userSubscription.findMany({
+                where: { 
+                    status: 'ACTIVE', 
+                    createdAt: { gte: yearStart, lte: yearEnd } 
+                },
+                select: { price: true, createdAt: true }
+            }),
+            prisma.course.findMany({
+                where: { published: true },
+                select: {
+                    id: true,
+                    title: true,
+                    category: true,
+                    _count: { select: { students: true } }
+                },
+                orderBy: { students: { _count: 'desc' } },
+                take: 5
             })
         ]);
+
+        // Process monthly revenue
+        const monthlyRevenue = Array.from({ length: 12 }, (_, i) => ({ month: i, revenue: 0 }));
+        monthlyRevenueData.forEach(sub => {
+            const month = new Date(sub.createdAt).getMonth();
+            monthlyRevenue[month].revenue += sub.price;
+        });
 
         res.status(200).json({
             status: 'success',
@@ -29,8 +61,14 @@ export const getDashboardStats = async (req: Request, res: Response) => {
                 trainers: trainerCount,
                 courses: courseCount,
                 classes: classCount,
-                revenue: revenueData._sum.price || 0,
-                // Placeholder trends for now as we don't have historical data snapshots yet
+                revenue: activeRevenueData._sum.price || 0,
+                revenueByMonth: monthlyRevenue,
+                topCourses: topCoursesData.map(c => ({
+                    id: c.id,
+                    title: c.title,
+                    category: c.category,
+                    enrollments: c._count.students
+                })),
                 trends: {
                     students: '+12%',
                     trainers: '+5%',

@@ -430,21 +430,23 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activ
                                                     </button>
                                                 )}
 
-                                                <button
-                                                    onClick={() => {
-                                                        onItemClick('help');
-                                                        setIsUserMenuOpen(false);
-                                                    }}
-                                                    className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-elevated transition-colors text-left group"
-                                                >
-                                                    <div className="w-8 h-8 rounded-lg bg-elevated flex items-center justify-center text-body group-hover:text-riot-teal group-hover:bg-riot-teal/10 transition-colors">
-                                                        <HelpCircle size={18} />
-                                                    </div>
-                                                    <div>
-                                                        <p className="text-sm font-bold text-heading">Aide & FAQ</p>
-                                                        <p className="text-[10px] text-subtle font-medium">Besoin d'assistance ?</p>
-                                                    </div>
-                                                </button>
+                                                {role === 'student' && (
+                                                    <button
+                                                        onClick={() => {
+                                                            onItemClick('help');
+                                                            setIsUserMenuOpen(false);
+                                                        }}
+                                                        className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-elevated transition-colors text-left group"
+                                                    >
+                                                        <div className="w-8 h-8 rounded-lg bg-elevated flex items-center justify-center text-body group-hover:text-riot-teal group-hover:bg-riot-teal/10 transition-colors">
+                                                            <HelpCircle size={18} />
+                                                        </div>
+                                                        <div>
+                                                            <p className="text-sm font-bold text-heading">Aide & FAQ</p>
+                                                            <p className="text-[10px] text-subtle font-medium">Besoin d'assistance ?</p>
+                                                        </div>
+                                                    </button>
+                                                )}
 
                                                 <div className="h-px bg-divider-soft mx-2 my-1" />
 

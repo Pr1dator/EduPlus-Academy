@@ -28,7 +28,7 @@ const upload = multer({
     storage,
     limits: { fileSize: 100 * 1024 * 1024 }, // Cap upload size to reduce abuse risk
     fileFilter: (req, file, cb) => {
-        const allowedExtensions = new Set(['.jpeg', '.jpg', '.png', '.webp', '.pdf', '.mp4', '.webm', '.ogg', '.mp3', '.wav', '.mpeg']);
+        const allowedExtensions = new Set(['.jpeg', '.jpg', '.png', '.webp', '.pdf', '.mp4', '.webm', '.ogg', '.mp3', '.wav', '.mpeg', '.m4a', '.aac']);
         const allowedMimeTypes = new Set([
             'image/jpeg',
             'image/png',
@@ -40,14 +40,19 @@ const upload = multer({
             'audio/mpeg',
             'audio/mp3',
             'audio/wav',
-            'audio/x-wav'
+            'audio/x-wav',
+            'audio/webm',
+            'audio/ogg',
+            'audio/mp4',
+            'audio/aac',
+            'audio/x-m4a'
         ]);
         const extname = path.extname(file.originalname).toLowerCase();
 
         if (allowedExtensions.has(extname) && allowedMimeTypes.has(file.mimetype)) {
             return cb(null, true);
         }
-        cb(new Error('Seuls les fichiers images, PDF, Vidéo (mp4, webm, ogg) et Audio (mp3, wav, mpeg) sont autorisés'));
+        cb(new Error('Seuls les fichiers images, PDF, Vidéo (mp4, webm, ogg) et Audio (mp3, wav, mpeg, m4a, webm) sont autorisés'));
     }
 });
 

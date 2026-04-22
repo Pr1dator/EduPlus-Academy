@@ -297,7 +297,7 @@ const SignupPage: React.FC = () => {
                                             <input
                                                 type="text"
                                                 name="name"
-                                                autocomplete="name"
+                                                autoComplete="name"
                                                 value={fullName}
                                                 onChange={(e) => setFullName(e.target.value)}
                                                 className="w-full bg-elevated border border-divider rounded-2xl py-5 pl-16 pr-6 text-heading placeholder:text-subtle focus:outline-none focus:border-logo-blue/40 focus:bg-card-hover transition-all font-bold text-sm"
@@ -317,7 +317,7 @@ const SignupPage: React.FC = () => {
                                                 <input
                                                     type="email"
                                                     name="email"
-                                                    autocomplete="email"
+                                                    autoComplete="email"
                                                     value={email}
                                                     onChange={(e) => setEmail(e.target.value)}
                                                     className={`w-full bg-elevated border rounded-2xl py-5 pl-16 pr-6 text-heading placeholder:text-subtle focus:outline-none focus:bg-card-hover transition-all font-bold text-sm ${email ? (isValidEmail ? 'border-emerald-500/40' : 'border-red-500/40') : 'border-divider focus:border-logo-blue/40'}`}
@@ -335,7 +335,7 @@ const SignupPage: React.FC = () => {
                                                 <input
                                                     type="tel"
                                                     name="phone"
-                                                    autocomplete="tel"
+                                                    autoComplete="tel"
                                                     value={phone}
                                                     onChange={(e) => setPhone(e.target.value)}
                                                     className="w-full bg-elevated border border-divider rounded-2xl py-5 pl-16 pr-6 text-heading placeholder:text-subtle focus:outline-none focus:border-logo-yellow/40 focus:bg-card-hover transition-all font-bold text-sm"
@@ -355,7 +355,7 @@ const SignupPage: React.FC = () => {
                                             <input
                                                 type="text"
                                                 name="address"
-                                                autocomplete="street-address"
+                                                autoComplete="street-address"
                                                 list="tunisian-cities"
                                                 value={address}
                                                 onChange={(e) => setAddress(e.target.value)}
@@ -381,7 +381,7 @@ const SignupPage: React.FC = () => {
                                                 <input
                                                     type={showPassword ? "text" : "password"}
                                                     name="password"
-                                                    autocomplete="new-password"
+                                                    autoComplete="new-password"
                                                     value={password}
                                                     onChange={(e) => setPassword(e.target.value)}
                                                     className={`w-full bg-elevated border rounded-2xl py-5 pl-16 pr-14 text-heading placeholder:text-subtle focus:outline-none focus:bg-card-hover transition-all font-bold text-sm ${password && allPasswordRulesMet ? 'border-emerald-500/40' : 'border-divider focus:border-logo-blue/30'}`}
@@ -406,7 +406,7 @@ const SignupPage: React.FC = () => {
                                                 <input
                                                     type={showConfirmPassword ? "text" : "password"}
                                                     name="confirm-password"
-                                                    autocomplete="new-password"
+                                                    autoComplete="new-password"
                                                     value={confirmPassword}
                                                     onChange={(e) => setConfirmPassword(e.target.value)}
                                                     className={`w-full bg-elevated border rounded-2xl py-5 pl-16 pr-14 text-heading placeholder:text-subtle focus:outline-none focus:bg-card-hover transition-all font-bold text-sm ${confirmPassword ? (passwordsMatch ? 'border-emerald-500/40' : 'border-red-500/40') : 'border-divider focus:border-logo-blue/30'}`}

@@ -13,7 +13,7 @@ import { useAuth } from '../../context/AuthContext';
 import LanguageTest from '../shared/LanguageTest';
 import NotificationCenter from '../shared/NotificationCenter';
 import api from '../../lib/api';
-import { Zap, BookOpen, ClipboardCheck, Trophy, Sparkles, Bot, RefreshCw, ArrowRight } from 'lucide-react';
+import { Zap, BookOpen, ClipboardCheck, Trophy, Sparkles, Bot, RefreshCw, ArrowRight, ChevronDown, ChevronUp } from 'lucide-react';
 import GamificationWidget from '../../components/dashboard/GamificationWidget';
 import LeaderboardWidget from '../../components/dashboard/LeaderboardWidget';
 import LeaderboardPage from './LeaderboardPage';
@@ -51,6 +51,10 @@ const StudentDashboard: React.FC = () => {
     });
     const [recsLoading, setRecsLoading] = useState(false);
     const [recsLoaded, setRecsLoaded] = useState(() => !!localStorage.getItem('eduplus_ai_recommendations'));
+    const [showRecs, setShowRecs] = useState(() => {
+        const saved = localStorage.getItem('eduplus_show_ai_recommendations');
+        return saved === null ? true : saved === 'true';
+    });
 
     const navigate = useNavigate();
 
@@ -256,116 +260,156 @@ const StudentDashboard: React.FC = () => {
                         <div className="space-y-6">
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-3">
-                                    <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-logo-blue/20 to-riot-teal/20 flex items-center justify-center">
+                                    <button 
+                                        onClick={() => {
+                                            const newState = !showRecs;
+                                            setShowRecs(newState);
+                                            localStorage.setItem('eduplus_show_ai_recommendations', String(newState));
+                                        }}
+                                        className="w-10 h-10 rounded-2xl bg-gradient-to-br from-logo-blue/20 to-riot-teal/20 flex items-center justify-center hover:scale-110 transition-transform"
+                                    >
                                         <Sparkles className="w-5 h-5 text-logo-blue" />
-                                    </div>
+                                    </button>
                                     <div>
-                                        <h3 className="text-2xl font-black text-heading">Recommandé pour vous</h3>
+                                        <div className="flex items-center gap-2">
+                                            <h3 className="text-2xl font-black text-heading">Recommandé pour vous</h3>
+                                            <button 
+                                                onClick={() => {
+                                                    const newState = !showRecs;
+                                                    setShowRecs(newState);
+                                                    localStorage.setItem('eduplus_show_ai_recommendations', String(newState));
+                                                }}
+                                                className="p-1 hover:bg-logo-blue/10 rounded-lg transition-colors text-subtle hover:text-logo-blue"
+                                            >
+                                                {showRecs ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+                                            </button>
+                                        </div>
                                         <p className="text-subtle text-xs font-bold uppercase tracking-widest flex items-center gap-1">
                                             <Bot size={12} /> Propulsé par IA
                                         </p>
                                     </div>
                                 </div>
-                                <button
-                                    onClick={fetchRecommendations}
-                                    disabled={recsLoading}
-                                    className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-logo-blue/10 to-riot-teal/10 border border-logo-blue/20 text-logo-blue hover:from-logo-blue/20 hover:to-riot-teal/20 font-bold text-sm transition-all disabled:opacity-50"
-                                >
-                                    <RefreshCw className={`w-4 h-4 ${recsLoading ? 'animate-spin' : ''}`} />
-                                    {recsLoaded ? 'Actualiser' : 'Générer'}
-                                </button>
+                                <div className="flex items-center gap-2">
+                                    <AnimatePresence>
+                                        {showRecs && (
+                                            <motion.button
+                                                initial={{ opacity: 0, x: 10 }}
+                                                animate={{ opacity: 1, x: 0 }}
+                                                exit={{ opacity: 0, x: 10 }}
+                                                onClick={fetchRecommendations}
+                                                disabled={recsLoading}
+                                                className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-logo-blue/10 to-riot-teal/10 border border-logo-blue/20 text-logo-blue hover:from-logo-blue/20 hover:to-riot-teal/20 font-bold text-sm transition-all disabled:opacity-50"
+                                            >
+                                                <RefreshCw className={`w-4 h-4 ${recsLoading ? 'animate-spin' : ''}`} />
+                                                {recsLoaded ? 'Actualiser' : 'Générer'}
+                                            </motion.button>
+                                        )}
+                                    </AnimatePresence>
+                                </div>
                             </div>
 
-                            {recsLoading ? (
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    {[1, 2, 3, 4].map(i => (
-                                        <div key={i} className="p-6 rounded-3xl bg-card border border-divider animate-pulse">
-                                            <div className="flex items-start gap-4">
-                                                <div className="w-12 h-12 rounded-2xl bg-elevated" />
-                                                <div className="flex-1 space-y-3">
-                                                    <div className="h-4 bg-elevated rounded w-3/4" />
-                                                    <div className="h-3 bg-elevated rounded w-full" />
-                                                    <div className="h-3 bg-elevated rounded w-2/3" />
-                                                </div>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            ) : recommendations.length > 0 ? (
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    {recommendations.map((rec: any, i: number) => {
-                                        const typeStyles: Record<string, { bg: string; border: string; text: string; badgeBg: string }> = {
-                                            REVIEW: { bg: 'from-orange-500/5 to-amber-500/5', border: 'border-orange-500/20', text: 'text-orange-400', badgeBg: 'bg-orange-500/10' },
-                                            ADVANCE: { bg: 'from-emerald-500/5 to-teal-500/5', border: 'border-emerald-500/20', text: 'text-emerald-400', badgeBg: 'bg-emerald-500/10' },
-                                            EXPLORE: { bg: 'from-blue-500/5 to-cyan-500/5', border: 'border-blue-500/20', text: 'text-blue-400', badgeBg: 'bg-blue-500/10' },
-                                            PRACTICE: { bg: 'from-logo-blue/5 to-riot-teal/5', border: 'border-logo-blue/20', text: 'text-logo-blue', badgeBg: 'bg-logo-blue/10' },
-                                            UPGRADE: { bg: 'from-amber-500/10 to-yellow-500/5', border: 'border-amber-500/30', text: 'text-amber-400', badgeBg: 'bg-amber-500/10' },
-                                        };
-                                        const typeLabels: Record<string, string> = {
-                                            REVIEW: 'Révision', ADVANCE: 'Avancer', EXPLORE: 'Découvrir', PRACTICE: 'Pratique', UPGRADE: 'Nouveau Pack'
-                                        };
-                                        const priorityColors: Record<string, string> = {
-                                            HIGH: 'bg-orange-500/20 text-orange-400', MEDIUM: 'bg-logo-yellow/20 text-accent', LOW: 'bg-emerald-500/20 text-emerald-400'
-                                        };
-                                        const style = typeStyles[rec.type] || typeStyles.EXPLORE;
-
-                                        return (
-                                            <motion.div
-                                                key={i}
-                                                initial={{ opacity: 0, y: 15 }}
-                                                animate={{ opacity: 1, y: 0 }}
-                                                transition={{ delay: i * 0.08 }}
-                                                className={`group p-6 rounded-3xl bg-gradient-to-br ${style.bg} border ${style.border} hover:scale-[1.01] transition-all cursor-default`}
-                                            >
-                                                <div className="flex items-start gap-4">
-                                                    <div className={`w-12 h-12 rounded-2xl ${style.badgeBg} flex items-center justify-center text-2xl flex-shrink-0`}>
-                                                        {rec.icon}
-                                                    </div>
-                                                    <div className="flex-1 min-w-0">
-                                                        <div className="flex items-center gap-2 mb-2 flex-wrap">
-                                                            <span className={`text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full ${style.badgeBg} ${style.text}`}>
-                                                                {typeLabels[rec.type] || rec.type}
-                                                            </span>
-                                                            <span className={`text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full ${priorityColors[rec.priority] || priorityColors.MEDIUM}`}>
-                                                                {rec.priority === 'HIGH' ? '⚡ Prioritaire' : rec.priority === 'MEDIUM' ? 'Recommandé' : 'Optionnel'}
-                                                            </span>
-                                                        </div>
-                                                        <h4 className="font-bold text-heading mb-1 text-sm">{rec.title}</h4>
-                                                        <p className="text-body text-xs leading-relaxed">{rec.reason}</p>
-                                                        {rec.type === 'UPGRADE' ? (
-                                                            <button
-                                                                onClick={() => setActiveItem('abonnements')}
-                                                                className="mt-3 flex items-center gap-1.5 text-xs font-bold text-amber-400 hover:text-amber-300 hover:underline transition-colors"
-                                                            >
-                                                                <Zap size={12} className="fill-current" /> Découvrir les packs <ArrowRight size={12} />
-                                                            </button>
-                                                        ) : rec.courseId ? (
-                                                            <button
-                                                                onClick={() => setActiveItem('courses')}
-                                                                className={`mt-3 flex items-center gap-1 text-xs font-bold ${style.text} hover:underline`}
-                                                            >
-                                                                Voir le cours <ArrowRight size={12} />
-                                                            </button>
-                                                        ) : null}
-                                                    </div>
-                                                </div>
-                                            </motion.div>
-                                        );
-                                    })}
-                                </div>
-                            ) : !recsLoaded ? (
-                                <div className="p-10 rounded-3xl bg-gradient-to-br from-logo-blue/5 to-riot-teal/5 border border-dashed border-logo-blue/20 text-center">
-                                    <Sparkles className="w-10 h-10 text-logo-blue/40 mx-auto mb-4" />
-                                    <p className="text-heading font-bold mb-1">Découvrez vos recommandations personnalisées</p>
-                                    <p className="text-subtle text-sm mb-4">Notre IA analyse vos performances et votre progression pour vous guider.</p>
-                                    <button
-                                        onClick={fetchRecommendations}
-                                        className="px-6 py-3 rounded-2xl bg-logo-blue/20 text-logo-blue font-bold text-sm hover:bg-logo-blue/30 transition-all inline-flex items-center gap-2"
+                            <AnimatePresence>
+                                {showRecs && (
+                                    <motion.div
+                                        initial={{ height: 0, opacity: 0 }}
+                                        animate={{ height: 'auto', opacity: 1 }}
+                                        exit={{ height: 0, opacity: 0 }}
+                                        transition={{ duration: 0.3, ease: 'easeInOut' }}
+                                        className="overflow-hidden"
                                     >
-                                        <Sparkles size={16} /> Générer mes recommandations
-                                    </button>
-                                </div>
-                            ) : null}
+                                        {recsLoading ? (
+                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                                {[1, 2, 3, 4].map(i => (
+                                                    <div key={i} className="p-6 rounded-3xl bg-card border border-divider animate-pulse">
+                                                        <div className="flex items-start gap-4">
+                                                            <div className="w-12 h-12 rounded-2xl bg-elevated" />
+                                                            <div className="flex-1 space-y-3">
+                                                                <div className="h-4 bg-elevated rounded w-3/4" />
+                                                                <div className="h-3 bg-elevated rounded w-full" />
+                                                                <div className="h-3 bg-elevated rounded w-2/3" />
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        ) : recommendations.length > 0 ? (
+                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                                {recommendations.map((rec: any, i: number) => {
+                                                    const typeStyles: Record<string, { bg: string; border: string; text: string; badgeBg: string }> = {
+                                                        REVIEW: { bg: 'from-orange-500/5 to-amber-500/5', border: 'border-orange-500/20', text: 'text-orange-400', badgeBg: 'bg-orange-500/10' },
+                                                        ADVANCE: { bg: 'from-emerald-500/5 to-teal-500/5', border: 'border-emerald-500/20', text: 'text-emerald-400', badgeBg: 'bg-emerald-500/10' },
+                                                        EXPLORE: { bg: 'from-blue-500/5 to-cyan-500/5', border: 'border-blue-500/20', text: 'text-blue-400', badgeBg: 'bg-blue-500/10' },
+                                                        PRACTICE: { bg: 'from-logo-blue/5 to-riot-teal/5', border: 'border-logo-blue/20', text: 'text-logo-blue', badgeBg: 'bg-logo-blue/10' },
+                                                        UPGRADE: { bg: 'from-amber-500/10 to-yellow-500/5', border: 'border-amber-500/30', text: 'text-amber-400', badgeBg: 'bg-amber-500/10' },
+                                                    };
+                                                    const typeLabels: Record<string, string> = {
+                                                        REVIEW: 'Révision', ADVANCE: 'Avancer', EXPLORE: 'Découvrir', PRACTICE: 'Pratique', UPGRADE: 'Nouveau Pack'
+                                                    };
+                                                    const priorityColors: Record<string, string> = {
+                                                        HIGH: 'bg-orange-500/20 text-orange-400', MEDIUM: 'bg-logo-yellow/20 text-accent', LOW: 'bg-emerald-500/20 text-emerald-400'
+                                                    };
+                                                    const style = typeStyles[rec.type] || typeStyles.EXPLORE;
+
+                                                    return (
+                                                        <motion.div
+                                                            key={i}
+                                                            initial={{ opacity: 0, y: 15 }}
+                                                            animate={{ opacity: 1, y: 0 }}
+                                                            transition={{ delay: i * 0.08 }}
+                                                            className={`group p-6 rounded-3xl bg-gradient-to-br ${style.bg} border ${style.border} hover:scale-[1.01] transition-all cursor-default`}
+                                                        >
+                                                            <div className="flex items-start gap-4">
+                                                                <div className={`w-12 h-12 rounded-2xl ${style.badgeBg} flex items-center justify-center text-2xl flex-shrink-0`}>
+                                                                    {rec.icon}
+                                                                </div>
+                                                                <div className="flex-1 min-w-0">
+                                                                    <div className="flex items-center gap-2 mb-2 flex-wrap">
+                                                                        <span className={`text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full ${style.badgeBg} ${style.text}`}>
+                                                                            {typeLabels[rec.type] || rec.type}
+                                                                        </span>
+                                                                        <span className={`text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full ${priorityColors[rec.priority] || priorityColors.MEDIUM}`}>
+                                                                            {rec.priority === 'HIGH' ? '⚡ Prioritaire' : rec.priority === 'MEDIUM' ? 'Recommandé' : 'Optionnel'}
+                                                                        </span>
+                                                                    </div>
+                                                                    <h4 className="font-bold text-heading mb-1 text-sm">{rec.title}</h4>
+                                                                    <p className="text-body text-xs leading-relaxed">{rec.reason}</p>
+                                                                    {rec.type === 'UPGRADE' ? (
+                                                                        <button
+                                                                            onClick={() => setActiveItem('abonnements')}
+                                                                            className="mt-3 flex items-center gap-1.5 text-xs font-bold text-amber-400 hover:text-amber-300 hover:underline transition-colors"
+                                                                        >
+                                                                            <Zap size={12} className="fill-current" /> Découvrir les packs <ArrowRight size={12} />
+                                                                        </button>
+                                                                    ) : rec.courseId ? (
+                                                                        <button
+                                                                            onClick={() => setActiveItem('courses')}
+                                                                            className={`mt-3 flex items-center gap-1 text-xs font-bold ${style.text} hover:underline`}
+                                                                        >
+                                                                            Voir le cours <ArrowRight size={12} />
+                                                                        </button>
+                                                                    ) : null}
+                                                                </div>
+                                                            </div>
+                                                        </motion.div>
+                                                    );
+                                                })}
+                                            </div>
+                                        ) : !recsLoaded ? (
+                                            <div className="p-10 rounded-3xl bg-gradient-to-br from-logo-blue/5 to-riot-teal/5 border border-dashed border-logo-blue/20 text-center">
+                                                <Sparkles className="w-10 h-10 text-logo-blue/40 mx-auto mb-4" />
+                                                <p className="text-heading font-bold mb-1">Découvrez vos recommandations personnalisées</p>
+                                                <p className="text-subtle text-sm mb-4">Notre IA analyse vos performances et votre progression pour vous guider.</p>
+                                                <button
+                                                    onClick={fetchRecommendations}
+                                                    className="px-6 py-3 rounded-2xl bg-logo-blue/20 text-logo-blue font-bold text-sm hover:bg-logo-blue/30 transition-all inline-flex items-center gap-2"
+                                                >
+                                                    <Sparkles size={16} /> Générer mes recommandations
+                                                </button>
+                                            </div>
+                                        ) : null}
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
                         </div>
 
                         {/* Courses Section - Real Data */}

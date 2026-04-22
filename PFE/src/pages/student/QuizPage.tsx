@@ -67,7 +67,7 @@ const QuizPage: React.FC = () => {
     const [result, setResult] = useState<QuizResult | null>(null);
     const [timeLeft, setTimeLeft] = useState(0);
     const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-    const submitRef = useRef<(autoSubmit?: boolean) => Promise<void>>();
+    const submitRef = useRef<((autoSubmit?: boolean) => Promise<void>) | null>(null);
 
     const fetchQuizzes = useCallback(async () => {
         try {

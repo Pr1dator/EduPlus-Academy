@@ -193,3 +193,4 @@ const Navbar = ({ onJoinPortal }: { onJoinPortal: () => void }) => {
 };
 
 export default Navbar;
+

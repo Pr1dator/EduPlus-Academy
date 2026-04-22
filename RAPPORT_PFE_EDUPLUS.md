@@ -106,36 +106,49 @@ Je dédie ce travail :
   - 1.2 Présentation du projet .................................................................................................... 4
   - 1.3 Problématique ................................................................................................................ 5
   - 1.4 Étude de l'existant ........................................................................................................... 6
-  - 1.5 Solution proposée ............................................................................................................ 7
-  - 1.6 Méthodologie de travail .................................................................................................. 8
-- **Chapitre 2 : Sprint 0 — Analyse et spécification des besoins** ............................................. 10
-  - 2.1 Identification des acteurs ............................................................................................... 10
-  - 2.2 Besoins fonctionnels ...................................................................................................... 11
-  - 2.3 Besoins non fonctionnels ............................................................................................... 13
-  - 2.4 Architecture technique ................................................................................................... 14
-  - 2.5 Modèle de données (diagramme de classe global) ......................................................... 16
-  - 2.6 Backlog du produit ......................................................................................................... 18
-  - 2.7 Planning et découpage en sprints ................................................................................... 20
-- **Chapitre 3 : Sprint 1 — Authentification, inscription et gestion des packs** ........................ 22
-  - 3.1 Backlog du Sprint 1 ........................................................................................................ 22
-  - 3.2 Diagrammes de cas d'utilisation ..................................................................................... 23
-  - 3.3 Diagrammes de séquence .............................................................................................. 26
-  - 3.4 Codage et tests .............................................................................................................. 30
-- **Chapitre 4 : Sprint 2 — Gestion des cours, formateurs et étudiants** ................................ 35
-  - 4.1 Backlog du Sprint 2 ........................................................................................................ 35
-  - 4.2 Diagrammes de cas d'utilisation ..................................................................................... 36
-  - 4.3 Diagrammes de séquence .............................................................................................. 39
-  - 4.4 Codage et tests .............................................................................................................. 42
-- **Chapitre 5 : Sprint 3 — Fonctionnalités avancées et administration** ............................... 47
-  - 5.1 Backlog du Sprint 3 ........................................................................................................ 47
-  - 5.2 Diagrammes de cas d'utilisation ..................................................................................... 48
-  - 5.3 Diagrammes de séquence .............................................................................................. 51
-  - 5.4 Codage et tests .............................................................................................................. 54
-- **Chapitre 6 : Sprint de clôture — Environnement et technologies** .................................... 58
-  - 6.1 Environnement de développement ................................................................................. 58
-  - 6.2 Technologies et outils utilisés ........................................................................................ 60
-- **Conclusion générale** ........................................................................................................... 64
-- **Bibliographie / Webographie** .............................................................................................. 66
+  - 1.5 Solution proposée ............................................................................................................ 8
+  - 1.6 Méthodologie de travail .................................................................................................. 9
+- **Chapitre 2 : Sprint 0 — Analyse et spécification des besoins** ............................................. 12
+  - 2.1 Identification des acteurs ............................................................................................... 12
+  - 2.2 Besoins fonctionnels ...................................................................................................... 13
+  - 2.3 Besoins non fonctionnels ............................................................................................... 15
+  - 2.4 Architecture technique ................................................................................................... 16
+  - 2.5 Modèle de données (diagramme de classe global) ......................................................... 18
+  - 2.6 Backlog du produit ......................................................................................................... 20
+  - 2.7 Planning et découpage en sprints ................................................................................... 22
+- **Chapitre 3 : Sprint 1 — Vitrine, authentification et inscription** .......................................... 24
+  - 3.1 Backlog du Sprint 1 ........................................................................................................ 24
+  - 3.2 Diagrammes de cas d'utilisation ..................................................................................... 25
+  - 3.3 Diagrammes de séquence .............................................................................................. 28
+  - 3.4 Codage et tests .............................................................................................................. 32
+- **Chapitre 4 : Sprint 2 — Création et consultation de cours** ................................................. 37
+  - 4.1 Backlog du Sprint 2 ........................................................................................................ 37
+  - 4.2 Diagrammes de cas d'utilisation ..................................................................................... 38
+  - 4.3 Diagrammes de séquence .............................................................................................. 42
+  - 4.4 Codage et tests .............................................................................................................. 45
+- **Chapitre 5 : Sprint 3 — Quiz, évaluations et test de placement** ........................................ 50
+  - 5.1 Backlog du Sprint 3 ........................................................................................................ 50
+  - 5.2 Diagrammes de cas d'utilisation ..................................................................................... 51
+  - 5.3 Diagrammes de séquence .............................................................................................. 55
+  - 5.4 Codage et tests .............................................................................................................. 58
+- **Chapitre 6 : Sprint 4 — Communication temps réel, sessions live et IA** ............................ 62
+  - 6.1 Backlog du Sprint 4 ........................................................................................................ 62
+  - 6.2 Diagrammes de cas d'utilisation ..................................................................................... 63
+  - 6.3 Diagrammes de séquence .............................................................................................. 67
+  - 6.4 Codage et tests .............................................................................................................. 70
+- **Chapitre 7 : Sprint 5 — Administration, notifications et Business Intelligence** ................. 75
+  - 7.1 Backlog du Sprint 5 ........................................................................................................ 75
+  - 7.2 Diagrammes de cas d'utilisation ..................................................................................... 76
+  - 7.3 Diagrammes de séquence .............................................................................................. 80
+  - 7.4 Codage et tests .............................................................................................................. 82
+- **Chapitre 8 : Sprint 6 — Gamification, polissage et environnement technique** .................. 87
+  - 8.1 Backlog du Sprint 6 ........................................................................................................ 87
+  - 8.2 Diagrammes de cas d'utilisation ..................................................................................... 88
+  - 8.3 Codage et tests .............................................................................................................. 90
+  - 8.4 Environnement de développement ................................................................................. 92
+  - 8.5 Technologies et outils utilisés ........................................................................................ 94
+- **Conclusion générale** ........................................................................................................... 98
+- **Bibliographie / Webographie** .............................................................................................. 100
 
 ---
 
@@ -144,41 +157,65 @@ Je dédie ce travail :
 | N° | Figure | Page |
 |----|--------|------|
 | 1 | Logo de Smart Tech Mahdia | 3 |
-| 2 | Cycle de vie SCRUM | 9 |
-| 3 | Architecture trois-tiers de l'application | 14 |
-| 4 | Architecture technique détaillée | 15 |
-| 5 | Diagramme de classe global | 17 |
-| 6 | Découpage du projet en sprints | 21 |
-| 7 | Diagramme de cas d'utilisation global — Sprint 1 | 23 |
-| 8 | Diagramme du cas d'utilisation « S'inscrire » | 24 |
-| 9 | Diagramme du cas d'utilisation « S'authentifier » | 25 |
-| 10 | Diagramme du cas d'utilisation « Choisir un pack » | 25 |
-| 11 | Diagramme de séquence « S'inscrire » | 27 |
-| 12 | Diagramme de séquence « S'authentifier » | 28 |
-| 13 | Diagramme de séquence « Passer le test de placement » | 29 |
-| 14 | Interface — Page d'accueil | 30 |
-| 15 | Interface — Page d'inscription | 31 |
-| 16 | Interface — Sélection de pack | 32 |
-| 17 | Interface — Test de placement linguistique | 33 |
-| 18 | Diagramme de cas d'utilisation global — Sprint 2 | 36 |
-| 19 | Diagramme du cas d'utilisation « Gérer les cours » | 37 |
-| 20 | Diagramme du cas d'utilisation « Consulter un cours » | 38 |
-| 21 | Diagramme de séquence « Créer un cours » | 40 |
-| 22 | Diagramme de séquence « Consulter un cours » | 41 |
-| 23 | Interface — Dashboard formateur | 42 |
-| 24 | Interface — Création de cours | 43 |
-| 25 | Interface — Consultation de cours (étudiant) | 44 |
-| 26 | Interface — Dashboard étudiant | 45 |
-| 27 | Diagramme de cas d'utilisation global — Sprint 3 | 48 |
-| 28 | Diagramme du cas d'utilisation « Messagerie en temps réel » | 49 |
-| 29 | Diagramme du cas d'utilisation « Administration » | 50 |
-| 30 | Diagramme de séquence « Chat en temps réel » | 52 |
-| 31 | Diagramme de séquence « Gestion des classes (admin) » | 53 |
-| 32 | Interface — Messagerie | 54 |
-| 33 | Interface — Administration des classes | 55 |
-| 34 | Interface — Sessions live Jitsi | 56 |
-| 35 | Interface — Tableau de bord administrateur | 57 |
-| 36 | Schéma de la base de données (Prisma) | 59 |
+| 2 | Cycle de vie SCRUM | 10 |
+| 3 | Architecture trois-tiers de l'application | 16 |
+| 4 | Architecture technique détaillée | 17 |
+| 5 | Diagramme de classe global | 19 |
+| 6 | Découpage du projet en sprints | 22 |
+| 7 | Diagramme de cas d'utilisation global — Sprint 1 | 25 |
+| 8 | Diagramme du cas d'utilisation « S'inscrire » | 26 |
+| 9 | Diagramme du cas d'utilisation « S'authentifier » | 27 |
+| 10 | Diagramme du cas d'utilisation « Choisir un pack » | 27 |
+| 11 | Diagramme de séquence « S'inscrire » | 29 |
+| 12 | Diagramme de séquence « S'authentifier » | 30 |
+| 13 | Diagramme de séquence « Paiement Stripe » | 31 |
+| 14 | Interface — Page d'accueil (Landing Page) | 32 |
+| 15 | Interface — Page d'inscription multi-étapes | 33 |
+| 16 | Interface — Sélection de pack | 34 |
+| 17 | Interface — Paiement et vérification | 35 |
+| 18 | Diagramme de cas d'utilisation global — Sprint 2 | 38 |
+| 19 | Diagramme du cas d'utilisation « Créer un cours » (Formateur) | 39 |
+| 20 | Diagramme du cas d'utilisation « Consulter un cours » (Étudiant) | 40 |
+| 21 | Diagramme de séquence « Créer un cours » | 43 |
+| 22 | Diagramme de séquence « Consulter un cours » | 44 |
+| 23 | Interface — Dashboard formateur | 45 |
+| 24 | Interface — Création de cours (CourseCreator) | 46 |
+| 25 | Interface — Consultation de cours (Étudiant) | 47 |
+| 26 | Interface — Dashboard étudiant | 48 |
+| 27 | Diagramme de cas d'utilisation global — Sprint 3 | 51 |
+| 28 | Diagramme du cas d'utilisation « Créer un quiz » (Formateur) | 52 |
+| 29 | Diagramme du cas d'utilisation « Passer un quiz » (Étudiant) | 53 |
+| 30 | Diagramme du cas d'utilisation « Test de placement linguistique » | 54 |
+| 31 | Diagramme de séquence « Créer un quiz avec IA » | 56 |
+| 32 | Diagramme de séquence « Passer un quiz » | 57 |
+| 33 | Diagramme de séquence « Test de placement IA » | 58 |
+| 34 | Interface — Gestion des quiz (Formateur) | 59 |
+| 35 | Interface — Page quiz (Étudiant) | 60 |
+| 36 | Interface — Test de placement linguistique | 61 |
+| 37 | Diagramme de cas d'utilisation global — Sprint 4 | 63 |
+| 38 | Diagramme du cas d'utilisation « Messagerie en temps réel » | 64 |
+| 39 | Diagramme du cas d'utilisation « Sessions live » | 65 |
+| 40 | Diagramme du cas d'utilisation « Chatbot IA » | 66 |
+| 41 | Diagramme de séquence « Chat en temps réel » | 68 |
+| 42 | Diagramme de séquence « Session live Jitsi » | 69 |
+| 43 | Diagramme de séquence « Chatbot IA contextuel » | 70 |
+| 44 | Interface — Messagerie | 71 |
+| 45 | Interface — Sessions live Jitsi Meet | 72 |
+| 46 | Interface — Chatbot IA (EduBot) | 73 |
+| 47 | Diagramme de cas d'utilisation global — Sprint 5 | 76 |
+| 48 | Diagramme du cas d'utilisation « Administration » | 77 |
+| 49 | Diagramme du cas d'utilisation « Business Intelligence » | 78 |
+| 50 | Diagramme de séquence « Gestion des classes (Admin) » | 80 |
+| 51 | Diagramme de séquence « Notifications ciblées » | 81 |
+| 52 | Interface — Tableau de bord administrateur | 82 |
+| 53 | Interface — Gestion des classes | 83 |
+| 54 | Interface — Business Intelligence | 84 |
+| 55 | Interface — Système de notifications | 85 |
+| 56 | Diagramme du cas d'utilisation « Gamification » | 88 |
+| 57 | Diagramme de séquence « Attribution d'XP et badges » | 89 |
+| 58 | Interface — Gamification et classement | 90 |
+| 59 | Interface — Centre d'aide et FAQ | 91 |
+| 60 | Schéma de la base de données (Prisma) | 93 |
 
 ---
 
@@ -186,22 +223,41 @@ Je dédie ce travail :
 
 | N° | Tableau | Page |
 |----|---------|------|
-| 1 | Description des machines de développement | 58 |
-| 2 | Identification des acteurs | 10 |
-| 3 | Besoins fonctionnels par acteur | 11 |
-| 4 | Besoins non fonctionnels | 13 |
-| 5 | Backlog du produit | 18 |
-| 6 | Découpage en sprints | 20 |
-| 7 | Backlog du Sprint 1 | 22 |
-| 8 | Description textuelle « S'inscrire » | 24 |
-| 9 | Description textuelle « S'authentifier » | 25 |
-| 10 | Backlog du Sprint 2 | 35 |
-| 11 | Description textuelle « Créer un cours » | 37 |
-| 12 | Description textuelle « Consulter un cours » | 38 |
-| 13 | Backlog du Sprint 3 | 47 |
-| 14 | Description textuelle « Envoyer un message » | 49 |
-| 15 | Description textuelle « Gérer les classes » | 50 |
-| 16 | Technologies utilisées | 60 |
+| 1 | Fiche d'identité de Smart Tech Mahdia | 4 |
+| 2 | Identification des acteurs | 12 |
+| 3 | Besoins fonctionnels de l'étudiant | 13 |
+| 4 | Besoins fonctionnels du formateur | 14 |
+| 5 | Besoins fonctionnels de l'administrateur | 14 |
+| 6 | Besoins non fonctionnels | 15 |
+| 7 | Modèles principaux de la base de données | 18 |
+| 8 | Backlog du produit | 20 |
+| 9 | Découpage en sprints | 22 |
+| 10 | Backlog du Sprint 1 | 24 |
+| 11 | Description textuelle « S'inscrire » | 26 |
+| 12 | Description textuelle « S'authentifier » | 27 |
+| 13 | Backlog du Sprint 2 | 37 |
+| 14 | Description textuelle « Créer un cours » | 39 |
+| 15 | Description textuelle « Consulter un cours » | 41 |
+| 16 | Backlog du Sprint 3 | 50 |
+| 17 | Description textuelle « Créer un quiz » | 52 |
+| 18 | Description textuelle « Passer un quiz » | 53 |
+| 19 | Description textuelle « Test de placement » | 54 |
+| 20 | Backlog du Sprint 4 | 62 |
+| 21 | Description textuelle « Envoyer un message » | 64 |
+| 22 | Description textuelle « Sessions live » | 65 |
+| 23 | Description textuelle « Chatbot IA » | 66 |
+| 24 | Backlog du Sprint 5 | 75 |
+| 25 | Description textuelle « Gérer les classes » | 77 |
+| 26 | Description textuelle « Business Intelligence » | 79 |
+| 27 | Backlog du Sprint 6 | 87 |
+| 28 | Description textuelle « Consulter la gamification » | 88 |
+| 29 | Description textuelle « Centre d'aide » | 89 |
+| 30 | Description des machines de développement | 92 |
+| 31 | Environnement logiciel | 93 |
+| 32 | Technologies Frontend | 94 |
+| 33 | Technologies Backend | 95 |
+| 34 | Technologies Intelligence Artificielle | 96 |
+| 35 | Statistiques du projet | 97 |
 
 ---
 
@@ -209,7 +265,29 @@ Je dédie ce travail :
 
 Le secteur de l'éducation en Tunisie connaît une transformation numérique profonde, accélérée par les événements mondiaux récents et la nécessité croissante d'offrir des solutions pédagogiques flexibles et accessibles. Les plateformes e-learning s'imposent désormais comme un complément indispensable à l'enseignement traditionnel, permettant aux étudiants d'accéder aux contenus pédagogiques à tout moment et depuis n'importe quel endroit.
 
-Dans ce contexte, l'entreprise **Smart Tech Mahdia** nous a confié la mission de concevoir et de développer **EDU PLUS Academy**, une plateforme web e-learning complète destin
+Dans ce contexte, l'entreprise **Smart Tech Mahdia** nous a confié la mission de concevoir et de développer **EDU PLUS Academy**, une plateforme web e-learning complète destinée au marché éducatif tunisien. Cette plateforme vise à centraliser l'ensemble du processus pédagogique — de l'inscription jusqu'à l'évaluation — sur un outil unique, moderne et intuitif.
+
+La plateforme intègre plusieurs fonctionnalités innovantes : un système de packs d'apprentissage adaptés aux cycles éducatifs tunisiens, un test de placement linguistique assisté par intelligence artificielle, une messagerie en temps réel, des sessions de vidéoconférence en direct, un chatbot pédagogique intelligent, ainsi qu'un système de gamification pour motiver les apprenants.
+
+Le présent rapport, qui couronne le travail qui nous a été confié, s'articule autour de huit chapitres :
+
+- **Le premier chapitre**, intitulé « Cadre général du projet », présente l'entreprise d'accueil, la problématique, l'étude de l'existant et la méthodologie adoptée.
+
+- **Le deuxième chapitre**, « Sprint 0 — Analyse et spécification des besoins », détaille l'identification des acteurs, les besoins fonctionnels et non fonctionnels, l'architecture technique et le planning du projet.
+
+- **Le troisième chapitre**, « Sprint 1 — Vitrine, authentification et inscription », couvre la page d'accueil, le système d'authentification sécurisé et le flux d'inscription avec paiement.
+
+- **Le quatrième chapitre**, « Sprint 2 — Création et consultation de cours », présente le flux complet des cours : le formateur crée les cours multimédia, puis l'étudiant les consulte et suit sa progression.
+
+- **Le cinquième chapitre**, « Sprint 3 — Quiz, évaluations et test de placement », aborde le système d'évaluation : création de quiz par le formateur avec assistance IA, passage par l'étudiant, et le test de placement linguistique.
+
+- **Le sixième chapitre**, « Sprint 4 — Communication temps réel, sessions live et IA », traite la messagerie instantanée, les sessions vidéo Jitsi Meet, le chatbot IA et les recommandations personnalisées.
+
+- **Le septième chapitre**, « Sprint 5 — Administration, notifications et Business Intelligence », présente l'espace administrateur, le système de notifications ciblées et le module analytique.
+
+- **Le huitième chapitre**, « Sprint 6 — Gamification, polissage et environnement technique », couvre le système de gamification, le centre d'aide, l'environnement de développement et les technologies utilisées.
+
+---
 
 # Chapitre 1 : Cadre général du projet
 
@@ -226,12 +304,17 @@ Ce premier chapitre a pour objectif de présenter le cadre général dans lequel
 - **Conseil en transformation numérique** : Accompagnement des entreprises dans leur digitalisation
 - **Intelligence artificielle** : Intégration de solutions IA dans les produits numériques
 
-**Coordonnées :**
-- Email : smart.tech.mahdia@gmail.com
-- Téléphone : +216 40 507 793
-- Localisation : Mahdia, Tunisie
-
 > *Figure 1 : Logo de Smart Tech Mahdia*
+
+| Information | Détail |
+|-------------|--------|
+| **Nom** | Smart Tech Mahdia |
+| **Siège social** | Mahdia, Tunisie |
+| **Adresse email** | smart.tech.mahdia@gmail.com |
+| **Téléphone** | +216 40 507 793 |
+| **Domaines d'activité** | Développement web/mobile, e-learning, IA |
+
+*Tableau 1 : Fiche d'identité de Smart Tech Mahdia*
 
 ## 1.2 Présentation du projet
 
@@ -244,44 +327,49 @@ Le projet consiste à concevoir et développer **EDU PLUS Academy**, une platefo
 - Une gestion de packs d'apprentissage par cycles éducatifs et langues
 - Un espace formateur avec création de cours multimédia
 - Un espace étudiant avec suivi de progression
+- Un système de quiz et d'évaluations avec génération par IA
 - Un tableau de bord administrateur complet
 - Une messagerie en temps réel
 - Des sessions live via Jitsi Meet
-- Un assistant IA pour le test de placement linguistique
+- Un chatbot IA pédagogique et des recommandations personnalisées
 - Un système de gamification (XP, niveaux, badges, classement)
+- Un module de Business Intelligence
 
 ### 1.2.2 Objectifs du projet
 
 Les objectifs principaux du projet sont :
 
 1. **Centraliser** l'ensemble du processus pédagogique sur une seule plateforme
-2. **Offrir** une expérience utilisateur moderne et intuitive pour les trois acteurs (admin, formateur, étudiant)
-3. **Automatiser** l'évaluation initiale des étudiants en langues grâce à l'IA
+2. **Offrir** une expérience utilisateur moderne et intuitive pour les trois acteurs (administrateur, formateur, étudiant)
+3. **Automatiser** l'évaluation initiale des étudiants en langues grâce à l'intelligence artificielle
 4. **Faciliter** la communication entre formateurs et étudiants en temps réel
 5. **Permettre** un suivi détaillé de la progression des étudiants
 6. **Gérer** les abonnements et les paiements de manière structurée
+7. **Motiver** les apprenants grâce à un système de gamification complet
+8. **Analyser** les performances pédagogiques et financières via un module Business Intelligence
 
 ## 1.3 Problématique
 
 Le système éducatif tunisien fait face à plusieurs défis majeurs :
 
 - **Manque de centralisation** : Les contenus pédagogiques sont dispersés entre plusieurs supports (papier, fichiers PDF, groupes Facebook), rendant difficile l'accès structuré au savoir.
-- **Absence de suivi personnalisé** : Les formateurs n'ont pas d'outils efficaces pour suivre individuellement la progression de chaque étudiant.
+- **Absence de suivi personnalisé** : Les formateurs ne disposent pas d'outils efficaces pour suivre individuellement la progression de chaque étudiant.
 - **Communication fragmentée** : Les échanges entre formateurs et étudiants se font via des canaux non sécurisés et non structurés (WhatsApp, Facebook Messenger).
 - **Évaluation initiale inexistante** : Il n'existe pas de mécanisme automatisé pour évaluer le niveau des étudiants, particulièrement en langues étrangères.
-- **Gestion administrative complexe** : La gestion des inscriptions, des groupes, des emplois du temps et des paiements se fait manuellement.
+- **Gestion administrative complexe** : La gestion des inscriptions, des groupes, des emplois du temps et des paiements se fait essentiellement de manière manuelle.
+- **Faible engagement des apprenants** : L'absence de mécanismes de motivation réduit la persévérance des étudiants dans leur parcours d'apprentissage.
 
 ## 1.4 Étude de l'existant
 
-Avant de proposer notre solution, nous avons étudié les plateformes e-learning existantes sur le marché :
+Avant de proposer notre solution, nous avons étudié les plateformes e-learning existantes sur le marché afin d'identifier leurs forces et leurs limites.
 
 ### 1.4.1 Solutions internationales
 
 | Plateforme | Points forts | Limites |
-|------------|-------------|----------|
+|------------|-------------|---------|
 | **Moodle** | Open source, personnalisable, large communauté | Interface vieillissante, complexité de configuration, non adapté au contexte tunisien |
-| **Google Classroom** | Gratuit, intégration Google, simple | Fonctionnalités limitées, pas de gestion d'abonnements, pas de test de placement |
-| **Udemy / Coursera** | Contenu riche, certifications | Modèle marketplace inadapté aux établissements locaux, coût élevé, pas de gestion de groupes |
+| **Google Classroom** | Gratuit, intégration Google, simple d'utilisation | Fonctionnalités limitées, pas de gestion d'abonnements, pas de test de placement |
+| **Udemy / Coursera** | Contenu riche, certifications reconnues | Modèle marketplace inadapté aux établissements locaux, coût élevé, pas de gestion de groupes |
 
 ### 1.4.2 Solutions locales tunisiennes
 
@@ -303,41 +391,48 @@ Les solutions locales existantes souffrent généralement de :
 | Interface moderne | ✘ | ✔ | ✔ | **✔** |
 | Cours multimédia (vidéo/PDF/audio) | ✔ | Limité | ✔ | **✔** |
 | Quiz et évaluations | ✔ | ✔ | ✔ | **✔** |
+| Gamification (XP, badges, classement) | Via plugin | ✘ | ✘ | **✔** |
+| Chatbot IA pédagogique | ✘ | ✘ | ✘ | **✔** |
+| Business Intelligence | ✘ | ✘ | ✘ | **✔** |
 
 ## 1.5 Solution proposée
 
-**EDU PLUS Academy** est notre réponse à ces problématiques. C'est une plateforme web e-learning complète qui offre :
+**EDU PLUS Academy** est notre réponse à ces problématiques. Il s'agit d'une plateforme web e-learning complète qui offre :
 
 1. **Un système de packs structuré** adapté au système éducatif tunisien :
    - **Packs académiques** : Primaire (3ème – 6ème), Collège (7ème – 9ème), Secondaire (1ère – Bac)
    - **Packs langues** : Anglais, Français, Espagnol, Allemand, Turc, Italien (niveaux A1 à C2)
 
 2. **Trois espaces dédiés** :
-   - **Étudiant** : Inscription, test de placement, consultation de cours, suivi de progression, quiz
-   - **Formateur** : Création de cours multimédia, gestion des leçons, monitoring des étudiants
-   - **Administrateur** : Gestion des utilisateurs, classes, groupes, abonnements, statistiques
+   - **Étudiant** : Inscription, test de placement, consultation de cours, suivi de progression, quiz, gamification
+   - **Formateur** : Création de cours multimédia, gestion des quiz, monitoring des étudiants, sessions live
+   - **Administrateur** : Gestion des utilisateurs, classes, abonnements, paiements, notifications, statistiques BI
 
 3. **Des fonctionnalités innovantes** :
    - Test de placement linguistique généré par IA (Groq AI / LLaMA 3.3)
+   - Génération automatique de quiz depuis un fichier PDF grâce à l'IA
    - Messagerie en temps réel (Socket.IO)
    - Sessions live intégrées (Jitsi Meet)
-   - Chatbot IA pour l'assistance pédagogique
+   - Chatbot IA contextuel pour l'assistance pédagogique
+   - Recommandations IA personnalisées basées sur le profil de l'étudiant
    - Cours multimédia (vidéo, PDF, audio, texte)
-   - Système de gamification : XP, niveaux, 16 badges, séries d'activité et classement
+   - Système de gamification complet : XP, 6 niveaux, 16 badges, séries d'activité et classement
+   - Module Business Intelligence avec indicateurs de performance avancés
 
 ## 1.6 Méthodologie de travail
 
 ### 1.6.1 Méthodes Agiles
 
-Les méthodes Agiles sont des approches de gestion de projet et de développement logiciel fondées sur des cycles itératifs et incrémentaux. Elles privilégient la collaboration, l'adaptabilité et la livraison continue de valeur.
+Les méthodes Agiles sont des approches de gestion de projet et de développement logiciel fondées sur des cycles itératifs et incrémentaux. Elles privilégient la collaboration, l'adaptabilité et la livraison continue de valeur. Contrairement aux approches traditionnelles en cascade, les méthodes Agiles permettent de s'adapter rapidement aux changements de besoins et de livrer régulièrement des incréments fonctionnels du produit.
 
 ### 1.6.2 Pourquoi SCRUM ?
 
 Parmi les méthodes Agiles, nous avons choisi **SCRUM** pour les raisons suivantes :
 - **Flexibilité** : Capacité d'adaptation aux changements de spécifications
 - **Transparence** : Visibilité permanente sur l'avancement du projet
-- **Itérations courtes** : Livraison régulière de fonctionnalités utilisables (sprints de 2-3 semaines)
+- **Itérations courtes** : Livraison régulière de fonctionnalités utilisables (sprints de 2 à 2,5 semaines)
 - **Rétroaction continue** : Amélioration continue basée sur les retours
+- **Organisation par fonctionnalité** : Chaque sprint construit un flux fonctionnel complet traversant les trois espaces (formateur, étudiant, administrateur)
 
 ### 1.6.3 Les rôles SCRUM dans notre projet
 
@@ -350,15 +445,15 @@ Parmi les méthodes Agiles, nous avons choisi **SCRUM** pour les raisons suivant
 ### 1.6.4 Langage de modélisation : UML
 
 Pour la modélisation de notre système, nous avons utilisé le langage **UML** (Unified Modeling Language) qui est le standard de modélisation en génie logiciel. Les diagrammes utilisés incluent :
-- Diagrammes de cas d'utilisation
-- Diagrammes de séquence (système et détaillés)
+- Diagrammes de cas d'utilisation (global et détaillé par sprint)
+- Diagrammes de séquence système détaillés
 - Diagramme de classe global
 
 > *Figure 2 : Cycle de vie SCRUM*
 
 ## Conclusion
 
-Dans ce chapitre, nous avons présenté le cadre général de notre projet, identifié la problématique, étudié les solutions existantes et justifié notre choix méthodologique. Le chapitre suivant sera consacré à l'analyse et la spécification détaillée des besoins de notre application.
+Dans ce chapitre, nous avons présenté le cadre général de notre projet, identifié la problématique du marché éducatif tunisien et justifié notre choix méthodologique. L'étude de l'existant a confirmé qu'aucune solution actuelle ne couvre l'ensemble des besoins identifiés, ce qui légitime pleinement le développement d'EDU PLUS Academy. Le chapitre suivant sera consacré à l'analyse et la spécification détaillée des besoins de notre application.
 
 ---
 
@@ -366,7 +461,7 @@ Dans ce chapitre, nous avons présenté le cadre général de notre projet, iden
 
 ## Introduction
 
-Le sprint 0 constitue la phase préparatoire de notre projet. Il est consacré à l'analyse approfondie des besoins, la définition de l'architecture technique, la conception du modèle de données et la planification du backlog produit.
+Le Sprint 0 constitue la phase préparatoire de notre projet. Il est consacré à l'analyse approfondie des besoins, la définition de l'architecture technique, la conception du modèle de données et la planification du backlog produit. Ce sprint pose les fondations sur lesquelles repose l'ensemble du développement.
 
 ## 2.1 Identification des acteurs
 
@@ -374,81 +469,89 @@ Notre plateforme EDU PLUS Academy met en interaction trois acteurs principaux :
 
 | Acteur | Description |
 |--------|-------------|
-| **Étudiant** | Utilisateur principal qui s'inscrit, passe le test de placement, consulte les cours, suit sa progression et communique avec ses formateurs |
-| **Formateur** | Enseignant qui crée et gère les cours, anime les sessions live, évalue les étudiants via des quiz et suit leur progression |
-| **Administrateur** | Gère l'ensemble de la plateforme : utilisateurs, packs, groupes, classes, abonnements, vérifications et statistiques |
+| **Étudiant** | Utilisateur principal qui s'inscrit, passe le test de placement, consulte les cours, suit sa progression, passe des quiz, communique avec ses formateurs et consulte son classement de gamification |
+| **Formateur** | Enseignant qui crée et gère les cours multimédia, crée des quiz (avec assistance IA), anime les sessions live, suit la progression de ses étudiants et communique avec eux |
+| **Administrateur** | Gestionnaire qui supervise l'ensemble de la plateforme : utilisateurs, packs, classes, abonnements, paiements, notifications, tests de placement et statistiques BI |
 
-*Table 2 : Identification des acteurs*
+*Tableau 2 : Identification des acteurs*
 
 ## 2.2 Spécification des besoins fonctionnels
 
 ### 2.2.1 Besoins fonctionnels de l'étudiant
 
 | ID | Besoin fonctionnel |
-|----|--------------------|
+|----|---------------------|
 | BF-E01 | S'inscrire sur la plateforme (nom, email, téléphone, adresse, mot de passe) |
 | BF-E02 | Vérifier son email via un code de vérification |
 | BF-E03 | S'authentifier avec email et mot de passe |
-| BF-E04 | Choisir un pack d'apprentissage (académique ou langue) |
-| BF-E05 | Passer un test de placement linguistique généré par IA |
-| BF-E06 | Consulter les cours assignés (vidéo, PDF, audio, texte) |
-| BF-E07 | Suivre sa progression (leçons complétées, quiz réussis) |
-| BF-E08 | Passer des quiz d'évaluation |
-| BF-E09 | Participer aux sessions live via Jitsi Meet |
-| BF-E10 | Communiquer avec les formateurs via la messagerie temps réel |
-| BF-E11 | Consulter et modifier son profil |
-| BF-E12 | Gérer ses abonnements |
-| BF-E13 | Interagir avec le chatbot IA pour l'assistance pédagogique |
-| BF-E14 | Consulter son profil de gamification (XP, niveau, badges, classement) |
-| BF-E15 | Visualiser le classement (leaderboard) global et par groupe |
+| BF-E04 | Choisir un ou plusieurs packs d'apprentissage (académique ou langue) |
+| BF-E05 | Effectuer le paiement (RIB ou Stripe) |
+| BF-E06 | Passer un test de placement linguistique généré par IA |
+| BF-E07 | Consulter les cours assignés (vidéo, PDF, audio, texte) |
+| BF-E08 | Suivre sa progression (leçons complétées, pourcentage d'avancement) |
+| BF-E09 | Passer des quiz d'évaluation |
+| BF-E10 | Participer aux sessions live via Jitsi Meet |
+| BF-E11 | Communiquer avec les formateurs via la messagerie temps réel |
+| BF-E12 | Consulter et modifier son profil |
+| BF-E13 | Gérer ses abonnements |
+| BF-E14 | Interagir avec le chatbot IA pour l'assistance pédagogique |
+| BF-E15 | Recevoir des recommandations IA personnalisées |
+| BF-E16 | Consulter son profil de gamification (XP, niveau, badges, classement) |
+| BF-E17 | Visualiser le classement (leaderboard) global et par groupe |
+
+*Tableau 3 : Besoins fonctionnels de l'étudiant*
 
 ### 2.2.2 Besoins fonctionnels du formateur
 
 | ID | Besoin fonctionnel |
-|----|--------------------|
+|----|---------------------|
 | BF-F01 | S'authentifier sur la plateforme |
 | BF-F02 | Consulter son tableau de bord avec statistiques |
 | BF-F03 | Créer des cours multimédia (vidéo, PDF, audio, contenu texte riche) |
-| BF-F04 | Organiser les cours en leçons structurées |
+| BF-F04 | Organiser les cours en modules et leçons structurées |
 | BF-F05 | Créer et gérer des quiz d'évaluation |
-| BF-F06 | Suivre la progression de ses étudiants (monitoring) |
-| BF-F07 | Planifier et animer des sessions live (Jitsi Meet) |
-| BF-F08 | Communiquer avec les étudiants via la messagerie |
-| BF-F09 | Gérer son profil et ses spécialisations |
-| BF-F10 | Publier/dépublier ses cours |
+| BF-F06 | Générer des quiz automatiquement depuis un PDF grâce à l'IA |
+| BF-F07 | Suivre la progression de ses étudiants (monitoring) |
+| BF-F08 | Consulter les statistiques détaillées des quiz |
+| BF-F09 | Planifier et animer des sessions live (Jitsi Meet) |
+| BF-F10 | Communiquer avec les étudiants via la messagerie temps réel |
+| BF-F11 | Gérer son profil et ses spécialisations |
+| BF-F12 | Publier ou dépublier ses cours |
+
+*Tableau 4 : Besoins fonctionnels du formateur*
 
 ### 2.2.3 Besoins fonctionnels de l'administrateur
 
 | ID | Besoin fonctionnel |
-|----|--------------------|
+|----|---------------------|
 | BF-A01 | S'authentifier sur le tableau de bord administrateur |
 | BF-A02 | Gérer les utilisateurs (CRUD, vérification, changement de rôle) |
 | BF-A03 | Gérer les packs d'apprentissage |
 | BF-A04 | Gérer les niveaux et les classes (groupes) |
-| BF-A05 | Gérer les abonnements et paiements |
+| BF-A05 | Gérer les abonnements et vérifier les paiements |
 | BF-A06 | Affecter les formateurs aux spécialisations et groupes |
-| BF-A07 | Gérer les inscriptions et affectations aux groupes |
-| BF-A08 | Consulter les statistiques et le Business Intelligence |
-| BF-A09 | Gérer les tests de placement |
-| BF-A10 | Envoyer des notifications aux utilisateurs |
-| BF-A11 | Gérer le calendrier académique |
-| BF-A12 | Gérer les cours (supervision) |
+| BF-A07 | Gérer les tests de placement linguistique |
+| BF-A08 | Superviser les cours publiés |
+| BF-A09 | Envoyer des notifications ciblées aux utilisateurs |
+| BF-A10 | Consulter le tableau de bord Business Intelligence |
+| BF-A11 | Analyser les performances financières, pédagogiques et les taux d'inscription |
+| BF-A12 | Gérer son profil administrateur |
 
-*Table 3 : Besoins fonctionnels par acteur*
+*Tableau 5 : Besoins fonctionnels de l'administrateur*
 
 ## 2.3 Spécifications des besoins non fonctionnels
 
 | Critère | Description |
 |---------|-------------|
-| **Performance** | Temps de chargement des pages < 2 secondes, support de connexions simultanées via Socket.IO |
-| **Sécurité** | Authentification JWT, hashage bcrypt des mots de passe, middleware de protection des routes, validation des entrées |
-| **Ergonomie** | Interface responsive (mobile-first), design moderne avec Tailwind CSS, animations fluides avec Framer Motion |
-| **Extensibilité** | Architecture modulaire permettant l'ajout de nouvelles fonctionnalités sans refonte |
-| **Disponibilité** | Application accessible 24h/24 via déploiement cloud |
-| **Fiabilité** | Gestion d'erreurs robuste, validation des données côté client et serveur |
-| **Maintenabilité** | Code TypeScript typé, architecture MVC côté backend, composants réutilisables côté frontend |
+| **Performance** | Temps de chargement des pages inférieur à 2 secondes, support de connexions simultanées via Socket.IO |
+| **Sécurité** | Authentification JWT, hashage bcrypt des mots de passe, middleware de protection des routes par rôle, validation des entrées, en-têtes HTTP sécurisés avec Helmet |
+| **Ergonomie** | Interface responsive (mobile, tablette, desktop), design moderne avec Tailwind CSS, animations fluides avec Framer Motion, mode sombre/clair |
+| **Extensibilité** | Architecture modulaire permettant l'ajout de nouvelles fonctionnalités sans refonte majeure |
+| **Disponibilité** | Application accessible en permanence via déploiement cloud (base de données hébergée sur Neon) |
+| **Fiabilité** | Gestion d'erreurs robuste, validation des données côté client et côté serveur |
+| **Maintenabilité** | Code TypeScript typé, architecture MVC côté backend, composants React réutilisables côté frontend |
 
-*Table 4 : Besoins non fonctionnels*
+*Tableau 6 : Besoins non fonctionnels*
 
 ## 2.4 Architecture technique
 
@@ -456,275 +559,177 @@ Notre plateforme EDU PLUS Academy met en interaction trois acteurs principaux :
 
 Notre application suit une architecture **trois-tiers** :
 
-1. **Couche Présentation (Frontend)** : Application React SPA (Single Page Application) avec TypeScript, Vite comme bundler, et Tailwind CSS pour le styling.
+1. **Couche Présentation (Frontend)** : Application React SPA (Single Page Application) avec TypeScript, Vite comme outil de build, et Tailwind CSS pour le design.
 
-2. **Couche Métier (Backend)** : Serveur Express.js avec TypeScript, implémentant une architecture MVC (Model-View-Controller) via les controllers et routes.
+2. **Couche Métier (Backend)** : Serveur Express.js avec TypeScript, implémentant une architecture MVC (Model-View-Controller) via les controllers et routes. Le serveur inclut également un serveur Socket.IO pour la communication en temps réel.
 
-3. **Couche Données** : Base de données PostgreSQL accédée via Prisma ORM (Object-Relational Mapping) avec un schéma déclaratif.
+3. **Couche Données** : Base de données PostgreSQL hébergée sur Neon Cloud, accédée via Prisma ORM (Object-Relational Mapping) avec un schéma déclaratif de 28 modèles.
 
 > *Figure 3 : Architecture trois-tiers de l'application*
 
 ### 2.4.2 Architecture technique détaillée
 
 ```
-┌───────────────────────────────────────────────────────┐
-│                    FRONTEND (Client)                    │
-│  React 19 + TypeScript + Vite + Tailwind CSS           │
-│  ┌────────────┐ ┌────────────┐ ┌─────────────────┐  │
-│  │ 29 Compo-  │ │ 34 Pages   │ │ Context/Services │  │
-│  │ nents      │ │            │ │ Auth, API, etc.  │  │
-│  └────────────┘ └────────────┘ └─────────────────┘  │
-└───────────────────────┬───────────────────────────────┘
-                        │ HTTP / WebSocket
-┌───────────────────────┴───────────────────────────────┐
-│                    BACKEND (Serveur)                     │
-│  Express.js + TypeScript + Socket.IO                    │
-│  ┌──────────────┐ ┌──────────────┐ ┌─────────────┐  │
-│  │ 16 Control-│ │ 16 Routes  │ │ Middleware   │  │
-│  │ lers       │ │            │ │ (Auth, etc.) │  │
-│  └──────────────┘ └──────────────┘ └─────────────┘  │
-└───────────────────────┬───────────────────────────────┘
-                        │ Prisma ORM
-┌───────────────────────┴───────────────────────────────┐
-│              BASE DE DONNÉES                              │
-│  PostgreSQL (25 modèles Prisma)                         │
-│  + Groq AI (LLaMA 3.3) pour le test de placement        │
-│  + Jitsi Meet pour les sessions live                    │
-└───────────────────────────────────────────────────────┘
+┌───────────────────────────────────────────────────────────┐
+│                    FRONTEND (Client)                       │
+│  React 19 + TypeScript + Vite + Tailwind CSS              │
+│  ┌────────────────┐ ┌──────────┐ ┌───────────────────┐   │
+│  │ 33 Composants  │ │ 36 Pages │ │ Contexts/Services │   │
+│  │ réutilisables  │ │          │ │ Auth, Socket, API  │   │
+│  └────────────────┘ └──────────┘ └───────────────────┘   │
+└────────────────────────────┬──────────────────────────────┘
+                             │ HTTP REST / WebSocket (Socket.IO)
+┌────────────────────────────┴──────────────────────────────┐
+│                    BACKEND (Serveur)                        │
+│  Node.js + Express.js + TypeScript + Socket.IO             │
+│  ┌───────────────┐ ┌────────────┐ ┌──────────────────┐   │
+│  │ 17 Controllers│ │ 17 Routes  │ │ Middlewares       │   │
+│  │               │ │            │ │ Auth, Upload, CORS│   │
+│  └───────────────┘ └────────────┘ └──────────────────┘   │
+│  ┌───────────────────────────────────────────────────┐   │
+│  │ Services : Gamification, IA (Groq), Notifications  │   │
+│  └───────────────────────────────────────────────────┘   │
+└────────────────────────────┬──────────────────────────────┘
+                             │ Prisma ORM
+┌────────────────────────────┴──────────────────────────────┐
+│                    BASE DE DONNÉES                          │
+│  PostgreSQL (Neon Cloud) — 28 modèles Prisma               │
+│  ┌────────────────────────────────────────────────────┐   │
+│  │ Services externes :                                 │   │
+│  │ • Groq AI (LLaMA 3.3 70B) — IA générative          │   │
+│  │ • Jitsi Meet — Vidéoconférence                      │   │
+│  │ • Stripe — Paiement en ligne                        │   │
+│  │ • Nodemailer — Envoi d'emails                       │   │
+│  └────────────────────────────────────────────────────┘   │
+└───────────────────────────────────────────────────────────┘
 ```
 
 > *Figure 4 : Architecture technique détaillée*
 
 ## 2.5 Modèle de données — Diagramme de classe global
 
-Notre base de données PostgreSQL comprend **28 modèles Prisma** interconnectés. Voici les modèles principaux :
-
-### Modèles principaux
+Notre base de données PostgreSQL comprend **28 modèles Prisma** interconnectés. Le tableau suivant présente les modèles principaux :
 
 | Modèle | Description | Champs clés |
 |--------|-------------|-------------|
-| **User** | Utilisateur (tous rôles) | id, email, password, fullName, role (STUDENT/TRAINER/ADMIN), isVerified, phone, address, avatar, bio, selectedLevelId |
+| **User** | Utilisateur (tous rôles) | id, email, password, fullName, role (STUDENT/TRAINER/ADMIN), isVerified, phone, address, avatar, bio |
 | **Pack** | Pack d'apprentissage | id, name, description, category, hours, price, icon |
 | **Level** | Niveau éducatif | id, name, category (PRIMARY/COLLEGE/SECONDARY/LANGUAGE), order |
-| **Group** | Groupe/classe | id, name, capacity, currentCount, isIndividual, levelId, packId |
-| **Course** | Cours | id, title, description, published, authorId, levelId, packId, type, category, language, languageLevel, subject, thumbnailUrl |
-| **Lesson** | Leçon | id, title, content, type (VIDEO/PDF/AUDIO/TEXT), fileUrl, courseId, order |
-| **Enrollment** | Inscription à un cours | id, userId, courseId, completedAt |
+| **Group** | Groupe / classe | id, name, capacity, currentCount, isIndividual, levelId, packId |
+| **Course** | Cours | id, title, description, published, authorId, levelId, packId, type, category, language, languageLevel, subject |
+| **Lesson** | Leçon d'un cours | id, title, content, type (VIDEO/PDF/AUDIO/TEXT), fileUrl, courseId, order |
+| **Enrollment** | Inscription cours | id, userId, courseId, completedAt |
+| **LessonProgress** | Progression leçon | id, userId, lessonId, completed, completedAt |
 | **Quiz** | Quiz d'évaluation | id, title, courseId, groupId, trainerId, questions (JSON) |
 | **QuizAttempt** | Tentative de quiz | id, quizId, studentId, answers (JSON), score, submittedAt |
-| **LessonProgress** | Progression dans les leçons | id, userId, lessonId, completed, completedAt |
 | **UserSubscription** | Abonnement | id, userId, packId, type (GROUP/INDIVIDUAL), status, startDate, endDate, amount |
 | **TrainerSpecialization** | Spécialisation formateur | id, trainerId, subject, language, languageLevel |
 | **LiveSession** | Session live | id, title, scheduledAt, trainerId, groupId, jitsiRoomName, status |
-| **UserGamification** | Profil de gamification | id, userId, totalXp, currentStreak, longestStreak, lessonsCompleted, coursesCompleted, quizzesCompleted, lastActiveDate |
+| **Conversation** | Conversation messagerie | id, participants (relation), messages (relation) |
+| **Message** | Message | id, content, senderId, conversationId, fileUrl, createdAt |
+| **Notification** | Notification | id, title, content, targetType, senderId, read |
+| **UserGamification** | Profil de gamification | id, userId, totalXp, currentStreak, longestStreak, lessonsCompleted, coursesCompleted, quizzesCompleted |
 | **Achievement** | Définition de badge | id, key, title, description, icon, xpReward, category, threshold |
 | **UserAchievement** | Badge débloqué | id, userId, achievementId, unlockedAt |
-| **Conversation** | Conver
+| **LanguageTestResult** | Résultat test placement | id, userId, language, detectedLevel, score |
 
-# Chapitre 4 : Sprint 2 — Gestion des cours, formateurs et étudiants
+*Tableau 7 : Modèles principaux de la base de données*
 
-## Introduction
+> *Figure 5 : Diagramme de classe global*
 
-Le deuxième sprint est dédié aux fonctionnalités centrales de la plateforme : la création et gestion des cours par les formateurs, la consultation des cours par les étudiants, le suivi de progression et le système de quiz.
+## 2.6 Backlog du produit
 
-## 4.1 Backlog du Sprint 2
+Le tableau ci-dessous présente le backlog du produit, organisé par fonctionnalité avec les priorités associées :
 
-| ID | User Story | Tâches |
-|----|-----------|--------|
-| US06 | Créer un cours | 6.A Conception des diagrammes |
-| | | 6.B Développement du CourseCreator (upload vidéo/PDF/audio) |
-| | | 6.C Développement de l'API CRUD cours (Multer pour upload) |
-| | | 6.D Tests |
-| US07 | Organiser en leçons | 7.A Conception |
-| | | 7.B Développement de l'éditeur de leçons (drag-and-drop) |
-| | | 7.C Développement de l'API leçons |
-| | | 7.D Tests |
-| US08 | Consulter les cours | 8.A Conception |
-| | | 8.B Développement de la page CourseConsultation |
-| | | 8.C Développement de l'API de consultation |
-| | | 8.D Tests |
-| US09 | Suivre la progression | 9.A Conception |
-| | | 9.B Développement de la page ProgressionPage |
-| | | 9.C Développement de l'API LessonProgress |
-| | | 9.D Tests |
-| US10-11 | Quiz | 10.A Conception |
-| | | 10.B Développement du créateur de quiz (formateur) |
-| | | 10.C Développement de la page QuizPage (étudiant) |
-| | | 10.D Développement de l'API quiz et tentatives |
-| | | 10.E Tests |
+| ID | Fonctionnalité | User Story | Priorité |
+|----|----------------|------------|----------|
+| US01 | S'inscrire | En tant que visiteur, je souhaite m'inscrire sur la plateforme en fournissant mes informations personnelles | Forte |
+| US02 | Vérifier email | En tant qu'utilisateur inscrit, je souhaite vérifier mon email via un code reçu par mail | Forte |
+| US03 | S'authentifier | En tant qu'utilisateur, je souhaite me connecter avec mon email et mon mot de passe | Forte |
+| US04 | Choisir un pack | En tant qu'étudiant, je souhaite choisir un pack d'apprentissage (académique ou langue) | Forte |
+| US05 | Payer l'abonnement | En tant qu'étudiant, je souhaite payer via RIB ou Stripe pour activer mon abonnement | Forte |
+| US06 | Créer un cours | En tant que formateur, je souhaite créer un cours multimédia avec des leçons | Forte |
+| US07 | Consulter un cours | En tant qu'étudiant, je souhaite consulter les cours assignés et suivre ma progression | Forte |
+| US08 | Créer un quiz | En tant que formateur, je souhaite créer des quiz manuellement ou via l'IA depuis un PDF | Forte |
+| US09 | Passer un quiz | En tant qu'étudiant, je souhaite passer un quiz et consulter mes résultats | Forte |
+| US10 | Test de placement | En tant qu'étudiant langue, je souhaite passer un test de placement IA pour déterminer mon niveau | Forte |
+| US11 | Envoyer un message | En tant qu'utilisateur, je souhaite communiquer en temps réel avec les membres de mon groupe | Forte |
+| US12 | Animer une session live | En tant que formateur, je souhaite planifier et animer des sessions vidéo avec mes étudiants | Forte |
+| US13 | Chatbot IA | En tant qu'étudiant, je souhaite poser des questions au chatbot IA sur le contenu du cours | Moyenne |
+| US14 | Recommandations IA | En tant qu'étudiant, je souhaite recevoir des recommandations personnalisées | Moyenne |
+| US15 | Gérer les utilisateurs | En tant qu'admin, je souhaite gérer les comptes utilisateurs (CRUD, vérification) | Forte |
+| US16 | Gérer les classes | En tant qu'admin, je souhaite gérer les groupes et affecter les étudiants | Forte |
+| US17 | Gérer les paiements | En tant qu'admin, je souhaite vérifier et approuver les paiements manuels (RIB) | Forte |
+| US18 | Envoyer des notifications | En tant qu'admin, je souhaite envoyer des notifications ciblées | Moyenne |
+| US19 | Business Intelligence | En tant qu'admin, je souhaite consulter les KPIs et statistiques avancées | Moyenne |
+| US20 | Gamification | En tant qu'étudiant, je souhaite gagner des XP, des badges et consulter le classement | Moyenne |
+| US21 | Centre d'aide | En tant qu'utilisateur, je souhaite accéder à une FAQ interactive et aux contacts | Faible |
 
-*Table 10 : Backlog du Sprint 2*
+*Tableau 8 : Backlog du produit*
 
-## 4.2 Spécifications fonctionnelles et diagrammes de cas d'utilisation
+## 2.7 Planning et découpage en sprints
 
-### 4.2.1 Diagramme de cas d'utilisation global — Sprint 2
+Le projet est organisé en **6 sprints de développement** précédés d'un Sprint 0 de conception, pour une durée totale d'environ 16 semaines. L'organisation suit une logique fonctionnelle : chaque sprint construit un flux complet traversant les différents acteurs.
 
-> *Figure 18 : Diagramme de cas d'utilisation global — Sprint 2*
+| Sprint | Durée | Focus Principal |
+|--------|-------|-----------------|
+| **Sprint 0** | 2 sem. | Analyse, conception, architecture |
+| **Sprint 1** | 2 sem. | Vitrine (Landing Page), authentification, inscription, paiement |
+| **Sprint 2** | 2,5 sem. | Cours : le formateur crée → l'étudiant consulte et progresse |
+| **Sprint 3** | 2,5 sem. | Quiz et évaluations : formateur → étudiant → IA + test de placement |
+| **Sprint 4** | 2,5 sem. | Messagerie temps réel, sessions live Jitsi, chatbot IA, recommandations |
+| **Sprint 5** | 2,5 sem. | Administration complète, notifications, Business Intelligence |
+| **Sprint 6** | 2 sem. | Gamification, centre d'aide, polissage, tests, rapport et soutenance |
 
-### 4.2.2 Le cas d'utilisation « Gérer les cours » (Formateur)
+*Tableau 9 : Découpage en sprints*
 
-> *Figure 19 : Diagramme du cas d'utilisation « Gérer les cours »*
-
-| Cas d'utilisation | Créer un cours multimédia |
-|-------------------|--------------------------|
-| **Acteurs** | Formateur |
-| **Pré-condition** | Le formateur est authentifié et affecté à au moins un groupe |
-| **Post-condition** | Le cours est créé et visible pour les étudiants du groupe |
-| **Scénario principal** | 1. Le formateur accède à la page CourseManagement |
-| | 2. Le système affiche ses missions (spécialisations) et groupes assignés |
-| | 3. Le formateur clique sur « Créer un cours » pour un groupe |
-| | 4. Le système affiche le formulaire CourseCreator |
-| | 5. Le formateur remplit le titre, la description, la vignette |
-| | 6. Le formateur ajoute des leçons (vidéo, PDF, audio, texte riche) |
-| | 7. Le formateur publie le cours |
-| | 8. Le système crée le cours avec les fichiers uploadés (Multer) |
-| **Scénario alternatif** | Le formateur peut sauvegarder en brouillon sans publier |
-
-*Table 11 : Description textuelle « Créer un cours »*
-
-### 4.2.3 Le cas d'utilisation « Consulter un cours » (Étudiant)
-
-> *Figure 20 : Diagramme du cas d'utilisation « Consulter un cours »*
-
-| Cas d'utilisation | Consulter un cours |
-|-------------------|--------------------|
-| **Acteurs** | Étudiant |
-| **Pré-condition** | L'étudiant est inscrit au cours via son groupe |
-| **Post-condition** | L'étudiant a consulté le contenu et sa progression est mise à jour |
-| **Scénario principal** | 1. L'étudiant accède à son dashboard |
-| | 2. Il sélectionne un cours dans la liste |
-| | 3. Le système affiche les leçons du cours |
-| | 4. L'étudiant consulte une leçon (lecture vidéo, visualisation PDF, écoute audio) |
-| | 5. Le système marque la leçon comme complétée dans LessonProgress |
-| | 6. L'étudiant peut interagir avec le chatbot IA contextuel |
-
-*Table 12 : Description textuelle « Consulter un cours »*
-
-## 4.3 Diagrammes de séquence
-
-### 4.3.1 Diagramme de séquence « Créer un cours »
-
-1. **Formateur** → accède au CourseCreator via le **Dashboard Formateur**
-2. **Frontend** → GET `/api/trainer/course-context` pour charger les missions
-3. **Backend** → retourne les spécialisations et groupes du formateur via **Prisma**
-4. **Formateur** → remplit le formulaire et upload les fichiers
-5. **Frontend** → POST `/api/courses` avec FormData (multipart)
-6. **Backend** → **Multer** traite les fichiers uploadés (vidéo, PDF, audio)
-7. **Backend** → crée le **Course** et les **Lessons** dans PostgreSQL
-8. **Backend** → crée les **Enrollments** pour tous les étudiants du groupe
-9. **Backend** → crée une **Notification** pour les étudiants concernés
-
-> *Figure 21 : Diagramme de séquence « Créer un cours »*
-
-### 4.3.2 Diagramme de séquence « Consulter un cours »
-
-1. **Étudiant** → clique sur un cours dans le **Dashboard Étudiant**
-2. **Frontend** → GET `/api/courses/:id` avec le token JWT
-3. **Backend** → vérifie l'inscription de l'étudiant via **Enrollment**
-4. **Backend** → retourne le cours avec leçons et progression
-5. **Étudiant** → consulte une leçon (lecteur vidéo, viewer PDF, lecteur audio)
-6. **Frontend** → POST `/api/courses/:id/lessons/:id/progress` à la fin de la leçon
-7. **Backend** → met à jour **LessonProgress** (completed: true)
-
-> *Figure 22 : Diagramme de séquence « Consulter un cours »*
-
-## 4.4 Codage et tests
-
-### 4.4.1 Technologies spécifiques au Sprint 2
-
-- **Upload de fichiers** : Multer (middleware Express pour multipart/form-data)
-- **Drag-and-drop** : @dnd-kit/core et @dnd-kit/sortable (réorganisation des leçons)
-- **Lecteur vidéo** : Élément HTML5 `<video>` natif avec contrôles personnalisés
-- **Viewer PDF** : Intégration avec iframe et objet embed
-- **Chatbot IA** : Groq SDK pour générer des réponses contextuelles par cours
-
-### 4.4.2 Interfaces réalisées
-
-**Dashboard Formateur**
-
-Le tableau de bord du formateur affiche :
-- Statistiques clés (nombre de cours, étudiants, sessions, quiz)
-- Liste des missions (spécialisations) avec accès rapide
-- Calendrier des sessions live à venir
-- Notifications récentes
-
-> *Figure 23 : Interface — Dashboard formateur*
-
-**Création de cours (CourseCreator)**
-
-Interface complète de création de cours avec :
-- Formulaire de métadonnées (titre, description, vignette)
-- Ajout de leçons par type (vidéo, PDF, audio, texte)
-- Upload de fichiers avec barre de progression
-- Réorganisation des leçons par drag-and-drop
-- Prévisualisation avant publication
-
-> *Figure 24 : Interface — Création de cours*
-
-**Consultation de cours (Étudiant)**
-
-Interface de consultation de cours avec :
-- Barre latérale avec liste des leçons et progression
-- Zone principale avec le contenu (vidéo/PDF/audio/texte)
-- Bouton « Leçon suivante »
-- Chat IA contextuel pour poser des questions sur le cours
-
-> *Figure 25 : Interface — Consultation de cours (étudiant)*
-
-**Dashboard Étudiant**
-
-Le tableau de bord de l'étudiant affiche :
-- Progression globale (pourcentage de cours complétés)
-- Cours en cours avec barres de progression
-- Prochaines sessions live
-- Notifications et messages récents
-
-> *Figure 26 : Interface — Dashboard étudiant*
+> *Figure 6 : Découpage du projet en sprints*
 
 ## Conclusion
 
-Ce deuxième sprint a permis de réaliser les fonctionnalités centrales de la plateforme : création de cours multimédia, consultation par les étudiants, suivi de progression et quiz. Le chapitre suivant sera consacré aux fonctionnalités avancées : messagerie, sessions live et administration.
+Au cours de ce chapitre, nous avons défini les spécifications fonctionnelles et non fonctionnelles de notre application, identifié les trois acteurs principaux, conçu l'architecture technique trois-tiers et planifié le découpage en sprints selon une logique fonctionnelle. Le backlog du produit, composé de 21 User Stories, est organisé par priorité pour guider le développement. Dans le chapitre suivant, nous entamons la réalisation du premier sprint consacré à la vitrine, l'authentification et l'inscription.
 
 ---
 
-# Chapitre 3 : Sprint 1 — Authentification, inscription et gestion des packs
+# Chapitre 3 : Sprint 1 — Vitrine, authentification et inscription
 
 ## Introduction
 
-Ce chapitre présente la réalisation du premier sprint de notre projet. Il couvre les fonctionnalités fondamentales : l'inscription, l'authentification, la sélection de packs d'apprentissage et le test de placement linguistique assisté par IA.
+Ce chapitre présente la réalisation du premier sprint de notre projet. Avant de construire les fonctionnalités internes de la plateforme, il est indispensable que les utilisateurs puissent la découvrir, s'inscrire et accéder à leur espace. Ce sprint couvre donc les fondations : la page d'accueil, le système d'authentification sécurisé, le flux d'inscription multi-étapes et le système de paiement.
 
 ## 3.1 Backlog du Sprint 1
 
 | ID | User Story | Tâches |
 |----|-----------|--------|
-| US01 | S'inscrire | 1.A Conception des diagrammes (cas d'utilisation, séquence, classe) | 
-| | | 1.B Développement du formulaire d'inscription (React + validation) |
+| US01 | S'inscrire | 1.A Conception des diagrammes (cas d'utilisation, séquence) |
+| | | 1.B Développement du formulaire d'inscription multi-étapes (React + Framer Motion) |
 | | | 1.C Développement de l'API d'inscription (Express + bcrypt + Prisma) |
-| | | 1.D Tests |
+| | | 1.D Tests et validation |
 | US02 | Vérifier email | 2.A Conception |
-| | | 2.B Développement envoi de code par email (Nodemailer) |
-| | | 2.C Développement page de vérification |
+| | | 2.B Développement de l'envoi de code par email (Nodemailer) |
+| | | 2.C Développement de la page VerifyPage |
 | | | 2.D Tests |
 | US03 | S'authentifier | 3.A Conception |
 | | | 3.B Développement du système JWT (login/logout) |
-| | | 3.C Développement du middleware d'authentification |
+| | | 3.C Développement du middleware authenticateToken et ProtectedRoute |
 | | | 3.D Tests |
 | US04 | Choisir un pack | 4.A Conception |
-| | | 4.B Développement de la page de sélection de packs |
-| | | 4.C Développement de l'API de gestion des packs |
+| | | 4.B Développement de la page Packs et de la sélection visuelle |
+| | | 4.C Développement de l'API CRUD packs et niveaux |
 | | | 4.D Tests |
-| US05 | Test de placement IA | 5.A Conception |
-| | | 5.B Intégration de Groq AI (LLaMA 3.3) |
-| | | 5.C Développement de l'interface de test |
-| | | 5.D Tests |
+| US05 | Payer l'abonnement | 5.A Conception |
+| | | 5.B Développement du paiement RIB (upload de preuve) |
+| | | 5.C Développement du paiement Stripe (Checkout Session + Webhook) |
+| | | 5.D Développement de l'auto-assignation aux groupes après paiement |
+| | | 5.E Tests |
 
-*Table 7 : Backlog du Sprint 1*
+*Tableau 10 : Backlog du Sprint 1*
 
 ## 3.2 Spécifications fonctionnelles et diagrammes de cas d'utilisation
 
 ### 3.2.1 Diagramme de cas d'utilisation global — Sprint 1
 
-Le diagramme de cas d'utilisation global du Sprint 1 illustre les interactions entre le visiteur/étudiant et le système pour les fonctionnalités d'authentification et de gestion des packs.
+Le diagramme de cas d'utilisation global du Sprint 1 illustre les interactions entre le visiteur/étudiant et le système pour les fonctionnalités d'inscription, d'authentification et de gestion des packs.
 
 > *Figure 7 : Diagramme de cas d'utilisation global — Sprint 1*
 
@@ -736,17 +741,21 @@ Le diagramme de cas d'utilisation global du Sprint 1 illustre les interactions e
 |-------------------|------------------------------|
 | **Acteurs** | Visiteur (futur étudiant) |
 | **Pré-condition** | Le visiteur n'a pas de compte |
-| **Post-condition** | Un compte étudiant est créé et un code de vérification est envoyé |
+| **Post-condition** | Un compte étudiant est créé et un code de vérification est envoyé par email |
 | **Scénario principal** | 1. Le visiteur accède à la page d'inscription |
-| | 2. Le système affiche le formulaire (nom complet, email, téléphone, adresse, mot de passe) |
-| | 3. Le visiteur remplit les champs et soumet le formulaire |
-| | 4. Le système valide les données, hashe le mot de passe (bcrypt), crée le compte |
-| | 5. Le système envoie un code de vérification par email (Nodemailer) |
-| | 6. Le visiteur est redirigé vers l'étape de sélection de pack |
+| | 2. Le système affiche le formulaire multi-étapes |
+| | 3. **Étape 1 (Profil)** : Le visiteur saisit son nom complet, email, téléphone, adresse et mot de passe |
+| | 4. Le système valide les données en temps réel |
+| | 5. **Étape 2 (Packs)** : Le visiteur sélectionne un ou plusieurs packs d'apprentissage |
+| | 6. Le visiteur choisit le type d'abonnement (individuel ou groupe) |
+| | 7. Le système calcule le prix total |
+| | 8. Le visiteur soumet le formulaire |
+| | 9. Le système crée le compte, hashe le mot de passe (bcrypt), envoie un code de vérification par email (Nodemailer) |
+| | 10. **Étape 3 (Succès)** : Confirmation avec animation de succès |
 | **Scénario alternatif** | Si l'email existe déjà, le système affiche une erreur |
 | | Si les données sont invalides, le système indique les champs erronés |
 
-*Table 8 : Description textuelle « S'inscrire »*
+*Tableau 11 : Description textuelle « S'inscrire »*
 
 ### 3.2.3 Le cas d'utilisation « S'authentifier »
 
@@ -761,31 +770,30 @@ Le diagramme de cas d'utilisation global du Sprint 1 illustre les interactions e
 | | 2. Il saisit son email et mot de passe |
 | | 3. Le système vérifie les identifiants (bcrypt compare) |
 | | 4. Le système génère un token JWT et le stocke dans localStorage |
-| | 5. L'utilisateur est redirigé vers son dashboard selon son rôle |
-| **Scénario alternatif** | Si les identifiants sont incorrects, message d'erreur |
+| | 5. L'utilisateur est redirigé vers son dashboard selon son rôle (STUDENT, TRAINER, ADMIN) |
+| **Scénario alternatif** | Si les identifiants sont incorrects, un message d'erreur est affiché |
 | | Si le compte n'est pas vérifié, redirection vers la page de vérification |
 
-*Table 9 : Description textuelle « S'authentifier »*
+*Tableau 12 : Description textuelle « S'authentifier »*
 
 ### 3.2.4 Le cas d'utilisation « Choisir un pack »
 
 > *Figure 10 : Diagramme du cas d'utilisation « Choisir un pack »*
 
-L'étudiant nouvellement inscrit choisit entre un pack académique (Primaire, Collège, Secondaire) ou un pack de langue (Anglais, Français, etc.). Pour les packs langues, le système déclenche automatiquement le test de placement IA.
+L'étudiant nouvellement inscrit choisit entre un pack académique (Primaire, Collège, Secondaire) ou un pack de langue (Anglais, Français, Espagnol, etc.). Pour les packs langues, le système prévoit un test de placement IA qui sera réalisé ultérieurement (Sprint 3).
 
 ## 3.3 Diagrammes de séquence
 
 ### 3.3.1 Diagramme de séquence « S'inscrire »
 
-Le diagramme de séquence illustre le flux complet d'inscription :
-
-1. **Visiteur** → envoie les données d'inscription au **Frontend React**
-2. **Frontend** → POST `/api/auth/register` vers le **Backend Express**
-3. **Backend** → valide les données, hashe le mot de passe avec **bcrypt**
-4. **Backend** → crée l'utilisateur dans **PostgreSQL** via **Prisma**
-5. **Backend** → génère un code de vérification et l'envoie via **Nodemailer**
-6. **Backend** → génère un **token JWT** et le retourne au Frontend
-7. **Frontend** → stocke le token, redirige vers la sélection de pack
+1. **Visiteur** → remplit le formulaire multi-étapes dans le **Frontend React**
+2. **Frontend** → POST `/api/auth/register` avec les données du profil vers le **Backend Express**
+3. **Backend** → valide les données et vérifie l'unicité de l'email
+4. **Backend** → hashe le mot de passe avec **bcrypt** (10 salt rounds)
+5. **Backend** → crée l'utilisateur dans **PostgreSQL** via **Prisma**
+6. **Backend** → génère un code de vérification à 6 chiffres et l'envoie via **Nodemailer**
+7. **Backend** → génère un **token JWT** signé et le retourne au Frontend
+8. **Frontend** → stocke le token dans localStorage, redirige vers la sélection de pack
 
 > *Figure 11 : Diagramme de séquence « S'inscrire »*
 
@@ -795,58 +803,59 @@ Le diagramme de séquence illustre le flux complet d'inscription :
 2. **Frontend** → POST `/api/auth/login` vers le **Backend**
 3. **Backend** → recherche l'utilisateur dans **PostgreSQL** via Prisma
 4. **Backend** → compare le mot de passe avec **bcrypt.compare()**
-5. **Backend** → génère un **JWT** signé avec le secret
-6. **Frontend** → stocke le token, charge le profil utilisateur via **AuthContext**
-7. **Frontend** → redirige vers le dashboard correspondant au rôle
+5. **Backend** → vérifie le statut de vérification du compte
+6. **Backend** → génère un **JWT** signé avec la clé secrète
+7. **Frontend** → stocke le token, charge le profil utilisateur via **AuthContext**
+8. **Frontend** → redirige vers le dashboard correspondant au rôle
 
 > *Figure 12 : Diagramme de séquence « S'authentifier »*
 
-### 3.3.3 Diagramme de séquence « Passer le test de placement »
+### 3.3.3 Diagramme de séquence « Paiement Stripe »
 
-1. **Étudiant** → sélectionne un pack langue et lance le test
-2. **Frontend** → POST `/api/placement-test/generate` avec la langue choisie
-3. **Backend** → envoie un prompt à **Groq AI (LLaMA 3.3)** pour générer des questions adaptées
-4. **Groq AI** → retourne 10 questions à choix multiples (niveaux A1 à C2)
-5. **Backend** → envoie les questions au **Frontend**
-6. **Étudiant** → répond aux questions une par une (interface interactive)
-7. **Frontend** → POST `/api/placement-test/submit` avec les réponses
-8. **Backend** → envoie les réponses à **Groq AI** pour évaluation et détection du niveau
-9. **Backend** → enregistre le résultat dans **LanguageTestResult**
-10. **Backend** → affecte l'étudiant au groupe correspondant à son niveau détecté
+1. **Étudiant** → sélectionne les packs et clique sur « Payer par Stripe »
+2. **Frontend** → POST `/api/subscriptions/create-checkout` avec les packs sélectionnés
+3. **Backend** → crée une session **Stripe Checkout** avec les montants
+4. **Backend** → retourne l'URL de la session Stripe au Frontend
+5. **Frontend** → redirige l'étudiant vers la page de paiement **Stripe**
+6. **Stripe** → traite le paiement et envoie un **webhook** au Backend
+7. **Backend** → reçoit le webhook `checkout.session.completed`
+8. **Backend** → active l'abonnement (status: ACTIVE) dans **UserSubscription**
+9. **Backend** → assigne automatiquement l'étudiant à un groupe disponible
 
-> *Figure 13 : Diagramme de séquence « Passer le test de placement »*
+> *Figure 13 : Diagramme de séquence « Paiement Stripe »*
 
 ## 3.4 Codage et tests
 
 ### 3.4.1 Technologies utilisées dans ce sprint
 
-- **Frontend** : React 19, TypeScript, Framer Motion (animations), Tailwind CSS
-- **Backend** : Express.js, bcrypt (hashage), jsonwebtoken (JWT), Nodemailer (emails)
-- **IA** : Groq SDK avec le modèle LLaMA 3.3-70b-versatile
-- **BDD** : PostgreSQL via Prisma ORM
+- **Frontend** : React 19, TypeScript, Framer Motion (animations de transition entre étapes), Tailwind CSS
+- **Backend** : Express.js, bcrypt (hashage), jsonwebtoken (JWT), Nodemailer (emails), Stripe SDK (paiements)
+- **Base de données** : PostgreSQL via Prisma ORM
 
 ### 3.4.2 Interfaces réalisées
 
 **Page d'accueil (Landing Page)**
 
-La page d'accueil présente la plateforme EDU PLUS avec :
-- Section Hero avec animation Aurora
-- Section Features (fonctionnalités clés)
-- Section Courses (aperçu des packs)
-- Section Testimonials (témoignages)
-- Section CTA (Call to Action)
-- Footer avec coordonnées Smart Tech
+La page d'accueil présente la plateforme EDU PLUS Academy avec :
+-  Section Hero avec animation Aurora et appel à l'action principal
+- Section Ecosystem présentant les acteurs de la plateforme
+- Section Features avec cartes interactives (SpotlightCard)
+- Section StrategicInsights avec les avantages de la plateforme
+- Section ExperienceSection illustrant l'accès multi-appareil
+- Section LiveClasses présentant les sessions en direct
+- Section Testimonials avec témoignages d'utilisateurs
+- Footer avec coordonnées Smart Tech Mahdia et réseaux sociaux
 
-> *Figure 14 : Interface — Page d'accueil*
+> *Figure 14 : Interface — Page d'accueil (Landing Page)*
 
-**Page d'inscription**
+**Page d'inscription multi-étapes**
 
-Le formulaire d'inscription en 3 étapes :
-1. **Étape INFO** : Saisie des informations personnelles (nom, email, téléphone, adresse, mot de passe) avec validation en temps réel
-2. **Étape PACK** : Sélection visuelle du pack (grille de cartes avec icônes, prix, descriptions)
-3. **Étape SUCCESS** : Confirmation de création du compte avec animation de succès
+Le formulaire d'inscription en 3 étapes avec animations Framer Motion :
+1. **Étape Profil** : Saisie des informations personnelles (nom, email, téléphone, adresse, mot de passe) avec validation en temps réel
+2. **Étape Packs** : Sélection visuelle des packs (grille de cartes avec icônes, prix, descriptions), choix individuel/groupe, calcul automatique du prix total
+3. **Étape Succès** : Confirmation de création du compte avec animation de succès
 
-> *Figure 15 : Interface — Page d'inscription*
+> *Figure 15 : Interface — Page d'inscription multi-étapes*
 
 **Sélection de pack**
 
@@ -854,54 +863,879 @@ Interface visuelle montrant les packs disponibles organisés en catégories :
 - **Académiques** : Primaire, Collège, Secondaire (avec niveaux tunisiens)
 - **Langues** : Anglais, Français, Espagnol, Allemand, Turc, Italien
 
-Chaque pack affiche le nombre d'heures, le prix et une description.
+Chaque pack affiche le nombre d'heures, le prix et une description détaillée.
 
 > *Figure 16 : Interface — Sélection de pack*
 
-**Test de placement linguistique**
+**Paiement et vérification**
 
-Interface interactive pour le test généré par IA :
-- Questions affichées une par une avec animation de transition
-- Timer par question
-- Barre de progression visuelle
-- Résultat final avec niveau détecté (A1-C2) et score détaillé
+Deux modes de paiement sont proposés :
+- **Stripe** : Paiement sécurisé en ligne avec vérification automatique
+- **RIB** : Upload de la preuve de paiement pour vérification manuelle par l'administrateur
 
-> *Figure 
+> *Figure 17 : Interface — Paiement et vérification*
 
-# Chapitre 6 : Sprint de clôture — Environnement et technologies
+## Conclusion
+
+Ce premier sprint a abouti aux fondations solides de la plateforme : un système d'inscription multi-étapes moderne, une authentification sécurisée par JWT, une gestion de packs structurée et un système de paiement double (Stripe et RIB). Ces éléments constituent le socle indispensable sur lequel les fonctionnalités métier seront construites. Le chapitre suivant sera consacré au flux complet des cours : création par le formateur et consultation par l'étudiant.
+
+---
+
+# Chapitre 4 : Sprint 2 — Création et consultation de cours
 
 ## Introduction
 
-Ce dernier chapitre présente l'environnement de développement matériel et logiciel utilisé pour la réalisation du projet, ainsi que les technologies et outils employés.
+Le deuxième sprint constitue le cœur pédagogique de la plateforme. Il suit une logique fonctionnelle naturelle : d'abord le formateur crée les cours multimédia, puis l'étudiant les consulte et suit sa progression. Ce sprint construit donc les deux dashboards (formateur et étudiant) et le flux complet du contenu pédagogique.
 
-## 6.1 Environnement de développement
+## 4.1 Backlog du Sprint 2
 
-### 6.1.1 Environnement matériel
+| ID | User Story | Tâches |
+|----|-----------|--------|
+| US06 | Créer un cours | 6.A Conception des diagrammes |
+| | | 6.B Développement du DashboardLayout partagé et de la Sidebar |
+| | | 6.C Développement du Dashboard Formateur (KPIs, statistiques) |
+| | | 6.D Développement du CourseManagementLanding (navigation par spécialisation) |
+| | | 6.E Développement du CourseCreator (upload vidéo/PDF/audio par leçon, drag-and-drop) |
+| | | 6.F Développement de l'API CRUD cours complet (Multer pour upload) |
+| | | 6.G Développement du système de spécialisation formateur |
+| | | 6.H Tests |
+| US07 | Consulter un cours | 7.A Conception |
+| | | 7.B Développement du Dashboard Étudiant (KPIs, cours récents, progression) |
+| | | 7.C Développement de la page de consultation de cours (lecteur vidéo/PDF/audio) |
+| | | 7.D Développement de l'API cours étudiant (filtrage par pack/groupe) |
+| | | 7.E Développement de la page Progression |
+| | | 7.F Développement du système d'upload multimédia (Multer) |
+| | | 7.G Développement des pages Abonnements et Profil partagé |
+| | | 7.H Tests |
+
+*Tableau 13 : Backlog du Sprint 2*
+
+## 4.2 Spécifications fonctionnelles et diagrammes de cas d'utilisation
+
+### 4.2.1 Diagramme de cas d'utilisation global — Sprint 2
+
+> *Figure 18 : Diagramme de cas d'utilisation global — Sprint 2*
+
+### 4.2.2 Le cas d'utilisation « Créer un cours » (Formateur)
+
+> *Figure 19 : Diagramme du cas d'utilisation « Créer un cours »*
+
+| Cas d'utilisation | Créer un cours multimédia |
+|-------------------|-----------------------------|
+| **Acteurs** | Formateur |
+| **Pré-condition** | Le formateur est authentifié et affecté à au moins un groupe via ses spécialisations |
+| **Post-condition** | Le cours est créé avec ses leçons et visible pour les étudiants du groupe |
+| **Scénario principal** | 1. Le formateur accède au CourseManagementLanding depuis son dashboard |
+| | 2. Le système affiche ses missions (spécialisations) et groupes assignés |
+| | 3. Le formateur sélectionne une mission et accède à CourseManagement |
+| | 4. Le formateur clique sur « Créer un cours » |
+| | 5. Le système affiche le formulaire CourseCreator |
+| | 6. Le formateur remplit le titre, la description et la vignette |
+| | 7. Le formateur ajoute des leçons par type (vidéo, PDF, audio, texte riche) |
+| | 8. Le formateur réorganise les leçons par drag-and-drop |
+| | 9. Le formateur publie le cours |
+| | 10. Le système crée le cours avec les fichiers uploadés via Multer |
+| | 11. Le système crée automatiquement les inscriptions (Enrollment) pour les étudiants du groupe |
+| **Scénario alternatif** | Le formateur peut sauvegarder en brouillon sans publier |
+
+*Tableau 14 : Description textuelle « Créer un cours »*
+
+### 4.2.3 Le cas d'utilisation « Consulter un cours » (Étudiant)
+
+> *Figure 20 : Diagramme du cas d'utilisation « Consulter un cours »*
+
+| Cas d'utilisation | Consulter un cours |
+|-------------------|----------------------|
+| **Acteurs** | Étudiant |
+| **Pré-condition** | L'étudiant est inscrit au cours via son groupe et son abonnement est actif |
+| **Post-condition** | L'étudiant a consulté le contenu et sa progression est mise à jour |
+| **Scénario principal** | 1. L'étudiant accède à son dashboard |
+| | 2. Le système affiche ses cours en cours avec barres de progression |
+| | 3. L'étudiant sélectionne un cours |
+| | 4. Le système affiche le contenu avec le curriculum en accordéon |
+| | 5. L'étudiant consulte une leçon (lecteur vidéo HTML5, visualiseur PDF, lecteur audio) |
+| | 6. L'étudiant clique sur « Terminé » ou « Chapitre suivant » |
+| | 7. Le système marque la leçon comme complétée dans LessonProgress |
+| | 8. La barre de progression du cours est mise à jour |
+
+*Tableau 15 : Description textuelle « Consulter un cours »*
+
+## 4.3 Diagrammes de séquence
+
+### 4.3.1 Diagramme de séquence « Créer un cours »
+
+1. **Formateur** → accède au CourseCreator via le **Dashboard Formateur**
+2. **Frontend** → GET `/api/trainers/course-context` pour charger les spécialisations et groupes
+3. **Backend** → retourne les spécialisations et groupes du formateur via **Prisma**
+4. **Formateur** → remplit le formulaire et uploade les fichiers multimédia
+5. **Frontend** → POST `/api/courses` avec FormData (multipart/form-data)
+6. **Backend** → **Multer** traite les fichiers uploadés (vidéo, PDF, audio)
+7. **Backend** → crée le **Course** et les **Lessons** dans PostgreSQL via Prisma
+8. **Backend** → crée les **Enrollments** pour tous les étudiants du groupe concerné
+9. **Backend** → crée une **Notification** pour les étudiants informés du nouveau cours
+
+> *Figure 21 : Diagramme de séquence « Créer un cours »*
+
+### 4.3.2 Diagramme de séquence « Consulter un cours »
+
+1. **Étudiant** → clique sur un cours dans le **Dashboard Étudiant**
+2. **Frontend** → GET `/api/courses/:id` avec le token JWT dans l'en-tête Authorization
+3. **Backend** → vérifie l'authentification et l'inscription de l'étudiant via **Enrollment**
+4. **Backend** → retourne le cours avec ses leçons et la progression de l'étudiant
+5. **Étudiant** → consulte une leçon (lecteur vidéo, visualiseur PDF ou lecteur audio)
+6. **Étudiant** → marque la leçon comme terminée
+7. **Frontend** → POST `/api/courses/:courseId/lessons/:lessonId/progress`
+8. **Backend** → crée ou met à jour l'entrée **LessonProgress** (completed: true) dans PostgreSQL
+
+> *Figure 22 : Diagramme de séquence « Consulter un cours »*
+
+## 4.4 Codage et tests
+
+### 4.4.1 Technologies spécifiques au Sprint 2
+
+- **Upload de fichiers** : Multer (middleware Express pour multipart/form-data)
+- **Drag-and-drop** : @dnd-kit/core et @dnd-kit/sortable (réorganisation des leçons)
+- **Lecteur vidéo** : Élément HTML5 `<video>` natif avec contrôles personnalisés
+- **Visualiseur PDF** : Intégration avec iframe et élément embed
+- **Lecteur audio** : Élément HTML5 `<audio>` avec interface personnalisée
+
+### 4.4.2 Interfaces réalisées
+
+**Dashboard Formateur**
+
+Le tableau de bord du formateur affiche :
+- Statistiques clés (nombre de cours publiés, étudiants suivis, sessions planifiées, quiz créés)
+- Liste des missions (spécialisations) avec accès rapide à la gestion des cours
+- Calendrier des prochaines sessions live
+- Graphiques d'activité et derniers inscrits
+
+> *Figure 23 : Interface — Dashboard formateur*
+
+**Création de cours (CourseCreator)**
+
+Interface complète de création de cours avec :
+- Formulaire de métadonnées (titre, description, vignette)
+- Ajout de leçons par type (vidéo, PDF, audio, texte riche)
+- Upload de fichiers avec barre de progression
+- Réorganisation des leçons par drag-and-drop
+- Prévisualisation avant publication
+- Choix entre publication immédiate et sauvegarde en brouillon
+
+> *Figure 24 : Interface — Création de cours (CourseCreator)*
+
+**Consultation de cours (Étudiant)**
+
+Interface de consultation de cours avec :
+- Barre latérale avec liste des leçons et indicateurs de progression (complétée/en cours)
+- Zone principale avec le contenu multimédia (vidéo/PDF/audio/texte)
+- Bouton « Chapitre suivant » pour naviguer entre les leçons
+- Barre de progression globale du cours
+
+> *Figure 25 : Interface — Consultation de cours (Étudiant)*
+
+**Dashboard Étudiant**
+
+Le tableau de bord de l'étudiant affiche :
+- KPIs de progression globale (pourcentage de cours complétés, quiz passés)
+- Cours en cours avec barres de progression individuelles
+- Prochaines sessions live planifiées
+- Notifications et messages récents
+
+> *Figure 26 : Interface — Dashboard étudiant*
+
+## Conclusion
+
+Ce deuxième sprint a livré le cœur pédagogique de la plateforme : un système complet de création de cours multimédia côté formateur et une expérience de consultation riche côté étudiant, avec suivi de progression en temps réel. Le chapitre suivant sera consacré au système de quiz et d'évaluations, avec l'intégration de la génération par intelligence artificielle.
+
+---
+
+# Chapitre 5 : Sprint 3 — Quiz, évaluations et test de placement
+
+## Introduction
+
+Le troisième sprint étend la dimension pédagogique en ajoutant le système d'évaluation. Suivant la même logique fonctionnelle, le formateur crée les quiz (avec possibilité de génération automatique par IA depuis un PDF), l'étudiant les passe, et le formateur consulte les statistiques de résultats. Ce sprint inclut également le test de placement linguistique assisté par intelligence artificielle.
+
+## 5.1 Backlog du Sprint 3
+
+| ID | User Story | Tâches |
+|----|-----------|--------|
+| US08 | Créer un quiz | 8.A Conception des diagrammes |
+| | | 8.B Développement de TrainerQuizManagement (interface CRUD quiz) |
+| | | 8.C Développement de l'API Quiz CRUD (create, update, delete, publish) |
+| | | 8.D Intégration de la génération IA de quiz depuis PDF (Groq / LLaMA 3.3) |
+| | | 8.E Développement des Quiz Analytics Formateur |
+| | | 8.F Tests |
+| US09 | Passer un quiz | 9.A Conception |
+| | | 9.B Développement de la page QuizPage étudiant (question par question, timer) |
+| | | 9.C Développement de l'API Quiz Étudiant (soumission, scoring) |
+| | | 9.D Tests |
+| US10 | Test de placement | 10.A Conception |
+| | | 10.B Développement de la page LanguageTest |
+| | | 10.C Intégration Groq AI pour la génération et l'évaluation des questions |
+| | | 10.D Développement de l'auto-assignation au niveau et au groupe langue |
+| | | 10.E Tests |
+
+*Tableau 16 : Backlog du Sprint 3*
+
+## 5.2 Spécifications fonctionnelles et diagrammes de cas d'utilisation
+
+### 5.2.1 Diagramme de cas d'utilisation global — Sprint 3
+
+> *Figure 27 : Diagramme de cas d'utilisation global — Sprint 3*
+
+### 5.2.2 Le cas d'utilisation « Créer un quiz » (Formateur)
+
+> *Figure 28 : Diagramme du cas d'utilisation « Créer un quiz »*
+
+| Cas d'utilisation | Créer un quiz d'évaluation |
+|-------------------|----------------------------|
+| **Acteurs** | Formateur |
+| **Pré-condition** | Le formateur est authentifié et dispose d'au moins un cours publié |
+| **Post-condition** | Le quiz est créé et prêt à être publié pour les étudiants |
+| **Scénario principal** | 1. Le formateur accède à TrainerQuizManagement |
+| | 2. Le formateur clique sur « Créer un quiz » |
+| | 3. Le formateur remplit le titre, la durée, le groupe et le cours associé |
+| | 4. Le formateur ajoute des questions manuellement (QCM avec options) |
+| | 5. Le formateur publie le quiz |
+| | 6. Le système crée le quiz avec les questions en format JSON |
+| **Scénario alternatif** | Le formateur peut uploader un PDF et générer les questions automatiquement via l'IA (Groq / LLaMA 3.3) |
+
+*Tableau 17 : Description textuelle « Créer un quiz »*
+
+### 5.2.3 Le cas d'utilisation « Passer un quiz » (Étudiant)
+
+> *Figure 29 : Diagramme du cas d'utilisation « Passer un quiz »*
+
+| Cas d'utilisation | Passer un quiz |
+|-------------------|----------------|
+| **Acteurs** | Étudiant |
+| **Pré-condition** | L'étudiant est inscrit au cours associé et le quiz est publié |
+| **Post-condition** | La tentative est enregistrée avec le score et les réponses |
+| **Scénario principal** | 1. L'étudiant accède à la page Quiz depuis son dashboard |
+| | 2. Le système affiche les quiz disponibles (par groupe et cours) |
+| | 3. L'étudiant sélectionne un quiz et lance la tentative |
+| | 4. Les questions s'affichent une par une avec un timer |
+| | 5. L'étudiant sélectionne ses réponses et passe à la question suivante |
+| | 6. À la fin, l'étudiant soumet ses réponses |
+| | 7. Le système calcule le score et affiche les résultats (score, réponses correctes, feedback) |
+| **Scénario alternatif** | Si le temps expire, les réponses données sont soumises automatiquement |
+
+*Tableau 18 : Description textuelle « Passer un quiz »*
+
+### 5.2.4 Le cas d'utilisation « Test de placement linguistique »
+
+> *Figure 30 : Diagramme du cas d'utilisation « Test de placement linguistique »*
+
+| Cas d'utilisation | Passer le test de placement linguistique |
+|-------------------|------------------------------------------|
+| **Acteurs** | Étudiant (pack langue) |
+| **Pré-condition** | L'étudiant a souscrit à un pack langue et n'a pas encore passé le test |
+| **Post-condition** | Le niveau linguistique est détecté et l'étudiant est affecté au groupe correspondant |
+| **Scénario principal** | 1. L'étudiant accède à la page LanguageTest |
+| | 2. Le système envoie un prompt à Groq AI (LLaMA 3.3) pour générer des questions adaptées |
+| | 3. L'IA retourne 10 questions à choix multiples couvrant les niveaux A1 à C2 |
+| | 4. L'étudiant répond aux questions une par une avec un timer |
+| | 5. L'étudiant soumet ses réponses |
+| | 6. Le système envoie les réponses à l'IA pour évaluation et détection du niveau |
+| | 7. Le résultat est enregistré dans LanguageTestResult |
+| | 8. L'étudiant est automatiquement affecté au groupe correspondant à son niveau détecté |
+| **Scénario alternatif** | Si le niveau n'existe pas encore en base, le système le crée automatiquement |
+
+*Tableau 19 : Description textuelle « Test de placement »*
+
+## 5.3 Diagrammes de séquence
+
+### 5.3.1 Diagramme de séquence « Créer un quiz avec IA »
+
+1. **Formateur** → uploade un fichier PDF dans **TrainerQuizManagement**
+2. **Frontend** → POST `/api/quizzes/generate-from-pdf` avec le fichier PDF
+3. **Backend** → extrait le texte du PDF avec **pdf-parse**
+4. **Backend** → envoie le texte extrait à **Groq AI (LLaMA 3.3)** avec un prompt structuré
+5. **Groq AI** → retourne des questions QCM au format JSON
+6. **Backend** → retourne les questions générées au **Frontend**
+7. **Formateur** → révise, modifie si nécessaire et publie le quiz
+8. **Frontend** → POST `/api/quizzes` pour créer le quiz final
+
+> *Figure 31 : Diagramme de séquence « Créer un quiz avec IA »*
+
+### 5.3.2 Diagramme de séquence « Passer un quiz »
+
+1. **Étudiant** → accède à la page Quiz et sélectionne un quiz
+2. **Frontend** → GET `/api/quizzes/:id` avec le token JWT
+3. **Backend** → vérifie l'inscription de l'étudiant et retourne le quiz (sans les réponses correctes)
+4. **Étudiant** → répond aux questions une par une
+5. **Frontend** → POST `/api/quizzes/:id/submit` avec les réponses
+6. **Backend** → compare les réponses avec les réponses correctes, calcule le score
+7. **Backend** → crée une entrée **QuizAttempt** dans PostgreSQL
+8. **Backend** → retourne le résultat (score, réponses correctes, feedback)
+
+> *Figure 32 : Diagramme de séquence « Passer un quiz »*
+
+### 5.3.3 Diagramme de séquence « Test de placement IA »
+
+1. **Étudiant** → sélectionne la langue et lance le test de placement
+2. **Frontend** → POST `/api/placement-test/generate` avec la langue choisie
+3. **Backend** → envoie un prompt à **Groq AI (LLaMA 3.3)** pour générer 10 questions
+4. **Groq AI** → retourne les questions QCM (niveaux A1 à C2)
+5. **Backend** → envoie les questions au **Frontend**
+6. **Étudiant** → répond aux questions une par une (interface interactive avec timer)
+7. **Frontend** → POST `/api/placement-test/submit` avec les réponses
+8. **Backend** → envoie les réponses à **Groq AI** pour évaluation et détection du niveau
+9. **Backend** → enregistre le résultat dans **LanguageTestResult**
+10. **Backend** → affecte l'étudiant au groupe correspondant à son niveau détecté
+
+> *Figure 33 : Diagramme de séquence « Test de placement IA »*
+
+## 5.4 Codage et tests
+
+### 5.4.1 Technologies spécifiques au Sprint 3
+
+- **Intelligence artificielle** : Groq SDK avec le modèle LLaMA 3.3-70B-Versatile
+- **Extraction PDF** : pdf-parse (extraction du texte pour le contexte IA)
+- **Timer** : Implémentation personnalisée avec hooks React (useEffect + setInterval)
+
+### 5.4.2 Interfaces réalisées
+
+**Gestion des quiz (Formateur)**
+
+Interface CRUD complète avec :
+- Liste des quiz créés avec statistiques (nombre de tentatives, score moyen)
+- Formulaire de création avec ajout de questions manuelles
+- Bouton « Générer depuis un PDF » pour la génération IA
+- Statistiques détaillées par quiz (taux de réussite, distribution des scores, questions difficiles)
+- Monitoring des étudiants avec suivi de progression et activité
+
+> *Figure 34 : Interface — Gestion des quiz (Formateur)*
+
+**Page Quiz (Étudiant)**
+
+Interface interactive de passage de quiz :
+- Affichage question par question avec animation de transition
+- Timer visible et décompte
+- Barre de progression (question X sur Y)
+- Écran de résultats avec score, feedback par question et réponses correctes
+
+> *Figure 35 : Interface — Page quiz (Étudiant)*
+
+**Test de placement linguistique**
+
+Interface dédiée au test de placement :
+- Questions générées dynamiquement par l'IA
+- Progression visuelle (barre de progression)
+- Résultat final avec niveau détecté (A1, A2, B1, B2, C1, C2)
+- Score détaillé et affectation automatique au groupe
+
+> *Figure 36 : Interface — Test de placement linguistique*
+
+## Conclusion
+
+Ce troisième sprint a complété la dimension évaluative de la plateforme avec un système de quiz flexible (création manuelle ou générée par IA) et un test de placement linguistique innovant. L'intégration de Groq AI (LLaMA 3.3) constitue un différenciateur majeur par rapport aux solutions existantes. Le chapitre suivant sera consacré à la communication en temps réel, aux sessions live et aux fonctionnalités IA avancées.
+
+---
+
+# Chapitre 6 : Sprint 4 — Communication temps réel, sessions live et IA
+
+## Introduction
+
+Maintenant que les fonctionnalités de contenu (cours) et d'évaluation (quiz) sont en place, le quatrième sprint ajoute la dimension de communication. Ce sprint implémente la messagerie instantanée entre formateurs et étudiants, les sessions vidéo en direct via Jitsi Meet, le chatbot IA pédagogique et les recommandations personnalisées.
+
+## 6.1 Backlog du Sprint 4
+
+| ID | User Story | Tâches |
+|----|-----------|--------|
+| US11 | Envoyer un message | 11.A Conception des diagrammes |
+| | | 11.B Initialisation du serveur Socket.IO avec authentification JWT |
+| | | 11.C Développement du SocketContext (Provider React) |
+| | | 11.D Développement de la page Messages (interface master-detail) |
+| | | 11.E Développement de l'API Messagerie (CRUD conversations et messages) |
+| | | 11.F Tests |
+| US12 | Session live | 12.A Conception |
+| | | 12.B Développement de la planification de sessions (formateur) |
+| | | 12.C Développement de la page Sessions Live (étudiant) |
+| | | 12.D Intégration Jitsi Meet SDK (composant JitsiRoom) |
+| | | 12.E Développement de l'API Sessions Live |
+| | | 12.F Tests |
+| US13 | Chatbot IA | 13.A Conception |
+| | | 13.B Développement de l'interface flottante EduBot |
+| | | 13.C Développement de l'API EduBot (Groq AI avec SSE streaming) |
+| | | 13.D Tests |
+| US14 | Recommandations IA | 14.A Conception |
+| | | 14.B Développement du composant Recommandations |
+| | | 14.C Développement de l'API Recommandations (analyse profil + Groq AI) |
+| | | 14.D Tests |
+
+*Tableau 20 : Backlog du Sprint 4*
+
+## 6.2 Spécifications fonctionnelles et diagrammes de cas d'utilisation
+
+### 6.2.1 Diagramme de cas d'utilisation global — Sprint 4
+
+> *Figure 37 : Diagramme de cas d'utilisation global — Sprint 4*
+
+### 6.2.2 Le cas d'utilisation « Messagerie en temps réel »
+
+> *Figure 38 : Diagramme du cas d'utilisation « Messagerie en temps réel »*
+
+| Cas d'utilisation | Envoyer un message en temps réel |
+|-------------------|----------------------------------|
+| **Acteurs** | Étudiant, Formateur |
+| **Pré-condition** | L'utilisateur est authentifié et membre d'un groupe |
+| **Post-condition** | Le message est envoyé et reçu instantanément par le destinataire |
+| **Scénario principal** | 1. L'utilisateur accède à la page Messages |
+| | 2. Le système affiche les conversations existantes |
+| | 3. L'utilisateur sélectionne une conversation ou en crée une nouvelle |
+| | 4. Le système charge l'historique des messages |
+| | 5. L'utilisateur saisit et envoie un message (texte, image ou fichier audio) |
+| | 6. Le message est transmis via Socket.IO au destinataire connecté |
+| | 7. Le message est persisté dans la base de données |
+| **Scénario alternatif** | Le destinataire déconnecté verra le message à sa prochaine connexion |
+
+*Tableau 21 : Description textuelle « Envoyer un message »*
+
+### 6.2.3 Le cas d'utilisation « Sessions live »
+
+> *Figure 39 : Diagramme du cas d'utilisation « Sessions live »*
+
+| Cas d'utilisation | Animer / Rejoindre une session live |
+|-------------------|-------------------------------------|
+| **Acteurs** | Formateur (anime), Étudiant (rejoint) |
+| **Pré-condition** | Le formateur a planifié une session pour un groupe |
+| **Post-condition** | La session vidéo est terminée et son statut est mis à jour |
+| **Scénario principal** | 1. Le formateur planifie une session (titre, date, heure, groupe) |
+| | 2. Le système génère un nom de salle Jitsi unique |
+| | 3. Le système notifie les étudiants du groupe de la session planifiée |
+| | 4. Le formateur démarre la session (statut → LIVE) |
+| | 5. Les étudiants rejoignent la session via le composant JitsiRoom |
+| | 6. La vidéoconférence se déroule avec toolbar différenciée (formateur/étudiant) |
+| | 7. Le formateur termine la session (statut → COMPLETED) |
+
+*Tableau 22 : Description textuelle « Sessions live »*
+
+### 6.2.4 Le cas d'utilisation « Chatbot IA (EduBot) »
+
+> *Figure 40 : Diagramme du cas d'utilisation « Chatbot IA »*
+
+| Cas d'utilisation | Interagir avec le chatbot IA |
+|-------------------|------------------------------|
+| **Acteurs** | Étudiant |
+| **Pré-condition** | L'étudiant est authentifié et consulte un cours |
+| **Post-condition** | L'étudiant a reçu une réponse contextuelle de l'IA |
+| **Scénario principal** | 1. L'étudiant ouvre le chatbot flottant EduBot |
+| | 2. L'étudiant sélectionne le cours pour lequel il a une question |
+| | 3. L'étudiant saisit sa question |
+| | 4. Le système envoie la question à Groq AI avec le contexte du cours et la progression de l'étudiant |
+| | 5. L'IA génère une réponse en streaming (SSE) |
+| | 6. La réponse s'affiche progressivement dans l'interface |
+| | 7. L'historique de la conversation est sauvegardé en base de données |
+
+*Tableau 23 : Description textuelle « Chatbot IA »*
+
+## 6.3 Diagrammes de séquence
+
+### 6.3.1 Diagramme de séquence « Chat en temps réel »
+
+1. **Utilisateur** → se connecte au **serveur Socket.IO** via WebSocket (avec token JWT)
+2. **Backend** → authentifie le token JWT et associe le socket à l'utilisateur
+3. **Utilisateur** → rejoint ses rooms personnelles et de groupe (`joinRoom`)
+4. **Utilisateur** → saisit un message et l'envoie via `socket.emit('sendMessage', data)`
+5. **Backend** → persiste le message dans **PostgreSQL** (table Message)
+6. **Backend** → diffuse le message au destinataire via `io.to(roomId).emit('newMessage')`
+7. Le **destinataire connecté** reçoit le message en temps réel
+8. Les membres déconnectés voient le message à leur prochaine connexion
+
+> *Figure 41 : Diagramme de séquence « Chat en temps réel »*
+
+### 6.3.2 Diagramme de séquence « Session live Jitsi »
+
+1. **Formateur** → planifie une session via l'interface Sessions Live
+2. **Frontend** → POST `/api/live-sessions` avec titre, date, groupe
+3. **Backend** → crée la session avec un nom de salle Jitsi unique
+4. **Backend** → notifie les étudiants du groupe via Socket.IO
+5. **Formateur** → démarre la session (PUT `/api/live-sessions/:id/start`)
+6. **Backend** → met à jour le statut à LIVE
+7. **Étudiants** → rejoignent la session via le composant **JitsiRoom** (SDK React)
+8. **Formateur** → termine la session (PUT `/api/live-sessions/:id/end`)
+9. **Backend** → met à jour le statut à COMPLETED
+
+> *Figure 42 : Diagramme de séquence « Session live Jitsi »*
+
+### 6.3.3 Diagramme de séquence « Chatbot IA contextuel »
+
+1. **Étudiant** → ouvre le chatbot flottant et sélectionne un cours
+2. **Frontend** → POST `/api/ai/chat` avec la question, l'ID du cours et le token JWT
+3. **Backend** → charge le contenu du cours (leçons, texte, PDF extrait) comme contexte
+4. **Backend** → charge la progression de l'étudiant pour personnaliser la réponse
+5. **Backend** → envoie le prompt enrichi à **Groq AI (LLaMA 3.3 70B)**
+6. **Groq AI** → génère la réponse en streaming
+7. **Backend** → transmet la réponse en **SSE** (Server-Sent Events) au Frontend
+8. **Frontend** → affiche la réponse progressivement (effet de frappe)
+9. **Backend** → sauvegarde la conversation dans la base de données
+
+> *Figure 43 : Diagramme de séquence « Chatbot IA contextuel »*
+
+## 6.4 Codage et tests
+
+### 6.4.1 Technologies spécifiques au Sprint 4
+
+- **WebSocket** : Socket.IO (serveur et client, communication bidirectionnelle)
+- **Vidéoconférence** : @jitsi/react-sdk (intégration Jitsi Meet)
+- **Streaming** : Server-Sent Events (SSE) pour le chatbot IA
+- **IA** : Groq SDK avec LLaMA 3.3-70B-Versatile (chatbot et recommandations)
+
+### 6.4.2 Interfaces réalisées
+
+**Messagerie en temps réel**
+
+Interface de chat complète avec :
+- Liste des conversations dans la barre latérale avec indicateurs de messages non lus
+- Zone de messages avec scroll automatique et indicateur de présence en ligne
+- Support des messages texte, images et fichiers audio (messages vocaux)
+- Indicateur de saisie en cours (typing indicator)
+- Design responsive (mode master-detail sur desktop, navigation sur mobile)
+
+> *Figure 44 : Interface — Messagerie*
+
+**Sessions live Jitsi Meet**
+
+Intégration de vidéoconférence avec :
+- Interface de planification de sessions (date, heure, durée, groupe)
+- Liste des sessions avec statuts visuels : SCHEDULED (à venir), LIVE (en direct), COMPLETED (terminée)
+- Composant JitsiRoom intégré avec toolbar différenciée formateur/étudiant
+- Génération automatique du nom de salle Jitsi
+
+> *Figure 45 : Interface — Sessions live Jitsi Meet*
+
+**Chatbot IA (EduBot)**
+
+Interface de chatbot flottante avec :
+- Icône flottante draggable et repositionnable (snap aux coins de l'écran)
+- Sélecteur de cours pour le contexte IA
+- Affichage en streaming des réponses (effet de frappe progressive)
+- Historique des conversations par cours
+- Possibilité d'épingler le chatbot pour éviter la fermeture automatique
+
+> *Figure 46 : Interface — Chatbot IA (EduBot)*
+
+## Conclusion
+
+Ce quatrième sprint a enrichi la plateforme de dimensions interactives majeures : messagerie instantanée, vidéoconférence en direct et intelligence artificielle conversationnelle. L'intégration de Groq AI pour le chatbot contextuel et les recommandations personnalisées constitue une valeur ajoutée significative. Le chapitre suivant sera consacré à l'espace administrateur, au système de notifications et au module Business Intelligence.
+
+---
+
+# Chapitre 7 : Sprint 5 — Administration, notifications et Business Intelligence
+
+## Introduction
+
+Le cinquième sprint construit l'espace administrateur qui supervise l'ensemble des fonctionnalités développées dans les sprints précédents. L'administrateur gère les utilisateurs, les classes, les paiements, les tests de placement et les cours. Ce sprint inclut également le système de notifications ciblées et le module Business Intelligence pour l'analyse des données.
+
+## 7.1 Backlog du Sprint 5
+
+| ID | User Story | Tâches |
+|----|-----------|--------|
+| US15 | Gérer les utilisateurs | 15.A Conception du dashboard admin |
+| | | 15.B Développement de l'AdminDashboard et AdminOverview |
+| | | 15.C Développement de la gestion CRUD des utilisateurs |
+| | | 15.D Développement de l'API Admin Users |
+| | | 15.E Tests |
+| US16 | Gérer les classes | 16.A Conception |
+| | | 16.B Développement de ClassManagement (groupes, niveaux, affectation) |
+| | | 16.C Développement de la gestion des cours (supervision admin) |
+| | | 16.D Développement de la gestion des tests de placement |
+| | | 16.E Tests |
+| US17 | Gérer les paiements | 17.A Conception |
+| | | 17.B Développement de la gestion des paiements (tableau, approbation RIB) |
+| | | 17.C Développement de l'API Admin Paiements |
+| | | 17.D Tests |
+| US18 | Notifications | 18.A Conception |
+| | | 18.B Développement du système de notifications admin (ciblées) |
+| | | 18.C Développement du centre de notifications utilisateur |
+| | | 18.D Développement de l'API Notifications (CRUD + Socket.IO) |
+| | | 18.E Tests |
+| US19 | Business Intelligence | 19.A Conception |
+| | | 19.B Développement du dashboard BI (KPIs, graphiques Recharts) |
+| | | 19.C Développement de l'analyse des performances formateurs |
+| | | 19.D Développement de l'analyse financière |
+| | | 19.E Développement des métriques étudiants |
+| | | 19.F Développement de l'API BI Analytics |
+| | | 19.G Tests |
+
+*Tableau 24 : Backlog du Sprint 5*
+
+## 7.2 Spécifications fonctionnelles et diagrammes de cas d'utilisation
+
+### 7.2.1 Diagramme de cas d'utilisation global — Sprint 5
+
+> *Figure 47 : Diagramme de cas d'utilisation global — Sprint 5*
+
+### 7.2.2 Le cas d'utilisation « Administration »
+
+> *Figure 48 : Diagramme du cas d'utilisation « Administration »*
+
+| Cas d'utilisation | Gérer les classes et groupes |
+|-------------------|-------------------------------|
+| **Acteurs** | Administrateur |
+| **Pré-condition** | L'administrateur est authentifié avec le rôle ADMIN |
+| **Post-condition** | Les groupes sont créés/modifiés et les étudiants sont affectés |
+| **Scénario principal** | 1. L'admin accède à la page ClassManagement |
+| | 2. Le système affiche les niveaux avec leurs groupes et le nombre d'étudiants |
+| | 3. L'admin peut créer un nouveau groupe pour un niveau donné |
+| | 4. L'admin peut affecter des étudiants non assignés aux groupes |
+| | 5. L'admin peut consulter les détails d'un groupe (étudiants, formateur, cours) |
+| | 6. L'admin peut créer des groupes individuels (isIndividual) pour les abonnements individuels |
+| | 7. L'admin peut affecter des formateurs aux spécialisations et groupes |
+| **Scénario alternatif** | Si un groupe est plein (capacity atteinte), le système suggère d'en créer un nouveau |
+
+*Tableau 25 : Description textuelle « Gérer les classes »*
+
+### 7.2.3 Le cas d'utilisation « Business Intelligence »
+
+> *Figure 49 : Diagramme du cas d'utilisation « Business Intelligence »*
+
+| Cas d'utilisation | Consulter le tableau de bord Business Intelligence |
+|-------------------|-----------------------------------------------------|
+| **Acteurs** | Administrateur |
+| **Pré-condition** | L'administrateur est authentifié |
+| **Post-condition** | Les KPIs et graphiques analytiques sont affichés |
+| **Scénario principal** | 1. L'admin accède à la section Business Intelligence |
+| | 2. Le système affiche les KPIs globaux (revenus, inscriptions, taux de réussite) |
+| | 3. L'admin consulte les graphiques interactifs (Recharts) : tendances temporelles, répartition par pack |
+| | 4. L'admin consulte les performances des formateurs (classement, nombre de cours, taux de réussite) |
+| | 5. L'admin consulte l'analyse financière (revenus par période, méthodes de paiement) |
+| | 6. L'admin consulte les métriques étudiants (taux d'inscription, progression moyenne, abandons) |
+
+*Tableau 26 : Description textuelle « Business Intelligence »*
+
+## 7.3 Diagrammes de séquence
+
+### 7.3.1 Diagramme de séquence « Gestion des classes (Admin) »
+
+1. **Admin** → accède à ClassManagement depuis le **Dashboard Admin**
+2. **Frontend** → GET `/api/admin/levels` (niveaux avec groupes et compteurs)
+3. **Frontend** → GET `/api/admin/users?unassigned=true` (étudiants non affectés)
+4. **Backend** → retourne les données agrégées depuis **PostgreSQL** via Prisma
+5. **Admin** → sélectionne un niveau et un groupe
+6. **Admin** → affecte un étudiant au groupe
+7. **Frontend** → POST `/api/admin/groups/:id/assign` avec l'userId
+8. **Backend** → vérifie la capacité du groupe
+9. **Backend** → ajoute l'étudiant au groupe et incrémente le compteur
+10. **Backend** → crée les enrollments pour les cours existants du groupe
+
+> *Figure 50 : Diagramme de séquence « Gestion des classes (Admin) »*
+
+### 7.3.2 Diagramme de séquence « Notifications ciblées »
+
+1. **Admin** → accède au système de notifications depuis le Dashboard Admin
+2. **Admin** → crée une notification avec titre, contenu et cible (ALL, STUDENTS, TRAINERS, GROUP, PACK)
+3. **Frontend** → POST `/api/notifications` avec les paramètres de ciblage
+4. **Backend** → crée la notification dans **PostgreSQL**
+5. **Backend** → identifie les utilisateurs ciblés selon le type de ciblage
+6. **Backend** → émet la notification via **Socket.IO** aux utilisateurs connectés
+7. **Utilisateurs connectés** → reçoivent la notification en temps réel (toast + badge compteur)
+8. **Utilisateurs déconnectés** → voient la notification à leur prochaine connexion
+
+> *Figure 51 : Diagramme de séquence « Notifications ciblées »*
+
+## 7.4 Codage et tests
+
+### 7.4.1 Technologies spécifiques au Sprint 5
+
+- **Graphiques** : Recharts (bibliothèque de graphiques React pour le BI)
+- **Notifications temps réel** : Socket.IO (émission ciblée par room)
+- **Agrégation de données** : Requêtes Prisma avec groupBy, aggregate et count
+
+### 7.4.2 Interfaces réalisées
+
+**Tableau de bord administrateur**
+
+Dashboard complet avec navigation entre tous les modules :
+- **AdminOverview** : KPIs globaux (étudiants, formateurs, cours, revenus) avec cartes animées et graphiques
+- **Gestion des utilisateurs** : Tableau CRUD avec filtres par rôle/statut, recherche, vérification
+- **Gestion des classes** : Vue hiérarchique (Niveaux > Groupes > Étudiants) avec badges visuels
+- **Gestion des cours** : Supervision de tous les cours publiés
+- **Gestion des tests** : CRUD des tests de placement par langue
+- **Gestion des paiements** : Vérification et approbation des paiements RIB
+- **Profil admin** : Page de gestion du profil administrateur
+
+> *Figure 52 : Interface — Tableau de bord administrateur*
+
+**Gestion des classes (ClassManagement)**
+
+Interface d'administration avancée avec :
+- Vue hiérarchique : Niveaux > Groupes > Étudiants
+- Création de groupes par niveau et par pack
+- Affectation visuelle des étudiants aux groupes
+- Badges visuels : groupes individuels en violet, groupes pleins en rouge
+- Support des groupes individuels (isIndividual) pour les abonnements individuels
+- Filtres par pack, niveau et type d'abonnement
+
+> *Figure 53 : Interface — Gestion des classes*
+
+**Business Intelligence**
+
+Module analytique complet avec :
+- KPIs avancés : revenus totaux, taux d'inscription, taux de réussite, progression moyenne
+- Graphiques interactifs Recharts : courbes de tendances, diagrammes en barres, camemberts
+- Performance formateurs : classement, nombre de cours, étudiants, taux de réussite moyen
+- Analyse financière : revenus par pack et par période, distribution des méthodes de paiement
+- Métriques étudiants : taux de vérification, répartition par niveau, taux d'abandon
+
+> *Figure 54 : Interface — Business Intelligence*
+
+**Système de notifications**
+
+Interface de gestion des notifications :
+- Création de notifications ciblées (ALL, STUDENTS, TRAINERS, GROUP, PACK)
+- Historique des notifications envoyées avec statistiques de lecture
+- Centre de notifications côté utilisateur : marquer lu, masquer, restaurer
+- Compteur de notifications non lues dans la sidebar et le header
+
+> *Figure 55 : Interface — Système de notifications*
+
+## Conclusion
+
+Ce cinquième sprint a livré l'espace administrateur complet permettant la supervision de toutes les fonctionnalités construites précédemment. Le système de notifications ciblées et le module Business Intelligence offrent à l'administrateur une vision globale de la plateforme et des outils de pilotage efficaces. Le chapitre suivant sera consacré au système de gamification, au centre d'aide, au polissage final et à la description de l'environnement technique.
+
+---
+
+# Chapitre 8 : Sprint 6 — Gamification, polissage et environnement technique
+
+## Introduction
+
+Ce dernier chapitre couvre le sprint de clôture et la présentation de l'environnement technique. Le sprint final intègre le système de gamification (XP, niveaux, badges, classement) et le centre d'aide, puis procède au polissage, à la correction des bugs et aux optimisations. La seconde partie du chapitre décrit l'environnement matériel et logiciel ainsi que les technologies utilisées dans l'ensemble du projet.
+
+## 8.1 Backlog du Sprint 6
+
+| ID | User Story | Tâches |
+|----|-----------|--------|
+| US20 | Gamification | 20.A Conception du système XP/niveaux/badges |
+| | | 20.B Développement du backend (gamificationService, modèles Prisma) |
+| | | 20.C Développement de l'API Gamification (profile, leaderboard, check-streak) |
+| | | 20.D Développement du LeaderboardWidget et de la page Classement |
+| | | 20.E Intégration de l'attribution automatique d'XP (leçon, cours, quiz) |
+| | | 20.F Notifications gamification temps réel (Socket.IO) |
+| | | 20.G Tests |
+| US21 | Centre d'aide | 21.A Développement de la SupportSection (FAQ interactive, contacts) |
+| | | 21.B Développement du SupportHelper flottant (pages publiques) |
+| | | 21.C Tests |
+| — | Polissage | P.1 ThemeContext : support dark/light mode |
+| | | P.2 Responsive design : vérification mobile/tablette/desktop |
+| | | P.3 Optimisation performance : memo(), useCallback, lazy loading |
+| | | P.4 Corrections de bugs (normalisation catégories, CourseManagement reload, auth) |
+| | | P.5 Sécurité : validation inputs, CORS, rate limiting, sanitization |
+| | | P.6 Seed de données complet |
+| | | P.7 Tests d'intégration end-to-end |
+| | | P.8 Nettoyage de code |
+| | | P.9 Rédaction du rapport et préparation de la soutenance |
+
+*Tableau 27 : Backlog du Sprint 6*
+
+## 8.2 Spécifications fonctionnelles et diagrammes de cas d'utilisation
+
+### 8.2.1 Le cas d'utilisation « Consulter la gamification »
+
+> *Figure 56 : Diagramme du cas d'utilisation « Gamification »*
+
+| Cas d'utilisation | Consulter son profil de gamification et le classement |
+|-------------------|-------------------------------------------------------|
+| **Acteurs** | Étudiant |
+| **Pré-condition** | L'étudiant est authentifié et possède une souscription active |
+| **Post-condition** | Le profil de gamification est affiché avec XP, niveau, badges et classement |
+| **Scénario principal** | 1. L'étudiant accède à son tableau de bord |
+| | 2. Le widget LeaderboardWidget affiche son rang, ses XP et son niveau |
+| | 3. L'étudiant clique pour accéder à la page Classement complète |
+| | 4. Le système affiche : XP total, niveau actuel, série d'activité, badges débloqués |
+| | 5. Le classement est affiché avec avatars, niveaux et XP de tous les étudiants |
+| | 6. L'étudiant peut filtrer le classement (global ou par groupe) |
+| **Scénario alternatif** | Si l'étudiant n'a pas encore de profil gamification, le système en crée un automatiquement (0 XP) |
+
+*Tableau 28 : Description textuelle « Consulter la gamification »*
+
+### 8.2.2 Le cas d'utilisation « Centre d'aide »
+
+| Cas d'utilisation | Accéder au centre d'aide et à la FAQ |
+|-------------------|---------------------------------------|
+| **Acteurs** | Étudiant, Formateur, Visiteur |
+| **Pré-condition** | Aucune (accessible à tous) |
+| **Post-condition** | L'utilisateur obtient les réponses à ses questions ou les coordonnées de contact |
+| **Scénario principal** | 1. L'utilisateur accède au centre d'aide (via le menu profil ou l'icône flottante) |
+| | 2. Le système affiche la FAQ interactive organisée par catégories |
+| | 3. L'utilisateur peut rechercher dans les questions fréquentes |
+| | 4. L'utilisateur peut consulter les coordonnées de contact (téléphone, email, adresse) |
+| **Scénario alternatif** | L'utilisateur non authentifié accède via l'icône flottante SupportHelper sur les pages publiques |
+
+*Tableau 29 : Description textuelle « Centre d'aide »*
+
+### 8.2.3 Diagramme de séquence « Attribution d'XP et badges »
+
+> *Figure 57 : Diagramme de séquence « Attribution d'XP et badges »*
+
+1. **Étudiant** → complète une leçon, un cours ou un quiz via le **Frontend**
+2. **Frontend** → POST `/api/lessons/:id/complete` (ou `/api/quizzes/:id/submit`)
+3. **Backend** → met à jour la progression dans **PostgreSQL**
+4. **Backend** → appelle `gamificationService.awardXP(userId, action)`
+5. **gamificationService** → incrémente `totalXp`, met à jour `currentStreak` et `lastActiveDate`
+6. **gamificationService** → vérifie les seuils de badges (`ACHIEVEMENT_DEFS`)
+7. Si un badge est débloqué → crée un `UserAchievement` et émet un événement **Socket.IO** (`achievement:unlocked`)
+8. Si le niveau change → émet un événement **Socket.IO** (`level:up`)
+9. **Frontend** → affiche une notification animée (toast) avec le badge ou le nouveau niveau
+10. Le **classement** est recalculé automatiquement par `totalXp` DESC
+
+## 8.3 Codage et tests
+
+### 8.3.1 Système de gamification
+
+Système de motivation complet avec :
+- **6 niveaux** progressifs : Débutant (🌱, 0 XP) → Apprenti (📘, 100 XP) → Explorateur (🧭, 500 XP) → Savant (🎓, 1500 XP) → Expert (💎, 5000 XP) → Maître (👑, 10000 XP)
+- **16 badges** répartis en 5 catégories : Leçons, Cours, Quiz, Séries d'activité, Jalons XP
+- **Attribution automatique d'XP** : +10 par leçon complétée, +50 par cours terminé, +25 par quiz réussi, +5 par jour de série d'activité
+- **Widget LeaderboardWidget** dans le dashboard étudiant avec classement temps réel
+- **Page Classement** complète avec filtres (global/groupe), recherche, avatars et animations
+- **Notifications temps réel** via Socket.IO lors du déverrouillage d'un badge ou d'un changement de niveau
+
+> *Figure 58 : Interface — Gamification et classement*
+
+### 8.3.2 Centre d'aide
+
+Interface d'assistance avec :
+- FAQ interactive organisée par catégories (Inscription, Cours, Paiement, Technique)
+- Recherche instantanée dans les questions fréquentes
+- Coordonnées de contact : téléphone, email, adresse physique
+- Icône d'aide flottante (SupportHelper) sur les pages publiques
+- Accès depuis le menu profil dans le dashboard
+
+> *Figure 59 : Interface — Centre d'aide et FAQ*
+
+## 8.4 Environnement de développement
+
+### 8.4.1 Environnement matériel
 
 | Ordinateur | Propriétaire | Processeur | RAM | Stockage | OS |
-|------------|-------------|------------|-----|----------|----|
+|------------|-------------|------------|-----|----------|-----|
 | HP Pavilion | Ahmed Khalil LOUKIL | Intel Core i7 | 16 GO | 512 GO SSD | Windows 11 |
 | Lenovo | Mohamed Aziz MASRI | Intel Core i5 | 8 GO | 1 TO HDD | Windows 11 |
 
-*Table 1 : Description des machines de développement*
+*Tableau 30 : Description des machines de développement*
 
-### 6.1.2 Environnement logiciel
+### 8.4.2 Environnement logiciel
 
 | Outil | Utilisation |
 |-------|-------------|
 | **Visual Studio Code** | Éditeur de code principal (extensions : ESLint, Prettier, Prisma, TypeScript) |
 | **Git / GitHub** | Gestion de versions et collaboration |
 | **Postman** | Tests des API REST |
-| **pgAdmin 4** | Administration de la base PostgreSQL |
-| **Figma** | Prototypage des interfaces utilisateur |
+| **Prisma Studio** | Administration et visualisation de la base de données |
 | **StarUML** | Modélisation UML (cas d'utilisation, séquence, classe) |
 | **Google Docs** | Rédaction collaborative du rapport |
 | **Discord / Google Meet** | Communication d'équipe |
-| **Jira** | Gestion de projet Agile/SCRUM |
+| **Trello** | Gestion de projet Agile/SCRUM |
 
-## 6.2 Technologies et outils utilisés
+*Tableau 31 : Environnement logiciel*
 
-### 6.2.1 Technologies Frontend
+> *Figure 60 : Schéma de la base de données (Prisma)*
+
+## 8.5 Technologies et outils utilisés
+
+### 8.5.1 Technologies Frontend
 
 | Technologie | Version | Description |
 |------------|---------|-------------|
@@ -913,12 +1747,14 @@ Ce dernier chapitre présente l'environnement de développement matériel et log
 | **React Router DOM** | 7.x | Gestion du routage côté client (SPA) |
 | **Axios** | 1.x | Client HTTP pour les requêtes API REST |
 | **Socket.IO Client** | 4.x | Client WebSocket pour la communication temps réel |
-| **Chart.js** | 4.x | Bibliothèque de graphiques pour les statistiques BI |
+| **Recharts** | 2.x | Bibliothèque de graphiques React pour le module Business Intelligence |
 | **Lucide React** | 0.x | Bibliothèque d'icônes SVG légères et personnalisables |
 | **@dnd-kit** | 6.x | Bibliothèque de drag-and-drop accessible pour React |
 | **@jitsi/react-sdk** | 1.x | SDK React pour l'intégration de Jitsi Meet |
 
-### 6.2.2 Technologies Backend
+*Tableau 32 : Technologies Frontend*
+
+### 8.5.2 Technologies Backend
 
 | Technologie | Version | Description |
 |------------|---------|-------------|
@@ -932,19 +1768,24 @@ Ce dernier chapitre présente l'environnement de développement matériel et log
 | **bcrypt** | 5.x | Bibliothèque de hashage sécurisé des mots de passe |
 | **Multer** | 1.x | Middleware pour le traitement des uploads de fichiers (multipart/form-data) |
 | **Nodemailer** | 6.x | Module d'envoi d'emails (vérification, notifications) |
+| **Stripe** | 17.x | SDK de paiement en ligne sécurisé |
 | **Helmet** | 8.x | Middleware de sécurité pour les en-têtes HTTP |
 | **Morgan** | 1.x | Middleware de journalisation des requêtes HTTP |
 | **CORS** | 2.x | Middleware de gestion des requêtes cross-origin |
 
-### 6.2.3 Intelligence Artificielle
+*Tableau 33 : Technologies Backend*
+
+### 8.5.3 Intelligence Artificielle
 
 | Technologie | Description |
 |------------|-------------|
-| **Groq SDK** | Client pour accéder aux modèles d'IA Groq (inférence ultra-rapide) |
-| **LLaMA 3.3-70B-Versatile** | Modèle de langage utilisé pour la génération des tests de placement et le chatbot |
-| **pdf-parse** | Extraction de texte des PDF pour le contexte IA des cours |
+| **Groq SDK** | Client pour accéder aux modèles d'IA Groq (inférence ultra-rapide, < 500ms de latence) |
+| **LLaMA 3.3-70B-Versatile** | Modèle de langage utilisé pour la génération des tests de placement, la génération de quiz, le chatbot pédagogique et les recommandations personnalisées |
+| **pdf-parse** | Extraction de texte des fichiers PDF pour le contexte IA (quiz et chatbot) |
 
-### 6.2.4 Statistiques du projet
+*Tableau 34 : Technologies Intelligence Artificielle*
+
+### 8.5.4 Statistiques du projet
 
 | Métrique | Valeur |
 |----------|--------|
@@ -956,16 +1797,15 @@ Ce dernier chapitre présente l'environnement de développement matériel et log
 | **Controllers Express** | 17 controllers |
 | **Routes API** | 17 fichiers de routes |
 | **Modèles Prisma** | 28 modèles |
+| **Fonctionnalités IA** | 5 (Chatbot, Quiz IA, Test placement IA, Recommandations, Extraction PDF) |
 | **Dépendances Frontend** | 17 packages |
 | **Dépendances Backend** | 16 packages |
 
-*Table 18 : Technologies utilisées*
-
-> *Figure 40 : Schéma de la base de données (Prisma)*
+*Tableau 35 : Statistiques du projet*
 
 ## Conclusion
 
-Ce chapitre a présenté l'ensemble des outils et technologies utilisés pour la réalisation de la plateforme EDU PLUS Academy. Le choix de technologies modernes (React 19, TypeScript, Prisma 7, Groq AI) nous a permis de livrer une application performante, maintenable et évolutive.
+Ce dernier chapitre a abouti à la version complète et finalisée de la plateforme EDU PLUS Academy. Le système de gamification ajoute une dimension motivationnelle qui distingue la plateforme des solutions existantes. L'environnement technique moderne, basé sur des technologies de pointe (React 19, TypeScript, Prisma 7, Groq AI), garantit une application performante, maintenable et évolutive.
 
 ---
 
@@ -973,295 +1813,88 @@ Ce chapitre a présenté l'ensemble des outils et technologies utilisés pour la
 
 Dans le cadre de notre projet de fin d'études réalisé au sein de **Smart Tech Mahdia**, nous avons conçu et développé **EDU PLUS Academy**, une plateforme web e-learning complète destinée au marché éducatif tunisien.
 
-Ce rapport a détaillé l'ensemble des étapes de la réalisation de ce projet, en suivant la méthodologie **SCRUM** :
+Ce rapport a détaillé l'ensemble des étapes de la réalisation de ce projet, en suivant la méthodologie **SCRUM** avec une organisation par fonctionnalité :
 
-- **Le premier chapitre** a posé le cadre général du projet, identifié la problématique du marché éducatif tunisien et justifié la pertinence de notre solution.
+- **Le premier chapitre** a posé le cadre général du projet, identifié la problématique du marché éducatif tunisien et justifié la pertinence de notre solution face aux limites des plateformes existantes.
 
-- **Le deuxième chapitre** (Sprint 0) a permis de définir les besoins fonctionnels et non fonctionnels, concevoir l'architecture technique trois-tiers et planifier le découpage en sprints avec un backlog de 20 User Stories.
+- **Le deuxième chapitre** (Sprint 0) a permis de définir les besoins fonctionnels et non fonctionnels, concevoir l'architecture technique trois-tiers et planifier le découpage en sprints avec un backlog de 21 User Stories.
 
-- **Le troisième chapitre** (Sprint 1) a abouti aux fondations de la plateforme : un système d'inscription avec vérification par email, une authentification sécurisée par JWT, une gestion de packs d'apprentissage et un test de placement linguistique innovant généré par intelligence artificielle (Groq AI / LLaMA 3.3).
+- **Le troisième chapitre** (Sprint 1) a abouti aux fondations de la plateforme : un système d'inscription multi-étapes avec vérification par email, une authentification sécurisée par JWT, une gestion de packs d'apprentissage adaptés aux cycles tunisiens et un système de paiement double (Stripe et RIB).
 
-- **Le quatrième chapitre** (Sprint 2) a livré le cœur pédagogique : un système complet de création de cours multimédia (vidéo, PDF, audio, texte), un espace étudiant avec suivi de progression, un système de quiz et un chatbot IA contextuel.
+- **Le quatrième chapitre** (Sprint 2) a livré le cœur pédagogique : un système complet de création de cours multimédia par les formateurs (vidéo, PDF, audio, texte) et un espace étudiant riche avec suivi de progression détaillé.
 
-- **Le cinquième chapitre** (Sprint 3) a finalisé la plateforme avec les fonctionnalités avancées : messagerie en temps réel via Socket.IO, sessions live vidéo via Jitsi Meet, un tableau de bord administrateur complet avec gestion des classes, abonnements et statistiques Business Intelligence. Ce sprint a également intégré un **système de gamification** complet (XP, niveaux, 16 badges, séries d'activité, classement) ainsi qu'un **centre d'aide** avec FAQ interactive et contacts administration.
+- **Le cinquième chapitre** (Sprint 3) a construit le système d'évaluation complet : création de quiz manuels et par intelligence artificielle, passage par les étudiants, analytics pour les formateurs, et un test de placement linguistique innovant généré par Groq AI (LLaMA 3.3).
 
-- **Le sixième chapitre** a présenté l'environnement technique et les technologies modernes utilisées, totalisant plus de **32 800 lignes de code** réparties sur **28 modèles de données**, **36 pages** et **33 composants React**.
+- **Le sixième chapitre** (Sprint 4) a enrichi la plateforme de dimensions interactives : messagerie en temps réel via Socket.IO, sessions vidéo en direct via Jitsi Meet, chatbot IA contextuel (EduBot) avec streaming SSE, et recommandations personnalisées.
+
+- **Le septième chapitre** (Sprint 5) a centralisé la supervision avec un espace administrateur complet, un système de notifications ciblées et un module Business Intelligence avec indicateurs de performance avancés et graphiques interactifs.
+
+- **Le huitième chapitre** (Sprint 6) a finalisé la plateforme avec un système de gamification motivant (XP, niveaux, 16 badges, classement), un centre d'aide avec FAQ interactive, et a présenté l'environnement technique totalisant plus de **32 800 lignes de code** réparties sur **28 modèles de données**, **36 pages** et **33 composants React**.
 
 Ce stage a été pour nous une expérience extrêmement enrichissante, tant sur le plan technique que professionnel. Il nous a permis de :
 
-- **Approfondir** nos compétences en développement full-stack avec des technologies de pointe
-- **Découvrir** l'intégration de l'intelligence artificielle dans des applications web
+- **Maîtriser** le développement full-stack avec des technologies de pointe (React 19, TypeScript, Prisma 7)
+- **Intégrer** l'intelligence artificielle dans une application web de production (5 fonctionnalités IA)
 - **Pratiquer** la méthodologie Agile SCRUM dans un contexte professionnel réel
-- **Renforcer** notre capacité à travailler en binôme et à gérer un projet complexe
+- **Implémenter** la communication en temps réel avec WebSocket (Socket.IO)
+- **Renforcer** notre capacité à travailler en binôme et à gérer un projet complexe de bout en bout
 
 ### Perspectives
 
-Comme perspectives d'amélioration, nous proposons :
+Comme perspectives d'amélioration et d'évolution, nous proposons :
 
-1. **Application mobile** : Développer une version mobile native (React Native) pour un accès encore plus flexible
-2. **Paiement en ligne** : Intégrer un module de paiement sécurisé (Stripe, Flouci) pour les abonnements
-3. **Analyse IA avancée** : Utiliser l'IA pour générer des recommandations de cours personnalisées basées sur le profil de gamification
-4. **Multi-tenant** : Adapter la plateforme pour servir plusieurs établissements indépendants
-5. **Forum de discussion** : Ajouter un espace d'échange communautaire entre étudiants
-6. **Gamification avancée** : Étendre le système avec des défis hebdomadaires, des récompenses saisonnières et des compétitions inter-groupes
+1. **Application mobile** : Développer une version mobile native (React Native) pour un accès encore plus flexible à la plateforme
+2. **Analyse IA avancée** : Exploiter les données de gamification pour générer des parcours d'apprentissage adaptatifs
+3. **Multi-tenant** : Adapter la plateforme pour servir plusieurs établissements éducatifs de manière indépendante
+4. **Forum de discussion** : Ajouter un espace d'échange communautaire entre étudiants d'un même groupe
+5. **Gamification avancée** : Étendre le système avec des défis hebdomadaires, des récompenses saisonnières et des compétitions inter-groupes
+6. **Certificats numériques** : Délivrer des attestations de complétion vérifiables pour les cours terminés
+7. **Internationalisation** : Supporter l'arabe et d'autres langues dans l'interface utilisateur
 
 ---
 
 # Bibliographie / Webographie
 
-[1] Documentation React : https://react.dev/ [Consulté en 2025]
+[1] Documentation officielle de React — https://react.dev/ [Consulté en 2025]
 
-[2] Documentation TypeScript : https://www.typescriptlang.org/docs/ [Consulté en 2025]
+[2] Documentation officielle de TypeScript — https://www.typescriptlang.org/docs/ [Consulté en 2025]
 
-[3] Documentatio
+[3] Documentation officielle de Vite — https://vite.dev/guide/ [Consulté en 2025]
 
-# Chapitre 5 : Sprint 3 — Fonctionnalités avancées et administration
+[4] Documentation officielle de Tailwind CSS — https://tailwindcss.com/docs [Consulté en 2025]
 
-## Introduction
+[5] Documentation officielle de Prisma ORM — https://www.prisma.io/docs [Consulté en 2025]
 
-Ce troisième et dernier sprint de développement couvre les fonctionnalités avancées de la plateforme : la messagerie en temps réel, les sessions live vidéo, le tableau de bord administrateur complet, le chatbot IA, les statistiques Business Intelligence, le **système de gamification** (XP, niveaux, badges, classement) et le **centre d'aide** avec FAQ interactive.
+[6] Documentation officielle d'Express.js — https://expressjs.com/ [Consulté en 2025]
 
-## 5.1 Backlog du Sprint 3
+[7] Documentation officielle de Socket.IO — https://socket.io/docs/ [Consulté en 2025]
 
-| ID | User Story | Tâches |
-|----|-----------|--------|
-| US12 | Messagerie temps réel | 12.A Conception |
-| | | 12.B Intégration Socket.IO (serveur et client) |
-| | | 12.C Développement de la page MessagesPage |
-| | | 12.D Développement de l'API conversations et messages |
-| | | 12.E Tests |
-| US13 | Sessions live | 13.A Conception |
-| | | 13.B Intégration Jitsi Meet SDK |
-| | | 13.C Développement de la planification de sessions |
-| | | 13.D Tests |
-| US14-17 | Administration | 14.A Conception du dashboard admin |
-| | | 14.B Développement gestion utilisateurs |
-| | | 14.C Développement gestion classes/groupes |
-| | | 14.D Développement gestion abonnements |
-| | | 14.E Développement affectation formateurs |
-| | | 14.F Tests |
-| US18 | Business Intelligence | 18.A Développement des statistiques (Chart.js) |
-| | | 18.B Tests |
-| US19 | Chatbot IA | 19.A Intégration Groq AI contextuel |
-| | | 19.B Développement interface chat IA |
-| | | 19.C Tests |
-| US20 | Gamification | 20.A Conception du système XP/niveaux/badges |
-| | | 20.B Développement backend (gamificationService) |
-| | | 20.C Développement des composants (LeaderboardWidget, badges, classement) |
-| | | 20.D Tests |
-| US21 | Centre d'aide | 21.A Développement FAQ et contacts (SupportSection) |
-| | | 21.B Tests |
+[8] Documentation officielle de PostgreSQL — https://www.postgresql.org/docs/ [Consulté en 2025]
 
-*Table 13 : Backlog du Sprint 3*
+[9] Documentation de Groq AI — https://console.groq.com/docs [Consulté en 2025]
 
-## 5.2 Spécifications fonctionnelles et diagrammes de cas d'utilisation
+[10] Documentation de Jitsi Meet — https://jitsi.github.io/handbook/ [Consulté en 2025]
 
-### 5.2.1 Diagramme de cas d'utilisation global — Sprint 3
+[11] Documentation officielle de Stripe — https://docs.stripe.com/ [Consulté en 2025]
 
-> *Figure 27 : Diagramme de cas d'utilisation global — Sprint 3*
+[12] Documentation de Framer Motion — https://motion.dev/ [Consulté en 2025]
 
-### 5.2.2 Le cas d'utilisation « Messagerie en temps réel »
+[13] Documentation officielle de Node.js — https://nodejs.org/docs/ [Consulté en 2025]
 
-> *Figure 28 : Diagramme du cas d'utilisation « Messagerie en temps réel »*
+[14] Documentation de JSON Web Tokens — https://jwt.io/introduction [Consulté en 2025]
 
-| Cas d'utilisation | Envoyer un message en temps réel |
-|-------------------|----------------------------------|
-| **Acteurs** | Étudiant, Formateur |
-| **Pré-condition** | L'utilisateur est authentifié et membre d'un groupe |
-| **Post-condition** | Le message est envoyé et reçu instantanément par les membres du groupe |
-| **Scénario principal** | 1. L'utilisateur accède à la page Messages |
-| | 2. Le système affiche les conversations de ses groupes |
-| | 3. L'utilisateur sélectionne une conversation |
-| | 4. Le système charge l'historique des messages |
-| | 5. L'utilisateur saisit et envoie un message (texte ou fichier) |
-| | 6. Le message est transmis via Socket.IO à tous les membres connectés |
-| | 7. Le message est persisté dans la base de données |
-| **Scénario alternatif** | L'utilisateur peut envoyer des fichiers (images, documents) |
+[15] Documentation de Recharts — https://recharts.org/en-US/api [Consulté en 2025]
 
-*Table 14 : Description textuelle « Envoyer un message »*
+[16] Documentation de Multer — https://github.com/expressjs/multer [Consulté en 2025]
 
-### 5.2.3 Le cas d'utilisation « Administration des classes »
+[17] Documentation de Nodemailer — https://nodemailer.com/ [Consulté en 2025]
 
-> *Figure 29 : Diagramme du cas d'utilisation « Administration »*
+[18] Documentation de Lucide Icons — https://lucide.dev/guide/ [Consulté en 2025]
 
-| Cas d'utilisation | Gérer les classes et groupes |
-|-------------------|------------------------------|
-| **Acteurs** | Administrateur |
-| **Pré-condition** | L'admin est authentifié avec le rôle ADMIN |
-| **Post-condition** | Les groupes sont créés/modifiés et les étudiants sont affectés |
-| **Scénario principal** | 1. L'admin accède à la page ClassManagement |
-| | 2. Le système affiche les niveaux avec leurs groupes |
-| | 3. L'admin peut créer un nouveau groupe pour un niveau |
-| | 4. L'admin peut affecter des étudiants non assignés aux groupes |
-| | 5. L'admin peut consulter les détails d'un groupe (étudiants, formateur, cours) |
-| | 6. L'admin peut créer des groupes individuels (isIndividual) pour les abonnements individuels |
-| **Scénario alternatif** | Si un groupe est plein, le système en crée un nouveau automatiquement |
+[19] K. Schwaber et J. Sutherland, « The Scrum Guide », Scrum.org, 2020. https://scrumguides.org/ [Consulté en 2025]
 
-*Table 15 : Description textuelle « Gérer les classes »*
+[20] « UML 2.5.1 Specification », Object Management Group (OMG), 2017. https://www.omg.org/spec/UML/ [Consulté en 2025]
 
-### 5.2.4 Le cas d'utilisation « Consulter la gamification »
+[21] Meta AI, « LLaMA: Open and Efficient Foundation Language Models », 2023. https://ai.meta.com/llama/ [Consulté en 2025]
 
-> *Figure 30 : Diagramme du cas d'utilisation « Gamification »*
-
-| Cas d'utilisation | Consulter son profil de gamification et le classement |
-|-------------------|-------------------------------------------------------|
-| **Acteurs** | Étudiant |
-| **Pré-condition** | L'étudiant est authentifié et a une souscription active |
-| **Post-condition** | Le profil de gamification est affiché avec XP, niveau, badges et classement |
-| **Scénario principal** | 1. L'étudiant accède au tableau de bord |
-| | 2. Le widget LeaderboardWidget affiche le classement et le rang de l'étudiant |
-| | 3. L'étudiant peut cliquer pour accéder à la page Classement complète |
-| | 4. Le système affiche : XP total, niveau actuel, série d'activité, badges débloqués |
-| | 5. Le classement est affiché avec avatars, niveaux et XP des autres étudiants |
-| | 6. L'étudiant peut filtrer le classement (global ou par groupe) |
-| **Scénario alternatif** | Si l'étudiant n'a pas encore de profil, le système en crée un avec 0 XP |
-
-*Table 16 : Description textuelle « Consulter la gamification »*
-
-### 5.2.5 Le cas d'utilisation « Accéder au centre d'aide »
-
-| Cas d'utilisation | Accéder au centre d'aide et FAQ |
-|-------------------|----------------------------------|
-| **Acteurs** | Étudiant, Formateur |
-| **Pré-condition** | L'utilisateur est authentifié |
-| **Post-condition** | L'utilisateur obtient les réponses à ses questions ou les coordonnées de contact |
-| **Scénario principal** | 1. L'utilisateur accède au centre d'aide (via le menu profil ou l'icône flottante) |
-| | 2. Le système affiche la FAQ interactive organisée par catégories |
-| | 3. L'utilisateur peut rechercher dans les questions fréquentes |
-| | 4. L'utilisateur peut consulter les coordonnées de contact (téléphone, email, adresse) |
-| **Scénario alternatif** | L'utilisateur non authentifié peut accéder via l'icône flottante sur les pages publiques |
-
-*Table 17 : Description textuelle « Accéder au centre d'aide »*
-
-## 5.3 Diagrammes de séquence
-
-### 5.3.1 Diagramme de séquence « Chat en temps réel »
-
-1. **Utilisateur** → se connecte au **serveur Socket.IO** via WebSocket
-2. **Backend** → authentifie le token JWT et associe le socket à l'utilisateur
-3. **Utilisateur** → rejoint les rooms de ses groupes (`joinRoom`)
-4. **Utilisateur** → envoie un message via `socket.emit('sendMessage', data)`
-5. **Backend** → persiste le message dans **PostgreSQL** (table Message)
-6. **Backend** → diffuse le message aux membres via `io.to(roomId).emit('newMessage')`
-7. **Tous les membres connectés** reçoivent le message en temps réel
-8. Les membres déconnectés voient le message à leur prochaine connexion
-
-> *Figure 31 : Diagramme de séquence « Chat en temps réel »*
-
-### 5.3.2 Diagramme de séquence « Gestion des classes (admin) »
-
-1. **Admin** → accède à ClassManagement depuis le **Dashboard Admin**
-2. **Frontend** → GET `/api/admin/levels` + `/api/admin/users?unassigned=true`
-3. **Backend** → retourne les niveaux avec groupes, packs et étudiants
-4. **Admin** → sélectionne un niveau et un groupe
-5. **Admin** → affecte un étudiant au groupe
-6. **Frontend** → POST `/api/admin/groups/:id/assign` avec userId
-7. **Backend** → vérifie la capacité, ajoute l'étudiant via Prisma
-8. **Backend** → crée les enrollments pour les cours du groupe
-
-> *Figure 32 : Diagramme de séquence « Gestion des classes (admin) »*
-
-### 5.3.3 Diagramme de séquence « Gamification — Attribution d'XP et badges »
-
-1. **Étudiant** → complète une leçon / un cours / un quiz via le **Frontend**
-2. **Frontend** → POST `/api/lessons/:id/complete` (ou `/api/quiz/submit`)
-3. **Backend** → met à jour la progression dans **PostgreSQL**
-4. **Backend** → appelle `gamificationService.awardXP(userId, action)`
-5. **gamificationService** → incrémente `totalXp`, met à jour `currentStreak` et `lastActiveDate`
-6. **gamificationService** → vérifie les seuils de badges (`ACHIEVEMENT_DEFS`)
-7. Si un badge est débloqué → **Backend** crée un `UserAchievement` et émet un événement **Socket.IO** (`achievement:unlocked`)
-8. Si le niveau change → **Backend** émet un événement **Socket.IO** (`level:up`)
-9. **Frontend** → affiche une notification animée (toast) avec le badge ou le nouveau niveau
-10. **Classement** → le leaderboard est recalculé automatiquement par `totalXp` DESC
-
-> *Figure 33 : Diagramme de séquence « Gamification — Attribution d'XP »*
-
-## 5.4 Codage et tests
-
-### 5.4.1 Technologies spécifiques au Sprint 3
-
-- **WebSocket** : Socket.IO (communication bidirectionnelle temps réel)
-- **Vidéoconférence** : @jitsi/react-sdk (intégration Jitsi Meet)
-- **Graphiques** : Chart.js + react-chartjs-2 (statistiques Business Intelligence)
-- **IA contextuelle** : Groq SDK (chatbot par cours avec contexte PDF/texte)
-- **Sécurité** : Helmet (en-têtes HTTP sécurisés), middleware auth par rôle
-- **Gamification** : Service dédié (gamificationService.ts) avec 16 achievements, 6 niveaux, système de streaks
-
-### 5.4.2 Interfaces réalisées
-
-**Messagerie en temps réel**
-
-Interface de chat complète avec :
-- Liste des conversations (groupes) dans la barre latérale
-- Zone de messages avec scroll infini
-- Indicateur de présence en ligne
-- Support des fichiers et images
-- Indicateur de message non lu
-
-> *Figure 34 : Interface — Messagerie*
-
-**Administration des classes**
-
-Interface d'administration avec :
-- Vue hiérarchique : Niveaux > Groupes > Étudiants
-- Drag-and-drop pour l'affectation des étudiants
-- Badges visuels : groupes individuels en violet, groupes pleins en rouge
-- Modal de détail par étudiant avec abonnements et progression
-- Filtres par pack, niveau et type d'abonnement
-
-> *Figure 35 : Interface — Administration des classes*
-
-**Sessions live Jitsi Meet**
-
-Intégration de vidéoconférence avec :
-- Planification de sessions (date, heure, durée, groupe)
-- Génération automatique du nom de salle Jitsi
-- Intégration du SDK Jitsi Meet dans un composant React
-- Statuts de session : SCHEDULED, LIVE, COMPLETED
-
-> *Figure 36 : Interface — Sessions live Jitsi*
-
-**Tableau de bord administrateur**
-
-Dashboard complet avec :
-- Vue d'ensemble (AdminOverview) : statistiques globales, graphiques Chart.js
-- Gestion des utilisateurs (Users) : CRUD, vérification, changement de rôle
-- Gestion des cours (Courses) : supervision, publication
-- Gestion des inscriptions (Enrollments)
-- Gestion des tests de placement (TestManagement)
-- Paiements et abonnements (Payments)
-- Business Intelligence : graphiques de revenus, inscriptions par mois, répartition par pack
-- Système de gamification : XP, niveaux, badges, séries d'activité et classement
-- Centre d'aide : FAQ interactive et contacts administration
-- Notifications système
-
-> *Figure 37 : Interface — Tableau de bord administrateur*
-
-**Système de gamification**
-
-Système de motivation intégré avec :
-- **6 niveaux** progressifs : Débutant (🌱) → Apprenti (📘) → Explorateur (🧭) → Savant (🎓) → Expert (💎) → Maître (👑)
-- **16 badges** répartis en 5 catégories : Leçons, Cours, Quiz, Séries d'activité, Jalons XP
-- **Widget LeaderboardWidget** dans le tableau de bord étudiant avec classement temps réel
-- **Page Classement** complète avec filtres (global/groupe), recherche, avatars et animations
-- **Attribution automatique** d'XP : +10 par leçon, +50 par cours, +25 par quiz réussi, +5 par jour de série
-- **Notifications temps réel** via Socket.IO lors du déverrouillage d'un badge ou d'un changement de niveau
-
-> *Figure 38 : Interface — Système de gamification et classement*
-
-**Centre d'aide**
-
-Interface d'assistance avec :
-- FAQ interactive organisée par catégories (Inscription, Cours, Paiement, Technique)
-- Recherche instantanée dans les questions fréquentes
-- Coordonnées de contact : téléphone, email, adresse physique
-- Icône d'aide flottante (SupportHelper) sur les pages publiques
-- Accès depuis le menu profil dans le dashboard
-
-> *Figure 39 : Interface — Centre d'aide et FAQ*
-
-## Conclusion
-
-Ce dernier sprint a abouti à la version complète de la plateforme EDU PLUS Academy, avec l'ensemble des fonctionnalités avancées : messagerie temps réel, sessions live, administration complète, intelligence artificielle, **système de gamification** (XP, niveaux, 16 badges, classement) et **centre d'aide** avec FAQ interactive. Le chapitre suivant présentera l'environnement de développement et les technologies utilisées.
-
----
+[22] Neon, « Serverless Postgres — Neon Documentation », 2024. https://neon.tech/docs [Consulté en 2025]
