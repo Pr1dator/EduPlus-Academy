@@ -44,6 +44,14 @@ export const testService = {
         });
         return response.data;
     },
+    getPendingReviews: async () => {
+        const response = await api.get('/tests/reviews/pending');
+        return response.data;
+    },
+    reviewTest: async (resultId: number, data: { openEndedScores: Record<number, number>; reviewerComments: string; finalScore: number; assignedLevel: string }) => {
+        const response = await api.post(`/tests/reviews/${resultId}`, data);
+        return response.data;
+    },
 
     // Student
     getActiveTest: async (language?: string) => {

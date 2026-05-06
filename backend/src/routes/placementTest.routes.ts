@@ -14,7 +14,9 @@ import {
     importQuestions,
     getAvailability,
     getActiveTest,
-    submitTest
+    submitTest,
+    reviewPlacementTest,
+    getPendingPlacementReviews,
 } from '../controllers/placementTest.controller';
 import { authMiddleware, adminMiddleware } from '../middleware/auth.middleware';
 
@@ -58,5 +60,9 @@ router.put('/questions/:id', authMiddleware, adminMiddleware, updateQuestion);
 router.delete('/questions/:id', authMiddleware, adminMiddleware, deleteQuestion);
 router.delete('/:id', authMiddleware, adminMiddleware, deleteTest);
 router.post('/import/:testId', authMiddleware, adminMiddleware, upload.single('file'), importQuestions);
+
+// Review routes (admin only)
+router.get('/reviews/pending', authMiddleware, adminMiddleware, getPendingPlacementReviews);
+router.post('/reviews/:resultId', authMiddleware, adminMiddleware, reviewPlacementTest);
 
 export default router;

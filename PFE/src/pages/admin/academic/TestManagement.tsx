@@ -126,6 +126,7 @@ const TestManagement: React.FC = () => {
         if (!selectedTest) return;
         const newQuestion = {
             questionText: 'Nouvelle Question ?',
+            questionType: 'QCM',
             options: ['Option 1', 'Option 2', 'Option 3', 'Option 4'],
             correctOption: 0,
             order: (selectedTest.questions?.length || 0) + 1
@@ -453,55 +454,80 @@ const TestManagement: React.FC = () => {
                                         {editingQuestionId === q.id ? (
                                             <div className="space-y-6">
                                                 <div>
-                                                    <label className="text-xs font-black text-subtle uppercase tracking-widest block mb-2">Question Text</label>
+                                                    <label className="text-xs font-black text-subtle uppercase tracking-widest block mb-2">Type de Question</label>
+                                                    <select
+                                                        value={editBuffer.questionType || 'QCM'}
+                                                        onChange={(e) => setEditBuffer({ ...editBuffer, questionType: e.target.value })}
+                                                        className="w-full bg-card border border-divider rounded-xl px-4 py-3 text-heading focus:border-riot-teal transition-all text-sm font-bold mb-4"
+                                                    >
+                                                        <option value="QCM">QCM (Choix Multiple)</option>
+                                                        <option value="OPEN_ENDED">Question Ouverte</option>
+                                                    </select>
+                                                </div>
+                                                <div>
+                                                    <label className="text-xs font-black text-subtle uppercase tracking-widest block mb-2">Texte de la Question</label>
                                                     <textarea
                                                         value={editBuffer.questionText}
                                                         onChange={(e) => setEditBuffer({ ...editBuffer, questionText: e.target.value })}
                                                         className="w-full bg-elevated border border-divider rounded-xl px-4 py-3 text-heading focus:border-riot-teal transition-all text-sm font-bold min-h-[80px]"
                                                     />
                                                 </div>
-                                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                                    {editBuffer.options.map((opt: string, optIdx: number) => (
-                                                        <div key={optIdx} className="space-y-2">
-                                                            <div className="flex items-center justify-between">
-                                                                <label className="text-xs font-black text-subtle uppercase tracking-widest">Option {optIdx + 1}</label>
-                                                                <button
-                                                                    onClick={() => setEditBuffer({ ...editBuffer, correctOption: optIdx })}
-                                                                    className={`text-[11px] font-black px-2 py-0.5 rounded-full border transition-all ${editBuffer.correctOption === optIdx ? 'bg-emerald-500/20 border-emerald-500 text-emerald-500' : 'bg-card border-divider text-slate-600'}`}
-                                                                >
-                                                                    CORRECTE
-                                                                </button>
+                                                {editBuffer.questionType !== 'OPEN_ENDED' && (
+                                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                                                        {editBuffer.options.map((opt: string, optIdx: number) => (
+                                                            <div key={optIdx} className="space-y-2">
+                                                                <div className="flex items-center justify-between">
+                                                                    <label className="text-xs font-black text-subtle uppercase tracking-widest">Option {optIdx + 1}</label>
+                                                                    <button
+                                                                        onClick={() => setEditBuffer({ ...editBuffer, correctOption: optIdx })}
+                                                                        className={`text-[11px] font-black px-2 py-0.5 rounded-full border transition-all ${editBuffer.correctOption === optIdx ? 'bg-emerald-500/20 border-emerald-500 text-emerald-500' : 'bg-card border-divider text-slate-600'}`}
+                                                                    >
+                                                                        CORRECTE
+                                                                    </button>
+                                                                </div>
+                                                                <input
+                                                                    type="text"
+                                                                    value={opt}
+                                                                    onChange={(e) => {
+                                                                        const newOpts = [...editBuffer.options];
+                                                                        newOpts[optIdx] = e.target.value;
+                                                                        setEditBuffer({ ...editBuffer, options: newOpts });
+                                                                    }}
+                                                                    className="w-full bg-riot-obsidian border border-divider-soft rounded-xl px-4 py-3 text-heading focus:border-riot-teal transition-all text-xs"
+                                                                />
                                                             </div>
-                                                            <input
-                                                                type="text"
-                                                                value={opt}
-                                                                onChange={(e) => {
-                                                                    const newOpts = [...editBuffer.options];
-                                                                    newOpts[optIdx] = e.target.value;
-                                                                    setEditBuffer({ ...editBuffer, options: newOpts });
-                                                                }}
-                                                                className="w-full bg-riot-obsidian border border-divider-soft rounded-xl px-4 py-3 text-heading focus:border-riot-teal transition-all text-xs"
-                                                            />
-                                                        </div>
-                                                    ))}
-                                                </div>
+                                                        ))}
+                                                    </div>
+                                                )}
                                             </div>
                                         ) : (
                                             <div>
-                                                <p className="text-heading font-black mb-6 text-lg italic tracking-tight">{q.questionText}</p>
-                                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                                    {q.options.map((opt: string, optIdx: number) => (
-                                                        <div
-                                                            key={optIdx}
-                                                            className={`p-4 rounded-xl border text-sm font-black uppercase tracking-wider transition-all ${optIdx === q.correctOption
-                                                                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-500'
-                                                                : 'bg-card border-divider-soft text-subtle'
-                                                                }`}
-                                                        >
-                                                            <span className="opacity-30 mr-2">{String.fromCharCode(65 + optIdx)}.</span> {opt}
-                                                        </div>
-                                                    ))}
+                                                <div className="flex items-center gap-2 mb-2">
+                                                    <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${q.questionType === 'OPEN_ENDED' ? 'bg-purple-500/10 text-purple-400' : 'bg-logo-blue/10 text-logo-blue'}`}>
+                                                        {q.questionType === 'OPEN_ENDED' ? 'Ouverte' : 'QCM'}
+                                                    </span>
                                                 </div>
+                                                <p className="text-heading font-black mb-6 text-lg italic tracking-tight">{q.questionText}</p>
+                                                
+                                                {q.questionType !== 'OPEN_ENDED' ? (
+                                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                                        {q.options.map((opt: string, optIdx: number) => (
+                                                            <div
+                                                                key={optIdx}
+                                                                className={`p-4 rounded-xl border text-sm font-black uppercase tracking-wider transition-all ${optIdx === q.correctOption
+                                                                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-500'
+                                                                    : 'bg-card border-divider-soft text-subtle'
+                                                                    }`}
+                                                            >
+                                                                <span className="opacity-30 mr-2">{String.fromCharCode(65 + optIdx)}.</span> {opt}
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                ) : (
+                                                    <div className="p-4 rounded-xl border border-dashed border-divider-soft text-sm font-bold text-subtle italic bg-white/[0.02]">
+                                                        L'étudiant devra rédiger une réponse libre à cette question.
+                                                    </div>
+                                                )}
                                             </div>
                                         )}
                                     </motion.div>

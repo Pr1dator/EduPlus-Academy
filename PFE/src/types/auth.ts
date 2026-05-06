@@ -31,6 +31,7 @@ export interface User {
         language: 'FRENCH' | 'ENGLISH' | 'ITALIAN' | 'SPANISH' | 'GERMAN';
         score: number;
         assignedLevel: string;
+        status?: string;
     }>;
 }
 

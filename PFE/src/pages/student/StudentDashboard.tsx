@@ -13,7 +13,7 @@ import { useAuth } from '../../context/AuthContext';
 import LanguageTest from '../shared/LanguageTest';
 import NotificationCenter from '../shared/NotificationCenter';
 import api from '../../lib/api';
-import { Zap, BookOpen, ClipboardCheck, Trophy, Sparkles, Bot, RefreshCw, ArrowRight, ChevronDown, ChevronUp } from 'lucide-react';
+import { Zap, BookOpen, ClipboardCheck, Trophy, Sparkles, Bot, RefreshCw, ArrowRight, ChevronDown, ChevronUp, Hourglass } from 'lucide-react';
 import GamificationWidget from '../../components/dashboard/GamificationWidget';
 import LeaderboardWidget from '../../components/dashboard/LeaderboardWidget';
 import LeaderboardPage from './LeaderboardPage';
@@ -128,11 +128,18 @@ const StudentDashboard: React.FC = () => {
             .filter((lang): lang is ('FRENCH' | 'ENGLISH' | 'ITALIAN' | 'SPANISH' | 'GERMAN') => lang !== null);
     }, [user?.subscriptions]);
 
-    // Filter out languages already tested
+    // Filter out languages already tested (exclude PENDING_REVIEW from "completed")
     const remainingLanguages = React.useMemo(() => {
-        const testedLanguages = user?.testResults?.map((r: any) => r.language) || [];
+        const testedLanguages = user?.testResults
+            ?.filter((r: any) => r.status !== 'PENDING_REVIEW')
+            ?.map((r: any) => r.language) || [];
         return Array.from(new Set(requiredLanguages.filter(lang => !testedLanguages.includes(lang as any))));
     }, [requiredLanguages, user?.testResults]);
+
+    // Detect pending review tests
+    const pendingReviewTests = React.useMemo(() => {
+        return user?.testResults?.filter((r: any) => r.status === 'PENDING_REVIEW') || [];
+    }, [user?.testResults]);
 
     const showPlacementPrompt = user?.isPaymentVerified && remainingLanguages.length > 0;
 
@@ -201,6 +208,40 @@ const StudentDashboard: React.FC = () => {
                                 >
                                     Passer le test
                                 </button>
+                            </motion.div>
+                        )}
+
+                        {/* Pending Review Banner */}
+                        {pendingReviewTests.length > 0 && (
+                            <motion.div
+                                initial={{ opacity: 0, x: -20 }}
+                                animate={{ opacity: 1, x: 0 }}
+                                className="p-8 rounded-[2.5rem] bg-amber-500/10 border border-amber-500/20 flex flex-col md:flex-row justify-between items-center gap-6 shadow-2xl shadow-amber-500/5"
+                            >
+                                <div className="flex items-start gap-4">
+                                    <div className="w-12 h-12 rounded-2xl bg-amber-500/20 flex items-center justify-center flex-shrink-0">
+                                        <Hourglass size={22} className="text-amber-400" />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <h3 className="text-xl font-black text-heading">Test(s) en Attente de Correction</h3>
+                                        <p className="text-body font-medium text-sm">
+                                            {pendingReviewTests.length === 1
+                                                ? 'Votre test de niveau a été soumis et est en attente de correction par l\'administration. Vous recevrez votre niveau attribué après examen.'
+                                                : `${pendingReviewTests.length} tests de niveau sont en attente de correction. Vos niveaux seront attribués après examen par l'administration.`
+                                            }
+                                        </p>
+                                        <div className="flex flex-wrap gap-2 mt-1">
+                                            {pendingReviewTests.map((t: any) => {
+                                                const langName = t.language === 'FRENCH' ? 'Français' : t.language === 'ENGLISH' ? 'Anglais' : t.language === 'ITALIAN' ? 'Italien' : t.language === 'SPANISH' ? 'Espagnol' : t.language === 'GERMAN' ? 'Allemand' : t.language;
+                                                return (
+                                                    <span key={t.id} className="px-3 py-1 rounded-full bg-amber-400/15 text-amber-300 text-[10px] font-black uppercase tracking-widest border border-amber-400/20">
+                                                        {langName} — En attente
+                                                    </span>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+                                </div>
                             </motion.div>
                         )}
 

@@ -5,7 +5,7 @@ const testimonials = [
     {
         name: 'Emna Sakka',
         role: 'Data Analyst chez TechCorp',
-        content: 'EduPlus Academy a transformé ma carrière. Le module BI ne ressemble à rien de ce que j\'ai vu sur d\'autres plateformes.',
+        content: 'EduPlus Academy a transformé ma carrière.',
     },
     {
         name: 'Rahma Zouari',

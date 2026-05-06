@@ -73,4 +73,13 @@ PORT=5000
 NODE_ENV=development
 CORS_ORIGIN=http://localhost:5173
 DATABASE_URL="postgresql://postgres:kalikali@localhost:5432/eduplus?schema=public"
+
 ```
+
+The 5 Layers
+Layer	What it does	Where
+1. Rate Limiting	20 msgs/min per user — prevents API abuse	Middleware
+2. Input Sanitization	2000 char max, strips control chars, validates type	Middleware
+3. Prompt Injection Detection	15+ regex patterns (FR + EN) detecting jailbreak attempts, role hijacking, prompt extraction	Middleware
+4. Hardened System Prompt	Immutable identity, explicit domain restrictions, security instructions baked into the LLM context	Controller
+5. Output Filtering	Real-time scan of streamed output — cuts response if model starts leaking its instructions	Controller

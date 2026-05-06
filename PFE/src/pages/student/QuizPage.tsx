@@ -12,7 +12,9 @@ import {
     Users,
     BookOpen,
     Bot,
-    AlertTriangle
+    AlertTriangle,
+    MessageSquare,
+    Hourglass,
 } from 'lucide-react';
 import { quizService } from '../../services/quizService';
 import { toast } from 'react-hot-toast';
@@ -42,6 +44,7 @@ interface QuizDetail {
     questions: Array<{
         id: number;
         questionText: string;
+        questionType: 'QCM' | 'OPEN_ENDED';
         options: string[];
         order: number;
     }>;
@@ -50,7 +53,11 @@ interface QuizDetail {
 interface QuizResult {
     score: number;
     totalQuestions: number;
+    qcmQuestions?: number;
+    openEndedQuestions?: number;
     percentage: number;
+    reviewStatus?: string;
+    pdfUrl?: string;
 }
 
 type ViewState = 'LIST' | 'INTRO' | 'ACTIVE' | 'RESULT';
@@ -62,7 +69,7 @@ const QuizPage: React.FC = () => {
     const [selectedQuizMeta, setSelectedQuizMeta] = useState<QuizListItem | null>(null);
     const [quizDetail, setQuizDetail] = useState<QuizDetail | null>(null);
     const [currentIdx, setCurrentIdx] = useState(0);
-    const [answers, setAnswers] = useState<Record<number, number>>({});
+    const [answers, setAnswers] = useState<Record<number, number | string>>({});
     const [submitting, setSubmitting] = useState(false);
     const [result, setResult] = useState<QuizResult | null>(null);
     const [timeLeft, setTimeLeft] = useState(0);
@@ -428,30 +435,52 @@ const QuizPage: React.FC = () => {
                             {question.questionText}
                         </h3>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            {question.options.map((option, idx) => (
-                                <button
-                                    key={idx}
-                                    onClick={() => setAnswers(prev => ({ ...prev, [question.id]: idx }))}
-                                    className={`p-5 rounded-3xl border-2 text-left transition-all duration-300 group/opt ${
-                                        answers[question.id] === idx
-                                            ? 'bg-logo-blue/20 border-logo-blue text-heading shadow-xl shadow-logo-blue/10'
-                                            : 'bg-card border-divider-soft text-body hover:border-divider hover:text-heading'
-                                    }`}
-                                >
-                                    <div className="flex items-center gap-4">
-                                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-black transition-colors ${
+                        {question.questionType === 'OPEN_ENDED' ? (
+                            /* OPEN-ENDED: Textarea */
+                            <div className="space-y-3">
+                                <div className="flex items-center gap-2 mb-3">
+                                    <MessageSquare size={16} className="text-purple-400" />
+                                    <span className="text-[10px] font-black uppercase tracking-widest text-purple-400">Réponse libre</span>
+                                </div>
+                                <textarea
+                                    value={typeof answers[question.id] === 'string' ? (answers[question.id] as string) : ''}
+                                    onChange={(e) => setAnswers(prev => ({ ...prev, [question.id]: e.target.value }))}
+                                    placeholder="Rédigez votre réponse ici..."
+                                    rows={8}
+                                    className="w-full p-6 rounded-3xl border-2 border-divider-soft bg-card text-heading font-medium text-base resize-none focus:border-logo-blue focus:outline-none transition-colors placeholder:text-subtle/50"
+                                    style={{ minHeight: '180px' }}
+                                />
+                                <p className="text-[10px] text-subtle font-bold text-right">
+                                    {typeof answers[question.id] === 'string' ? (answers[question.id] as string).length : 0} caractères
+                                </p>
+                            </div>
+                        ) : (
+                            /* QCM: Option buttons */
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                {question.options.map((option, idx) => (
+                                    <button
+                                        key={idx}
+                                        onClick={() => setAnswers(prev => ({ ...prev, [question.id]: idx }))}
+                                        className={`p-5 rounded-3xl border-2 text-left transition-all duration-300 group/opt ${
                                             answers[question.id] === idx
-                                                ? 'bg-logo-blue text-heading'
-                                                : 'bg-elevated text-subtle group-hover/opt:bg-card'
-                                        }`}>
-                                            {String.fromCharCode(65 + idx)}
+                                                ? 'bg-logo-blue/20 border-logo-blue text-heading shadow-xl shadow-logo-blue/10'
+                                                : 'bg-card border-divider-soft text-body hover:border-divider hover:text-heading'
+                                        }`}
+                                    >
+                                        <div className="flex items-center gap-4">
+                                            <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-black transition-colors ${
+                                                answers[question.id] === idx
+                                                    ? 'bg-logo-blue text-heading'
+                                                    : 'bg-elevated text-subtle group-hover/opt:bg-card'
+                                            }`}>
+                                                {String.fromCharCode(65 + idx)}
+                                            </div>
+                                            <span className="font-bold text-base">{option}</span>
                                         </div>
-                                        <span className="font-bold text-base">{option}</span>
-                                    </div>
-                                </button>
-                            ))}
-                        </div>
+                                    </button>
+                                ))}
+                            </div>
+                        )}
                     </motion.div>
                 </AnimatePresence>
 
@@ -493,7 +522,7 @@ const QuizPage: React.FC = () => {
                     ) : (
                         <button
                             onClick={() => setCurrentIdx(prev => prev + 1)}
-                            disabled={answers[question.id] === undefined}
+                            disabled={answers[question.id] === undefined || (question.questionType === 'OPEN_ENDED' && (typeof answers[question.id] !== 'string' || (answers[question.id] as string).trim().length === 0))}
                             className="px-10 py-4 rounded-2xl bg-logo-blue text-heading font-black uppercase text-xs shadow-xl shadow-logo-blue/20 hover:scale-105 transition-all flex items-center gap-2 disabled:opacity-50"
                         >
                             Suivant
@@ -507,7 +536,8 @@ const QuizPage: React.FC = () => {
 
     // --- RESULT VIEW ---
     if (view === 'RESULT' && result) {
-        const passed = result.percentage >= 70;
+        const isPending = result.reviewStatus === 'PENDING_REVIEW';
+        const passed = !isPending && result.percentage >= 70;
 
         return (
             <div className="max-w-2xl mx-auto pb-20">
@@ -517,14 +547,16 @@ const QuizPage: React.FC = () => {
                     className="p-12 md:p-16 rounded-[3.5rem] bg-card border border-divider relative overflow-hidden text-center space-y-10"
                 >
                     <div className={`absolute inset-0 pointer-events-none bg-gradient-to-t ${
-                        passed ? 'from-emerald-500/10' : 'from-orange-400/10'
+                        isPending ? 'from-amber-500/10' : passed ? 'from-emerald-500/10' : 'from-orange-400/10'
                     } to-transparent`} />
 
                     <div className="relative z-10 space-y-10">
                         <div className={`w-28 h-28 rounded-full flex items-center justify-center mx-auto ${
-                            passed ? 'bg-emerald-500/20' : 'bg-orange-400/20'
+                            isPending ? 'bg-amber-500/20' : passed ? 'bg-emerald-500/20' : 'bg-orange-400/20'
                         }`}>
-                            {passed ? (
+                            {isPending ? (
+                                <Hourglass className="w-14 h-14 text-amber-400 drop-shadow-[0_0_20px_rgba(245,158,11,0.5)]" />
+                            ) : passed ? (
                                 <CheckCircle2 className="w-14 h-14 text-emerald-500 drop-shadow-[0_0_20px_rgba(16,185,129,0.5)]" />
                             ) : (
                                 <Target className="w-14 h-14 text-orange-400 drop-shadow-[0_0_20px_rgba(251,146,60,0.5)]" />
@@ -533,25 +565,43 @@ const QuizPage: React.FC = () => {
 
                         <div className="space-y-3">
                             <h2 className="text-4xl font-black text-heading">
-                                {passed ? 'Félicitations !' : 'Examen Terminé'}
+                                {isPending ? 'Examen Soumis' : passed ? 'Félicitations !' : 'Examen Terminé'}
                             </h2>
                             <p className="text-body font-medium max-w-sm mx-auto">
-                                {passed
-                                    ? 'Vous avez brillamment réussi cet examen.'
-                                    : 'Continuez vos révisions pour améliorer votre score.'
+                                {isPending
+                                    ? 'Votre examen contient des questions ouvertes. Il sera corrigé manuellement par votre formateur.'
+                                    : passed
+                                        ? 'Vous avez brillamment réussi cet examen.'
+                                        : 'Continuez vos révisions pour améliorer votre score.'
                                 }
                             </p>
                         </div>
 
-                        <div className="inline-block p-8 rounded-[2.5rem] bg-elevated border border-divider-soft">
-                            <p className="text-[10px] font-black uppercase tracking-widest text-subtle mb-2">Votre Score</p>
-                            <h3 className={`text-6xl font-black ${
-                                passed ? 'text-emerald-500' : result.percentage >= 50 ? 'text-logo-yellow' : 'text-red-400'
-                            }`}>
-                                {result.percentage}%
-                            </h3>
-                            <p className="text-subtle text-sm font-bold mt-2">{result.score} / {result.totalQuestions} correctes</p>
-                        </div>
+                        {isPending ? (
+                            <div className="space-y-4">
+                                <div className="inline-block p-8 rounded-[2.5rem] bg-elevated border border-divider-soft">
+                                    <p className="text-[10px] font-black uppercase tracking-widest text-subtle mb-2">Score QCM (automatique)</p>
+                                    <h3 className="text-4xl font-black text-amber-400">{result.percentage}%</h3>
+                                    <p className="text-subtle text-sm font-bold mt-2">{result.score} / {result.qcmQuestions || result.totalQuestions} QCM correctes</p>
+                                </div>
+                                <div className="p-4 rounded-2xl bg-amber-400/10 border border-amber-400/20 flex items-center gap-3 max-w-md mx-auto">
+                                    <Hourglass className="w-5 h-5 text-amber-400 flex-shrink-0" />
+                                    <p className="text-amber-300 text-xs font-bold text-left">
+                                        {result.openEndedQuestions} question(s) ouverte(s) en attente de correction. Vous recevrez votre note finale après examen.
+                                    </p>
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="inline-block p-8 rounded-[2.5rem] bg-elevated border border-divider-soft">
+                                <p className="text-[10px] font-black uppercase tracking-widest text-subtle mb-2">Votre Score</p>
+                                <h3 className={`text-6xl font-black ${
+                                    passed ? 'text-emerald-500' : result.percentage >= 50 ? 'text-logo-yellow' : 'text-red-400'
+                                }`}>
+                                    {result.percentage}%
+                                </h3>
+                                <p className="text-subtle text-sm font-bold mt-2">{result.score} / {result.totalQuestions} correctes</p>
+                            </div>
+                        )}
 
                         <button
                             onClick={backToList}

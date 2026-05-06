@@ -13,7 +13,8 @@
 % ── Géométrie ───────────────────────────────────────────────
 \usepackage[
   top=2.5cm, bottom=2.5cm, left=3cm, right=2.5cm,
-  headheight=15pt
+  headheight=36pt,          % assez large pour \leftmark + "EDU PLUS"
+  headsep=12pt              % espace entre l'en-tête et le texte
 ]{geometry}
 
 % ── Packages utilitaires ────────────────────────────────────
@@ -22,6 +23,7 @@
 \usepackage{array}
 \usepackage{booktabs}
 \usepackage{longtable}
+\usepackage{xltabular}      % longtable + tabularx (tables larges multi-pages)
 \usepackage{tabularx}
 \usepackage{multirow}
 \usepackage{enumitem}
@@ -59,17 +61,22 @@
 % ── En-têtes / pieds de page ────────────────────────────────
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small\leftmark}
+\fancyhead[L]{\small\nouppercase{\leftmark}}   % empêche les MAJUSCULES auto
 \fancyhead[R]{\small EDU PLUS Academy}
 \fancyfoot[C]{\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
 \renewcommand{\footrulewidth}{0.2pt}
 
+% Restreindre la longueur de \leftmark pour éviter le chevauchement
+\renewcommand{\chaptermark}[1]{%
+  \markboth{\thechapter.\ #1}{}%
+}
+
 % ── Style des titres ────────────────────────────────────────
 \titleformat{\chapter}[display]
   {\normalfont\Huge\bfseries\color{darkblue}}
   {\chaptertitlename\ \thechapter}{20pt}{\Huge}
-\titlespacing*{\chapter}{0pt}{-20pt}{30pt}
+\titlespacing*{\chapter}{0pt}{0pt}{30pt}   % 0pt au lieu de -20pt pour laisser de l'air
 
 % ── Listings (code) ─────────────────────────────────────────
 \lstset{
@@ -777,11 +784,10 @@ Le diagramme de cas d'utilisation global du Sprint 1 illustre les interactions e
 
 \subsection{Le cas d'utilisation « S'inscrire »}
 
-\begin{table}[H]
-  \centering
-  \caption{Description textuelle « S'inscrire »}
-  \label{tab:uc-inscrire}
-  \begin{tabularx}{\textwidth}{|l|X|}
+% table multi-pages (xltabular)
+\begin{xltabular}{\textwidth}{|l|X|}
+  \caption{Description textuelle « S'inscrire »}\label{tab:uc-inscrire} \\
+  \endfirsthead
     \hline
     \textbf{Cas d'utilisation} & S'inscrire sur la plateforme \\ \hline
     \textbf{Acteurs} & Visiteur (futur étudiant) \\ \hline
@@ -799,16 +805,14 @@ Le diagramme de cas d'utilisation global du Sprint 1 illustre les interactions e
       9. Le système crée le compte, hashe le mot de passe (bcrypt), envoie un code de vérification par email (Nodemailer) \newline
       10. \textbf{Étape 3 (Succès)} : Confirmation avec animation de succès \\ \hline
     \textbf{Scénario alternatif} & Si l'email existe déjà, le système affiche une erreur. Si les données sont invalides, le système indique les champs erronés. \\ \hline
-  \end{tabularx}
-\end{table}
+  \end{xltabular}
 
 \subsection{Le cas d'utilisation « S'authentifier »}
 
-\begin{table}[H]
-  \centering
-  \caption{Description textuelle « S'authentifier »}
-  \label{tab:uc-auth}
-  \begin{tabularx}{\textwidth}{|l|X|}
+% table multi-pages (xltabular)
+\begin{xltabular}{\textwidth}{|l|X|}
+  \caption{Description textuelle « S'authentifier »}\label{tab:uc-auth} \\
+  \endfirsthead
     \hline
     \textbf{Cas d'utilisation} & S'authentifier \\ \hline
     \textbf{Acteurs} & Utilisateur enregistré (tous rôles) \\ \hline
@@ -821,8 +825,7 @@ Le diagramme de cas d'utilisation global du Sprint 1 illustre les interactions e
       4. Le système génère un token JWT et le stocke dans localStorage \newline
       5. L'utilisateur est redirigé vers son dashboard selon son rôle \\ \hline
     \textbf{Scénario alternatif} & Si les identifiants sont incorrects, un message d'erreur est affiché. Si le compte n'est pas vérifié, redirection vers la page de vérification. \\ \hline
-  \end{tabularx}
-\end{table}
+  \end{xltabular}
 
 \section{Diagrammes de séquence}
 
@@ -946,11 +949,10 @@ Le deuxième sprint constitue le cœur pédagogique de la plateforme. Il suit un
 
 \subsection{Le cas d'utilisation « Créer un cours » (Formateur)}
 
-\begin{table}[H]
-  \centering
-  \caption{Description textuelle « Créer un cours »}
-  \label{tab:uc-creer-cours}
-  \begin{tabularx}{\textwidth}{|l|X|}
+% table multi-pages (xltabular)
+\begin{xltabular}{\textwidth}{|l|X|}
+  \caption{Description textuelle « Créer un cours »}\label{tab:uc-creer-cours} \\
+  \endfirsthead
     \hline
     \textbf{Cas d'utilisation} & Créer un cours multimédia \\ \hline
     \textbf{Acteurs} & Formateur \\ \hline
@@ -966,16 +968,14 @@ Le deuxième sprint constitue le cœur pédagogique de la plateforme. Il suit un
       7. Publication du cours \newline
       8. Le système crée les Enrollments pour les étudiants du groupe \\ \hline
     \textbf{Scénario alternatif} & Sauvegarde en brouillon sans publier \\ \hline
-  \end{tabularx}
-\end{table}
+  \end{xltabular}
 
 \subsection{Le cas d'utilisation « Consulter un cours » (Étudiant)}
 
-\begin{table}[H]
-  \centering
-  \caption{Description textuelle « Consulter un cours »}
-  \label{tab:uc-consulter-cours}
-  \begin{tabularx}{\textwidth}{|l|X|}
+% table multi-pages (xltabular)
+\begin{xltabular}{\textwidth}{|l|X|}
+  \caption{Description textuelle « Consulter un cours »}\label{tab:uc-consulter-cours} \\
+  \endfirsthead
     \hline
     \textbf{Cas d'utilisation} & Consulter un cours \\ \hline
     \textbf{Acteurs} & Étudiant \\ \hline
@@ -988,8 +988,7 @@ Le deuxième sprint constitue le cœur pédagogique de la plateforme. Il suit un
       4. Consultation du contenu (vidéo/PDF/audio/texte) \newline
       5. Clic sur « Terminé » ou « Chapitre suivant » \newline
       6. Le système met à jour LessonProgress \\ \hline
-  \end{tabularx}
-\end{table}
+  \end{xltabular}
 
 \section{Diagrammes de séquence}
 
@@ -1052,11 +1051,10 @@ Le troisième sprint étend la dimension pédagogique en ajoutant le système d'
 
 \subsection{Le cas d'utilisation « Créer un quiz »}
 
-\begin{table}[H]
-  \centering
-  \caption{Description textuelle « Créer un quiz »}
-  \label{tab:uc-quiz}
-  \begin{tabularx}{\textwidth}{|l|X|}
+% table multi-pages (xltabular)
+\begin{xltabular}{\textwidth}{|l|X|}
+  \caption{Description textuelle « Créer un quiz »}\label{tab:uc-quiz} \\
+  \endfirsthead
     \hline
     \textbf{Cas d'utilisation} & Créer un quiz d'évaluation \\ \hline
     \textbf{Acteurs} & Formateur \\ \hline
@@ -1069,16 +1067,14 @@ Le troisième sprint étend la dimension pédagogique en ajoutant le système d'
       4. Ajout de questions manuellement (QCM) \newline
       5. Publication du quiz \\ \hline
     \textbf{Scénario alternatif} & Upload PDF et génération automatique via IA (Groq / LLaMA 3.3) \\ \hline
-  \end{tabularx}
-\end{table}
+  \end{xltabular}
 
 \subsection{Le cas d'utilisation « Test de placement linguistique »}
 
-\begin{table}[H]
-  \centering
-  \caption{Description textuelle « Test de placement »}
-  \label{tab:uc-placement}
-  \begin{tabularx}{\textwidth}{|l|X|}
+% table multi-pages (xltabular)
+\begin{xltabular}{\textwidth}{|l|X|}
+  \caption{Description textuelle « Test de placement »}\label{tab:uc-placement} \\
+  \endfirsthead
     \hline
     \textbf{Cas d'utilisation} & Passer le test de placement linguistique \\ \hline
     \textbf{Acteurs} & Étudiant (pack langue) \\ \hline
@@ -1091,8 +1087,7 @@ Le troisième sprint étend la dimension pédagogique en ajoutant le système d'
       4. Le système envoie les réponses à l'IA pour évaluation \newline
       5. Le résultat est enregistré (LanguageTestResult) \newline
       6. L'étudiant est affecté au groupe correspondant \\ \hline
-  \end{tabularx}
-\end{table}
+  \end{xltabular}
 
 \section{Diagrammes de séquence}
 
@@ -1151,11 +1146,10 @@ Le quatrième sprint ajoute la dimension de communication. Ce sprint implémente
 
 \subsection{Le cas d'utilisation « Messagerie en temps réel »}
 
-\begin{table}[H]
-  \centering
-  \caption{Description textuelle « Envoyer un message »}
-  \label{tab:uc-message}
-  \begin{tabularx}{\textwidth}{|l|X|}
+% table multi-pages (xltabular)
+\begin{xltabular}{\textwidth}{|l|X|}
+  \caption{Description textuelle « Envoyer un message »}\label{tab:uc-message} \\
+  \endfirsthead
     \hline
     \textbf{Cas d'utilisation} & Envoyer un message en temps réel \\ \hline
     \textbf{Acteurs} & Étudiant, Formateur \\ \hline
@@ -1167,16 +1161,14 @@ Le quatrième sprint ajoute la dimension de communication. Ce sprint implémente
       3. Envoi d'un message (texte, image ou audio) \newline
       4. Transmission via Socket.IO \newline
       5. Persistance en base de données \\ \hline
-  \end{tabularx}
-\end{table}
+  \end{xltabular}
 
 \subsection{Le cas d'utilisation « Chatbot IA (EduBot) »}
 
-\begin{table}[H]
-  \centering
-  \caption{Description textuelle « Chatbot IA »}
-  \label{tab:uc-chatbot}
-  \begin{tabularx}{\textwidth}{|l|X|}
+% table multi-pages (xltabular)
+\begin{xltabular}{\textwidth}{|l|X|}
+  \caption{Description textuelle « Chatbot IA »}\label{tab:uc-chatbot} \\
+  \endfirsthead
     \hline
     \textbf{Cas d'utilisation} & Interagir avec le chatbot IA \\ \hline
     \textbf{Acteurs} & Étudiant \\ \hline
@@ -1189,8 +1181,7 @@ Le quatrième sprint ajoute la dimension de communication. Ce sprint implémente
       4. Envoi à Groq AI avec contexte du cours et progression \newline
       5. Réponse en streaming (SSE) affichée progressivement \newline
       6. Historique sauvegardé en base de données \\ \hline
-  \end{tabularx}
-\end{table}
+  \end{xltabular}
 
 \section{Codage et tests}
 
@@ -1238,11 +1229,10 @@ Le cinquième sprint construit l'espace administrateur qui supervise l'ensemble 
 
 \subsection{Le cas d'utilisation « Business Intelligence »}
 
-\begin{table}[H]
-  \centering
-  \caption{Description textuelle « Business Intelligence »}
-  \label{tab:uc-bi}
-  \begin{tabularx}{\textwidth}{|l|X|}
+% table multi-pages (xltabular)
+\begin{xltabular}{\textwidth}{|l|X|}
+  \caption{Description textuelle « Business Intelligence »}\label{tab:uc-bi} \\
+  \endfirsthead
     \hline
     \textbf{Cas d'utilisation} & Consulter le tableau de bord Business Intelligence \\ \hline
     \textbf{Acteurs} & Administrateur \\ \hline
@@ -1255,8 +1245,7 @@ Le cinquième sprint construit l'espace administrateur qui supervise l'ensemble 
       4. Consultation des performances des formateurs \newline
       5. Analyse financière (revenus par période, méthodes de paiement) \newline
       6. Métriques étudiants (taux d'inscription, progression, abandons) \\ \hline
-  \end{tabularx}
-\end{table}
+  \end{xltabular}
 
 \section{Codage et tests}
 
@@ -1301,11 +1290,10 @@ Ce dernier chapitre couvre le sprint de clôture et la présentation de l'enviro
 
 \subsection{Le cas d'utilisation « Consulter la gamification »}
 
-\begin{table}[H]
-  \centering
-  \caption{Description textuelle « Consulter la gamification »}
-  \label{tab:uc-gamification}
-  \begin{tabularx}{\textwidth}{|l|X|}
+% table multi-pages (xltabular)
+\begin{xltabular}{\textwidth}{|l|X|}
+  \caption{Description textuelle « Consulter la gamification »}\label{tab:uc-gamification} \\
+  \endfirsthead
     \hline
     \textbf{Cas d'utilisation} & Consulter son profil de gamification et le classement \\ \hline
     \textbf{Acteurs} & Étudiant \\ \hline
@@ -1318,16 +1306,14 @@ Ce dernier chapitre couvre le sprint de clôture et la présentation de l'enviro
       4. Affichage : XP total, niveau, série d'activité, badges débloqués \newline
       5. Classement avec avatars, niveaux et XP \newline
       6. Filtrage (global ou par groupe) \\ \hline
-  \end{tabularx}
-\end{table}
+  \end{xltabular}
 
 \subsection{Le cas d'utilisation « Centre d'aide »}
 
-\begin{table}[H]
-  \centering
-  \caption{Description textuelle « Centre d'aide »}
-  \label{tab:uc-aide}
-  \begin{tabularx}{\textwidth}{|l|X|}
+% table multi-pages (xltabular)
+\begin{xltabular}{\textwidth}{|l|X|}
+  \caption{Description textuelle « Centre d'aide »}\label{tab:uc-aide} \\
+  \endfirsthead
     \hline
     \textbf{Cas d'utilisation} & Accéder au centre d'aide et à la FAQ \\ \hline
     \textbf{Acteurs} & Étudiant, Formateur, Visiteur \\ \hline
@@ -1338,8 +1324,7 @@ Ce dernier chapitre couvre le sprint de clôture et la présentation de l'enviro
       2. FAQ interactive organisée par catégories \newline
       3. Recherche dans les questions fréquentes \newline
       4. Coordonnées de contact (téléphone, email, adresse) \\ \hline
-  \end{tabularx}
-\end{table}
+  \end{xltabular}
 
 \subsection{Diagramme de séquence « Attribution d'XP et badges »}
 

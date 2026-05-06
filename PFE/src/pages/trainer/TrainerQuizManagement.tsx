@@ -56,7 +56,11 @@ const TrainerQuizManagement: React.FC = () => {
 
     // AI generation
     const [aiLoading, setAiLoading] = useState(false);
-    const [aiQuestionCount, setAiQuestionCount] = useState(10);
+    const [showAiModal, setShowAiModal] = useState(false);
+    const [aiQcmCount, setAiQcmCount] = useState(10);
+    const [aiOpenCount, setAiOpenCount] = useState(2);
+    const [aiLang, setAiLang] = useState('fr');
+    const [aiFile, setAiFile] = useState<File | null>(null);
 
     // Quiz type
     const [newQuizType, setNewQuizType] = useState<'COURSE' | 'GENERAL'>('COURSE');
@@ -140,6 +144,7 @@ const TrainerQuizManagement: React.FC = () => {
         try {
             const res = await quizService.addQuestion(selectedQuiz.id, {
                 questionText: 'Nouvelle Question ?',
+                questionType: 'QCM',
                 options: ['Option A', 'Option B', 'Option C', 'Option D'],
                 correctOption: 0,
                 order: (selectedQuiz.questions?.length || 0) + 1,
@@ -177,19 +182,19 @@ const TrainerQuizManagement: React.FC = () => {
         } catch { toast.error('Erreur'); }
     };
 
-    const handleAiGenerate = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (!file || !selectedQuiz) return;
+    const handleAiGenerate = async () => {
+        if (!aiFile || !selectedQuiz) return;
         try {
             setAiLoading(true);
-            const res = await quizService.generateFromPdf(selectedQuiz.id, file, aiQuestionCount, 'fr');
+            const res = await quizService.generateFromPdf(selectedQuiz.id, aiFile, aiQcmCount, aiOpenCount, aiLang);
             toast.success(res.message || 'Questions générées par IA !');
             handleSelectQuiz(selectedQuiz);
+            setShowAiModal(false);
+            setAiFile(null);
         } catch (err: any) {
             toast.error(err?.response?.data?.message || 'Erreur lors de la génération IA');
         } finally {
             setAiLoading(false);
-            e.target.value = '';
         }
     };
 
@@ -319,22 +324,13 @@ const TrainerQuizManagement: React.FC = () => {
                                     </button>
 
                                     {/* AI Generate Button */}
-                                    <div className="flex items-center gap-2">
-                                        <select
-                                            value={aiQuestionCount}
-                                            onChange={(e) => setAiQuestionCount(parseInt(e.target.value))}
-                                            className="bg-elevated border border-divider rounded-xl px-3 py-2.5 text-heading text-xs font-bold appearance-none"
-                                        >
-                                            {[5, 10, 15, 20].map(n => (
-                                                <option key={n} value={n} className="text-white">{n} Q</option>
-                                            ))}
-                                        </select>
-                                        <label className={`flex items-center gap-2 bg-purple-500/10 border border-purple-500/20 text-purple-400 font-black py-2.5 px-5 rounded-xl hover:bg-purple-500/20 transition-all text-xs cursor-pointer uppercase tracking-tighter ${aiLoading ? 'opacity-50 pointer-events-none' : ''}`}>
-                                            {aiLoading ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
-                                            {aiLoading ? 'Génération...' : 'IA depuis PDF'}
-                                            <input type="file" className="hidden" onChange={handleAiGenerate} accept=".pdf" disabled={aiLoading} />
-                                        </label>
-                                    </div>
+                                    <button
+                                        onClick={() => setShowAiModal(true)}
+                                        className="flex items-center gap-2 bg-purple-500/10 border border-purple-500/20 text-purple-400 font-black py-2.5 px-5 rounded-xl hover:bg-purple-500/20 transition-all text-xs uppercase tracking-tighter shadow-[0_0_15px_rgba(168,85,247,0.15)] hover:shadow-[0_0_25px_rgba(168,85,247,0.25)]"
+                                    >
+                                        <Sparkles size={14} />
+                                        Générateur IA
+                                    </button>
 
                                     {/* Publish Toggle */}
                                     <button
@@ -478,6 +474,17 @@ const TrainerQuizManagement: React.FC = () => {
                                         {editingQuestionId === q.id ? (
                                             <div className="space-y-6">
                                                 <div>
+                                                    <label className="text-xs font-black text-subtle uppercase tracking-widest block mb-2">Type de Question</label>
+                                                    <select
+                                                        value={editBuffer.questionType || 'QCM'}
+                                                        onChange={(e) => setEditBuffer({ ...editBuffer, questionType: e.target.value })}
+                                                        className="w-full bg-elevated border border-divider rounded-xl px-4 py-3 text-heading focus:border-logo-yellow transition-all text-sm font-bold mb-4"
+                                                    >
+                                                        <option value="QCM" className="text-black">QCM (Choix Multiple)</option>
+                                                        <option value="OPEN_ENDED" className="text-black">Question Ouverte</option>
+                                                    </select>
+                                                </div>
+                                                <div>
                                                     <label className="text-xs font-black text-subtle uppercase tracking-widest block mb-2">Texte de la Question</label>
                                                     <textarea
                                                         value={editBuffer.questionText}
@@ -485,51 +492,65 @@ const TrainerQuizManagement: React.FC = () => {
                                                         className="w-full bg-elevated border border-divider rounded-xl px-4 py-3 text-heading focus:border-logo-yellow transition-all text-sm font-bold min-h-[80px]"
                                                     />
                                                 </div>
-                                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                                    {editBuffer.options.map((opt: string, optIdx: number) => (
-                                                        <div key={optIdx} className="space-y-2">
-                                                            <div className="flex items-center justify-between">
-                                                                <label className="text-xs font-black text-subtle uppercase tracking-widest">Option {optIdx + 1}</label>
-                                                                <button
-                                                                    onClick={() => setEditBuffer({ ...editBuffer, correctOption: optIdx })}
-                                                                    className={`text-[11px] font-black px-2 py-0.5 rounded-full border transition-all ${editBuffer.correctOption === optIdx
-                                                                        ? 'bg-emerald-500/20 border-emerald-500 text-emerald-500'
-                                                                        : 'bg-card border-divider text-slate-600'
-                                                                        }`}
-                                                                >
-                                                                    CORRECTE
-                                                                </button>
+                                                {editBuffer.questionType !== 'OPEN_ENDED' && (
+                                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                                        {editBuffer.options.map((opt: string, optIdx: number) => (
+                                                            <div key={optIdx} className="space-y-2">
+                                                                <div className="flex items-center justify-between">
+                                                                    <label className="text-xs font-black text-subtle uppercase tracking-widest">Option {optIdx + 1}</label>
+                                                                    <button
+                                                                        onClick={() => setEditBuffer({ ...editBuffer, correctOption: optIdx })}
+                                                                        className={`text-[11px] font-black px-2 py-0.5 rounded-full border transition-all ${editBuffer.correctOption === optIdx
+                                                                            ? 'bg-emerald-500/20 border-emerald-500 text-emerald-500'
+                                                                            : 'bg-card border-divider text-slate-600'
+                                                                            }`}
+                                                                    >
+                                                                        CORRECTE
+                                                                    </button>
+                                                                </div>
+                                                                <input
+                                                                    type="text"
+                                                                    value={opt}
+                                                                    onChange={(e) => {
+                                                                        const newOpts = [...editBuffer.options];
+                                                                        newOpts[optIdx] = e.target.value;
+                                                                        setEditBuffer({ ...editBuffer, options: newOpts });
+                                                                    }}
+                                                                    className="w-full bg-riot-obsidian border border-divider-soft rounded-xl px-4 py-3 text-heading focus:border-logo-yellow transition-all text-xs"
+                                                                />
                                                             </div>
-                                                            <input
-                                                                type="text"
-                                                                value={opt}
-                                                                onChange={(e) => {
-                                                                    const newOpts = [...editBuffer.options];
-                                                                    newOpts[optIdx] = e.target.value;
-                                                                    setEditBuffer({ ...editBuffer, options: newOpts });
-                                                                }}
-                                                                className="w-full bg-riot-obsidian border border-divider-soft rounded-xl px-4 py-3 text-heading focus:border-logo-yellow transition-all text-xs"
-                                                            />
-                                                        </div>
-                                                    ))}
-                                                </div>
+                                                        ))}
+                                                    </div>
+                                                )}
+
                                             </div>
                                         ) : (
                                             <div>
-                                                <p className="text-heading font-black mb-4 text-lg italic tracking-tight">{q.questionText}</p>
-                                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                                    {q.options.map((opt: string, optIdx: number) => (
-                                                        <div
-                                                            key={optIdx}
-                                                            className={`p-3 rounded-xl border text-sm font-bold transition-all ${optIdx === q.correctOption
-                                                                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-500'
-                                                                : 'bg-card border-divider-soft text-subtle'
-                                                                }`}
-                                                        >
-                                                            <span className="opacity-30 mr-2">{String.fromCharCode(65 + optIdx)}.</span> {opt}
-                                                        </div>
-                                                    ))}
+                                                <div className="flex items-center gap-2 mb-2">
+                                                    <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${q.questionType === 'OPEN_ENDED' ? 'bg-purple-500/10 text-purple-400' : 'bg-logo-blue/10 text-logo-blue'}`}>
+                                                        {q.questionType === 'OPEN_ENDED' ? 'Ouverte' : 'QCM'}
+                                                    </span>
                                                 </div>
+                                                <p className="text-heading font-black mb-4 text-lg italic tracking-tight">{q.questionText}</p>
+                                                {q.questionType !== 'OPEN_ENDED' ? (
+                                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                                        {q.options.map((opt: string, optIdx: number) => (
+                                                            <div
+                                                                key={optIdx}
+                                                                className={`p-3 rounded-xl border text-sm font-bold transition-all ${optIdx === q.correctOption
+                                                                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-500'
+                                                                    : 'bg-card border-divider-soft text-subtle'
+                                                                    }`}
+                                                            >
+                                                                <span className="opacity-30 mr-2">{String.fromCharCode(65 + optIdx)}.</span> {opt}
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                ) : (
+                                                    <div className="p-4 rounded-xl border border-dashed border-divider-soft text-sm font-bold text-subtle italic bg-white/[0.02]">
+                                                        L'étudiant devra rédiger une réponse libre à cette question.
+                                                    </div>
+                                                )}
                                             </div>
                                         )}
                                     </motion.div>
@@ -686,6 +707,158 @@ const TrainerQuizManagement: React.FC = () => {
                             </div>
                         </motion.div>
                     </div>
+                )}
+            </AnimatePresence>
+            {/* AI Generation Modal */}
+            <AnimatePresence>
+                {showAiModal && (
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+                        onClick={() => !aiLoading && setShowAiModal(false)}
+                    >
+                        <motion.div
+                            initial={{ opacity: 0, scale: 0.95, y: 20 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.95, y: 20 }}
+                            onClick={(e) => e.stopPropagation()}
+                            className="w-full max-w-xl bg-card border border-purple-500/20 rounded-[2.5rem] p-8 md:p-10 shadow-2xl relative overflow-hidden"
+                        >
+                            {/* Decorative background glow */}
+                            <div className="absolute -top-40 -right-40 w-80 h-80 bg-purple-500/20 blur-[100px] rounded-full pointer-events-none" />
+
+                            <div className="flex items-center justify-between mb-8 relative z-10">
+                                <div className="flex items-center gap-4">
+                                    <div className="w-12 h-12 rounded-2xl bg-purple-500/10 flex items-center justify-center">
+                                        <Bot size={24} className="text-purple-400" />
+                                    </div>
+                                    <div>
+                                        <h3 className="text-2xl font-black text-heading">Générateur IA</h3>
+                                        <p className="text-subtle text-xs font-bold uppercase tracking-widest mt-1">Créez votre quiz en un clic</p>
+                                    </div>
+                                </div>
+                                <button
+                                    onClick={() => setShowAiModal(false)}
+                                    disabled={aiLoading}
+                                    className="p-2 rounded-xl bg-elevated text-subtle hover:text-heading transition-colors"
+                                >
+                                    <X size={20} />
+                                </button>
+                            </div>
+
+                            <div className="space-y-6 relative z-10">
+                                {/* File Upload Area */}
+                                <div className="group relative">
+                                    <input
+                                        type="file"
+                                        id="ai-pdf-upload"
+                                        accept=".pdf"
+                                        onChange={(e) => setAiFile(e.target.files?.[0] || null)}
+                                        className="hidden"
+                                        disabled={aiLoading}
+                                    />
+                                    <label
+                                        htmlFor="ai-pdf-upload"
+                                        className={`flex flex-col items-center justify-center w-full p-8 border-2 border-dashed rounded-3xl transition-all cursor-pointer ${
+                                            aiFile
+                                                ? 'border-purple-500 bg-purple-500/5'
+                                                : 'border-divider-soft hover:border-purple-500/50 bg-elevated'
+                                        }`}
+                                    >
+                                        <FileText size={32} className={aiFile ? 'text-purple-400 mb-3' : 'text-subtle mb-3 group-hover:text-purple-400 transition-colors'} />
+                                        <span className="text-sm font-bold text-heading">
+                                            {aiFile ? aiFile.name : 'Cliquez pour importer un PDF'}
+                                        </span>
+                                        <span className="text-[10px] text-subtle font-black uppercase tracking-widest mt-1">
+                                            {aiFile ? 'PDF Sélectionné' : 'Sera analysé par l\'IA'}
+                                        </span>
+                                    </label>
+                                </div>
+
+                                <div className="grid grid-cols-2 gap-4">
+                                    {/* QCM Count */}
+                                    <div className="space-y-2">
+                                        <label className="text-[10px] font-black uppercase tracking-widest text-subtle">
+                                            Questions QCM
+                                        </label>
+                                        <select
+                                            value={aiQcmCount}
+                                            onChange={(e) => setAiQcmCount(Number(e.target.value))}
+                                            className="w-full bg-elevated border border-divider-soft rounded-2xl px-4 py-3 text-heading font-bold outline-none focus:border-purple-500/50 transition-all appearance-none"
+                                            disabled={aiLoading}
+                                        >
+                                            {[0, 5, 10, 15, 20].map(n => (
+                                                <option key={n} value={n}>{n} {n === 0 ? 'QCM' : 'QCM'}</option>
+                                            ))}
+                                        </select>
+                                    </div>
+
+                                    {/* Open-Ended Count */}
+                                    <div className="space-y-2">
+                                        <label className="text-[10px] font-black uppercase tracking-widest text-subtle">
+                                            Questions Ouvertes
+                                        </label>
+                                        <select
+                                            value={aiOpenCount}
+                                            onChange={(e) => setAiOpenCount(Number(e.target.value))}
+                                            className="w-full bg-elevated border border-divider-soft rounded-2xl px-4 py-3 text-heading font-bold outline-none focus:border-purple-500/50 transition-all appearance-none"
+                                            disabled={aiLoading}
+                                        >
+                                            {[0, 2, 5, 10].map(n => (
+                                                <option key={n} value={n}>{n} {n === 1 ? 'Ouverte' : 'Ouvertes'}</option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                </div>
+
+                                {/* Language */}
+                                <div className="space-y-2">
+                                    <label className="text-[10px] font-black uppercase tracking-widest text-subtle">
+                                        Langue
+                                    </label>
+                                    <div className="flex gap-2">
+                                        {[
+                                            { id: 'fr', label: 'Français' },
+                                            { id: 'en', label: 'English' }
+                                        ].map(lang => (
+                                            <button
+                                                key={lang.id}
+                                                onClick={() => setAiLang(lang.id)}
+                                                disabled={aiLoading}
+                                                className={`flex-1 py-3 rounded-2xl font-bold text-sm transition-all border ${
+                                                    aiLang === lang.id
+                                                        ? 'bg-purple-500 text-white border-purple-500 shadow-lg shadow-purple-500/20'
+                                                        : 'bg-elevated text-subtle border-divider-soft hover:text-heading hover:border-purple-500/50'
+                                                }`}
+                                            >
+                                                {lang.label}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="mt-8 pt-6 border-t border-divider-soft flex justify-end gap-3 relative z-10">
+                                <button
+                                    onClick={() => setShowAiModal(false)}
+                                    disabled={aiLoading}
+                                    className="px-6 py-3 rounded-2xl font-black text-xs uppercase tracking-widest text-subtle hover:bg-elevated transition-colors"
+                                >
+                                    Annuler
+                                </button>
+                                <button
+                                    onClick={handleAiGenerate}
+                                    disabled={!aiFile || aiLoading || (aiQcmCount === 0 && aiOpenCount === 0)}
+                                    className="px-8 py-3 rounded-2xl font-black text-xs uppercase tracking-widest bg-purple-500 text-white hover:bg-purple-400 transition-colors shadow-lg shadow-purple-500/20 flex items-center gap-2 disabled:opacity-50 disabled:pointer-events-none"
+                                >
+                                    {aiLoading ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
+                                    {aiLoading ? 'Génération...' : 'Magie IA'}
+                                </button>
+                            </div>
+                        </motion.div>
+                    </motion.div>
                 )}
             </AnimatePresence>
         </div>

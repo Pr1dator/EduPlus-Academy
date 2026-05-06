@@ -67,7 +67,6 @@ const StudentLiveSessions: React.FC = () => {
     const scheduledSessions = sessions.filter(s => s.status === 'SCHEDULED');
     // History includes ALL ended sessions (with or without recording)
     const historySessions = sessions.filter(s => s.status === 'ENDED');
-    const recordingsCount = historySessions.filter(s => s.recordingUrl).length;
 
     if (loading) {
         return (

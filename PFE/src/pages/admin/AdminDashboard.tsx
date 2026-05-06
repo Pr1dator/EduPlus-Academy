@@ -10,6 +10,7 @@ import ClassManagement from './academic/ClassManagement';
 import AdminProfile from './core/AdminProfile';
 import AdminNotifications from './core/Notifications';
 import TestManagement from './academic/TestManagement';
+import AdminPendingReviews from './academic/AdminPendingReviews';
 import { useAuth } from '../../context/AuthContext';
 
 const AdminDashboard: React.FC = () => {
@@ -35,6 +36,8 @@ const AdminDashboard: React.FC = () => {
                 return <AdminNotifications />;
             case 'level_test':
                 return <TestManagement />;
+            case 'pending_tests':
+                return <AdminPendingReviews />;
 
             default:
                 return (

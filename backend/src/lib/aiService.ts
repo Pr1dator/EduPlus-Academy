@@ -6,6 +6,7 @@ const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
 interface GeneratedQuestion {
     questionText: string;
+    questionType: 'QCM' | 'OPEN_ENDED';
     options: string[];
     correctOption: number;
 }
@@ -19,35 +20,59 @@ interface PlacementGenerationParams {
 
 export const generateQuizFromText = async (
     textContent: string,
-    numberOfQuestions: number = 10,
+    qcmCount: number = 10,
+    openEndedCount: number = 0,
     language: string = 'fr'
 ): Promise<GeneratedQuestion[]> => {
     const langInstruction = language === 'fr'
         ? 'Génère les questions et réponses en français.'
         : 'Generate questions and answers in English.';
 
+    const numberOfQuestions = qcmCount + openEndedCount;
+
     const completion = await groq.chat.completions.create({
         messages: [
             {
                 role: 'system',
-                content: `Tu es un assistant pédagogique expert. Tu dois créer des questions de quiz à choix multiples basées sur le contenu fourni. Chaque question doit avoir exactement 4 options et une seule bonne réponse. ${langInstruction}
+                content: `Tu es un assistant pédagogique expert. Tu dois créer un mélange de questions de quiz basées sur le contenu fourni. ${langInstruction}
+
+Tu dois créer EXACTEMENT ${qcmCount} questions QCM (choix multiples) et ${openEndedCount} questions ouvertes (réponse libre en paragraphe).
+
+Pour les questions QCM :
+- Chaque question doit avoir exactement 4 options et une seule bonne réponse.
+- "questionType" doit être "QCM"
+- "options" est un tableau de 4 chaînes
+- "correctOption" est l'index (0-3) de la bonne réponse
+
+Pour les questions ouvertes :
+- Ce sont des questions qui nécessitent une réponse rédigée (1-3 paragraphes).
+- "questionType" doit être "OPEN_ENDED"
+- "options" doit être un tableau vide []
+- "correctOption" doit être 0
 
 Retourne un objet JSON avec cette structure exacte :
 {
   "questions": [
     {
       "questionText": "La question ici ?",
+      "questionType": "QCM",
       "options": ["Option A", "Option B", "Option C", "Option D"],
+      "correctOption": 0
+    },
+    {
+      "questionText": "Expliquez en détail...",
+      "questionType": "OPEN_ENDED",
+      "options": [],
       "correctOption": 0
     }
   ]
 }
 
-correctOption est l'index (0-3) de la bonne réponse dans le tableau options.`
+Mélange les types de questions dans un ordre logique et progressif.`
             },
             {
                 role: 'user',
-                content: `Crée exactement ${numberOfQuestions} questions de quiz basées sur ce contenu :\n\n${textContent.substring(0, 12000)}`
+                content: `Crée exactement ${numberOfQuestions} questions (${qcmCount} QCM + ${openEndedCount} ouvertes) basées sur ce contenu :\n\n${textContent.substring(0, 12000)}`
             }
         ],
         model: 'llama-3.3-70b-versatile',
@@ -64,24 +89,37 @@ correctOption est l'index (0-3) de la bonne réponse dans le tableau options.`
         throw new Error('Invalid AI response format');
     }
 
-    return parsed.questions.map((q: GeneratedQuestion, idx: number) => {
-        const originalOptions = q.options.slice(0, 4);
-        const correctIdx = typeof q.correctOption === 'number' ? q.correctOption : 0;
-        const correctText = originalOptions[correctIdx];
+    return parsed.questions.map((q: any, idx: number) => {
+        const type = q.questionType === 'OPEN_ENDED' ? 'OPEN_ENDED' : 'QCM';
 
-        // Fisher-Yates shuffle to randomize option positions
-        const shuffled = [...originalOptions];
-        for (let i = shuffled.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        if (type === 'QCM') {
+            const originalOptions = (q.options || []).slice(0, 4);
+            const correctIdx = typeof q.correctOption === 'number' ? q.correctOption : 0;
+            const correctText = originalOptions[correctIdx];
+
+            // Fisher-Yates shuffle to randomize option positions
+            const shuffled = [...originalOptions];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+
+            return {
+                questionText: q.questionText,
+                questionType: 'QCM' as const,
+                options: shuffled,
+                correctOption: shuffled.indexOf(correctText),
+                order: idx + 1,
+            };
+        } else {
+            return {
+                questionText: q.questionText,
+                questionType: 'OPEN_ENDED' as const,
+                options: [],
+                correctOption: 0,
+                order: idx + 1,
+            };
         }
-
-        return {
-            questionText: q.questionText,
-            options: shuffled,
-            correctOption: shuffled.indexOf(correctText),
-            order: idx + 1,
-        };
     });
 };
 
@@ -107,22 +145,43 @@ export const generatePlacementQuestions = async ({
         ? `Base tes questions prioritairement sur le contenu fourni, mais ajuste la difficulté au niveau ${level}.`
         : `Génère des questions originales adaptées au niveau ${level} en ${langName}.`;
 
+    const qcmCount = Math.ceil(numberOfQuestions * 0.7);
+    const openCount = numberOfQuestions - qcmCount;
+
     const completion = await groq.chat.completions.create({
         messages: [
             {
                 role: 'system',
                 content: `Tu es un expert en évaluation linguistique (test de niveau).
-Crée un QCM de placement avec exactement ${numberOfQuestions} questions pour un apprenant de niveau ${level} en ${langName}.
-Chaque question doit avoir exactement 4 options, avec une seule bonne réponse.
+Crée un test de placement mixte avec exactement ${qcmCount} questions QCM et ${openCount} questions ouvertes pour un apprenant de niveau ${level} en ${langName}.
 Évite les ambiguïtés et les formulations pièges.
 ${modeInstruction}
+
+Pour les questions QCM :
+- Chaque question doit avoir exactement 4 options, avec une seule bonne réponse.
+- "questionType" doit être "QCM"
+- "options" est un tableau de 4 chaînes
+- "correctOption" est l'index (0-3) de la bonne réponse
+
+Pour les questions ouvertes :
+- Ce sont des questions de compréhension ou d'expression écrite.
+- "questionType" doit être "OPEN_ENDED"
+- "options" doit être un tableau vide []
+- "correctOption" doit être 0
 
 Retourne strictement un JSON de cette forme :
 {
   "questions": [
     {
       "questionText": "Question ...",
+      "questionType": "QCM",
       "options": ["A", "B", "C", "D"],
+      "correctOption": 0
+    },
+    {
+      "questionText": "Rédigez un court texte...",
+      "questionType": "OPEN_ENDED",
+      "options": [],
       "correctOption": 0
     }
   ]
@@ -132,7 +191,7 @@ Retourne strictement un JSON de cette forme :
                 role: 'user',
                 content: sourceText && sourceText.trim().length > 50
                     ? `Contenu source:\n${sourceText.substring(0, 12000)}`
-                    : `Génère maintenant le test de niveau ${level} en ${langName}.`
+                    : `Génère maintenant le test de niveau ${level} en ${langName} avec ${qcmCount} QCM et ${openCount} questions ouvertes.`
             }
         ],
         model: 'llama-3.3-70b-versatile',
@@ -149,26 +208,38 @@ Retourne strictement un JSON de cette forme :
         throw new Error('Invalid AI response format');
     }
 
-    return parsed.questions.map((q: GeneratedQuestion) => {
-        const options = Array.isArray(q.options) ? q.options.slice(0, 4) : [];
-        if (options.length !== 4) {
-            throw new Error('Each generated question must have exactly 4 options');
-        }
-        const correct = typeof q.correctOption === 'number' ? q.correctOption : 0;
-        const safeCorrect = Math.min(Math.max(correct, 0), 3);
-        const correctText = options[safeCorrect];
+    return parsed.questions.map((q: any) => {
+        const type = q.questionType === 'OPEN_ENDED' ? 'OPEN_ENDED' : 'QCM';
 
-        const shuffled = [...options];
-        for (let i = shuffled.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-        }
+        if (type === 'QCM') {
+            const options = Array.isArray(q.options) ? q.options.slice(0, 4) : [];
+            if (options.length !== 4) {
+                throw new Error('Each QCM question must have exactly 4 options');
+            }
+            const correct = typeof q.correctOption === 'number' ? q.correctOption : 0;
+            const safeCorrect = Math.min(Math.max(correct, 0), 3);
+            const correctText = options[safeCorrect];
 
-        return {
-            questionText: q.questionText,
-            options: shuffled,
-            correctOption: shuffled.indexOf(correctText),
-        };
+            const shuffled = [...options];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+
+            return {
+                questionText: q.questionText,
+                questionType: 'QCM' as const,
+                options: shuffled,
+                correctOption: shuffled.indexOf(correctText),
+            };
+        } else {
+            return {
+                questionText: q.questionText,
+                questionType: 'OPEN_ENDED' as const,
+                options: [],
+                correctOption: 0,
+            };
+        }
     });
 };
 

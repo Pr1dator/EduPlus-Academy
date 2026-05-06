@@ -3,7 +3,9 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
     ArrowRight,
     Loader2,
-    CheckCircle2
+    CheckCircle2,
+    Hourglass,
+    MessageSquare,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { testService } from '../../services/testService';
@@ -22,7 +24,7 @@ const LanguageTest: React.FC<LanguageTestProps> = ({ initialLanguage, allowedLan
     const [availability, setAvailability] = useState<Record<string, boolean>>({});
     const [test, setTest] = useState<any>(null);
     const [currentQuestionIdx, setCurrentQuestionIdx] = useState(0);
-    const [answers, setAnswers] = useState<Record<number, number>>({});
+    const [answers, setAnswers] = useState<Record<number, number | string>>({});
     const [submitting, setSubmitting] = useState(false);
     const [result, setResult] = useState<any>(null);
 
@@ -98,6 +100,11 @@ const LanguageTest: React.FC<LanguageTestProps> = ({ initialLanguage, allowedLan
         setAnswers({ ...answers, [questionId]: optionIdx });
     };
 
+    const handleOpenEndedAnswer = (text: string) => {
+        const questionId = test.questions[currentQuestionIdx].id;
+        setAnswers({ ...answers, [questionId]: text });
+    };
+
     const nextQuestion = () => {
         if (currentQuestionIdx < test.questions.length - 1) {
             setCurrentQuestionIdx(currentQuestionIdx + 1);
@@ -165,19 +172,33 @@ const LanguageTest: React.FC<LanguageTestProps> = ({ initialLanguage, allowedLan
                                                 {lang.substring(0, 2)}
                                             </div>
                                             {result && (
-                                                <div className="px-4 py-1.5 rounded-full bg-green-500/10 border border-green-500/20 text-green-400 text-[10px] font-black uppercase tracking-widest">
-                                                    Complété
+                                                <div className={`px-4 py-1.5 rounded-full border text-[10px] font-black uppercase tracking-widest ${
+                                                    result.status === 'PENDING_REVIEW'
+                                                        ? 'bg-amber-500/10 border-amber-500/20 text-amber-400'
+                                                        : 'bg-green-500/10 border-green-500/20 text-green-400'
+                                                }`}>
+                                                    {result.status === 'PENDING_REVIEW' ? 'En Correction' : 'Complété'}
                                                 </div>
                                             )}
                                         </div>
                                         <div>
                                             <h3 className="text-2xl font-black text-heading">{langNames[lang]}</h3>
                                             {result ? (
-                                                <div className="mt-2 space-y-1">
-                                                    <p className="text-body font-bold uppercase text-[11px] tracking-widest">Niveau Assigné</p>
-                                                    <p className="text-3xl font-black text-logo-blue">{result.assignedLevel}</p>
-                                                    <p className="text-subtle text-xs font-medium">Score: {result.score} pts</p>
-                                                </div>
+                                                result.status === 'PENDING_REVIEW' ? (
+                                                    <div className="mt-2 space-y-1">
+                                                        <div className="flex items-center gap-2">
+                                                            <Hourglass size={14} className="text-amber-400" />
+                                                            <p className="text-amber-400 font-bold uppercase text-[11px] tracking-widest">En attente de correction</p>
+                                                        </div>
+                                                        <p className="text-subtle text-xs font-medium">Score QCM: {result.score} pts</p>
+                                                    </div>
+                                                ) : (
+                                                    <div className="mt-2 space-y-1">
+                                                        <p className="text-body font-bold uppercase text-[11px] tracking-widest">Niveau Assigné</p>
+                                                        <p className="text-3xl font-black text-logo-blue">{result.assignedLevel}</p>
+                                                        <p className="text-subtle text-xs font-medium">Score: {result.score} pts</p>
+                                                    </div>
+                                                )
                                             ) : (
                                                 <p className="text-subtle font-medium mt-2">Test non effectué</p>
                                             )}
@@ -354,26 +375,46 @@ const LanguageTest: React.FC<LanguageTestProps> = ({ initialLanguage, allowedLan
                                 {currentQuestion.questionText}
                             </h3>
 
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                {currentQuestion.options.map((option: string, idx: number) => (
-                                    <button
-                                        key={idx}
-                                        onClick={() => handleAnswerSelect(idx)}
-                                        className={`p-6 rounded-3xl border-2 text-left transition-all duration-300 group ${answers[currentQuestion.id] === idx
-                                            ? 'bg-logo-blue/20 border-logo-blue text-heading shadow-xl shadow-logo-blue/20'
-                                            : 'bg-card border-divider-soft text-body hover:border-divider hover:text-heading'
-                                            }`}
-                                    >
-                                        <div className="flex items-center gap-4">
-                                            <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-black transition-colors ${answers[currentQuestion.id] === idx ? 'bg-logo-blue text-heading' : 'bg-card text-subtle group-hover:bg-elevated'
-                                                }`}>
-                                                {String.fromCharCode(65 + idx)}
+                            {currentQuestion.questionType === 'OPEN_ENDED' ? (
+                                <div className="space-y-3">
+                                    <div className="flex items-center gap-2 mb-3">
+                                        <MessageSquare size={16} className="text-purple-400" />
+                                        <span className="text-[10px] font-black uppercase tracking-widest text-purple-400">Réponse libre</span>
+                                    </div>
+                                    <textarea
+                                        value={typeof answers[currentQuestion.id] === 'string' ? (answers[currentQuestion.id] as string) : ''}
+                                        onChange={(e) => handleOpenEndedAnswer(e.target.value)}
+                                        placeholder="Rédigez votre réponse ici..."
+                                        rows={8}
+                                        className="w-full p-6 rounded-3xl border-2 border-divider-soft bg-card text-heading font-medium text-base resize-none focus:border-logo-blue focus:outline-none transition-colors placeholder:text-subtle/50"
+                                        style={{ minHeight: '180px' }}
+                                    />
+                                    <p className="text-[10px] text-subtle font-bold text-right">
+                                        {typeof answers[currentQuestion.id] === 'string' ? (answers[currentQuestion.id] as string).length : 0} caractères
+                                    </p>
+                                </div>
+                            ) : (
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    {currentQuestion.options.map((option: string, idx: number) => (
+                                        <button
+                                            key={idx}
+                                            onClick={() => handleAnswerSelect(idx)}
+                                            className={`p-6 rounded-3xl border-2 text-left transition-all duration-300 group ${answers[currentQuestion.id] === idx
+                                                ? 'bg-logo-blue/20 border-logo-blue text-heading shadow-xl shadow-logo-blue/20'
+                                                : 'bg-card border-divider-soft text-body hover:border-divider hover:text-heading'
+                                                }`}
+                                        >
+                                            <div className="flex items-center gap-4">
+                                                <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-black transition-colors ${answers[currentQuestion.id] === idx ? 'bg-logo-blue text-heading' : 'bg-card text-subtle group-hover:bg-elevated'
+                                                    }`}>
+                                                    {String.fromCharCode(65 + idx)}
+                                                </div>
+                                                <span className="font-bold text-lg">{option}</span>
                                             </div>
-                                            <span className="font-bold text-lg">{option}</span>
-                                        </div>
-                                    </button>
-                                ))}
-                            </div>
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
                         </motion.div>
                     </AnimatePresence>
 
@@ -413,6 +454,8 @@ const LanguageTest: React.FC<LanguageTestProps> = ({ initialLanguage, allowedLan
     }
 
     if (status === 'RESULT') {
+        const isPending = result?.reviewStatus === 'PENDING_REVIEW';
+
         return (
             <div className="min-h-screen bg-riot-obsidian flex flex-col items-center justify-center p-6 text-center">
                 <motion.div
@@ -420,31 +463,57 @@ const LanguageTest: React.FC<LanguageTestProps> = ({ initialLanguage, allowedLan
                     animate={{ opacity: 1, scale: 1 }}
                     className="max-w-2xl w-full bg-white/[0.03] border border-divider rounded-[3rem] p-12 md:p-20 space-y-10 shadow-2xl backdrop-blur-md"
                 >
-                    <div className="w-32 h-32 rounded-full border-4 border-emerald-500/30 flex items-center justify-center mx-auto mb-6 p-2">
-                        <div className="w-full h-full rounded-full bg-emerald-500 flex flex-col items-center justify-center shadow-2xl shadow-emerald-500/50">
-                            <span className="text-[10px] uppercase font-black text-emerald-100">Score</span>
-                            <span className="text-2xl font-black text-heading mt-1 leading-none">{result?.score} / {result?.totalQuestions}</span>
-                            <span className="text-[10px] font-bold text-emerald-100/60 mt-1">{result?.percentage}%</span>
+                    <div className={`w-32 h-32 rounded-full border-4 flex items-center justify-center mx-auto mb-6 p-2 ${
+                        isPending ? 'border-amber-500/30' : 'border-emerald-500/30'
+                    }`}>
+                        <div className={`w-full h-full rounded-full flex flex-col items-center justify-center shadow-2xl ${
+                            isPending ? 'bg-amber-500 shadow-amber-500/50' : 'bg-emerald-500 shadow-emerald-500/50'
+                        }`}>
+                            {isPending ? (
+                                <>
+                                    <Hourglass className="w-8 h-8 text-heading mb-1" />
+                                    <span className="text-[10px] uppercase font-black text-amber-100">En attente</span>
+                                </>
+                            ) : (
+                                <>
+                                    <span className="text-[10px] uppercase font-black text-emerald-100">Score</span>
+                                    <span className="text-2xl font-black text-heading mt-1 leading-none">{result?.score} / {result?.totalQuestions}</span>
+                                    <span className="text-[10px] font-bold text-emerald-100/60 mt-1">{result?.percentage}%</span>
+                                </>
+                            )}
                         </div>
                     </div>
 
                     <div className="space-y-4">
-                        <h1 className="text-4xl font-black text-heading uppercase tracking-tighter">Test Terminé !</h1>
+                        <h1 className="text-4xl font-black text-heading uppercase tracking-tighter">
+                            {isPending ? 'Test Soumis !' : 'Test Terminé !'}
+                        </h1>
                         <p className="text-body font-medium leading-relaxed italic font-serif">
-                            Félicitations ! Votre niveau a été évalué avec succès.
+                            {isPending
+                                ? 'Votre test contient des questions ouvertes. Il sera corrigé par l\'administration avant l\'attribution de votre niveau.'
+                                : 'Félicitations ! Votre niveau a été évalué avec succès.'
+                            }
                         </p>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="p-8 rounded-[2rem] bg-white/[0.03] border border-divider text-center">
-                            <p className="text-[10px] font-black text-subtle uppercase tracking-widest mb-2">Niveau Assigné</p>
-                            <h4 className="text-4xl font-black text-logo-blue uppercase">{result?.assignedLevel}</h4>
+                    {isPending ? (
+                        <div className="p-6 rounded-[2rem] bg-amber-500/10 border border-amber-500/20 text-center space-y-3">
+                            <Hourglass className="w-8 h-8 text-amber-400 mx-auto" />
+                            <p className="text-amber-300 text-sm font-bold">En attente de correction manuelle</p>
+                            <p className="text-subtle text-xs">Score QCM automatique: {result?.score} / {result?.totalQuestions}</p>
                         </div>
-                        <div className="p-8 rounded-[2rem] bg-white/[0.03] border border-divider text-center flex flex-col items-center justify-center">
-                            <CheckCircle2 className="text-emerald-500 mb-2" size={32} />
-                            <p className="text-xs text-heading font-bold">Compte Vérifié</p>
+                    ) : (
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="p-8 rounded-[2rem] bg-white/[0.03] border border-divider text-center">
+                                <p className="text-[10px] font-black text-subtle uppercase tracking-widest mb-2">Niveau Assigné</p>
+                                <h4 className="text-4xl font-black text-logo-blue uppercase">{result?.assignedLevel}</h4>
+                            </div>
+                            <div className="p-8 rounded-[2rem] bg-white/[0.03] border border-divider text-center flex flex-col items-center justify-center">
+                                <CheckCircle2 className="text-emerald-500 mb-2" size={32} />
+                                <p className="text-xs text-heading font-bold">Compte Vérifié</p>
+                            </div>
                         </div>
-                    </div>
+                    )}
 
                     <button
                         onClick={() => {

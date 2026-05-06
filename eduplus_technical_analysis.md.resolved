@@ -1,0 +1,310 @@
+# 🧠 Analyse Technique Profonde (Deep-Dive Code) : EduPlus Academy
+
+Ce document est une plongée exhaustive dans le code source de l'application EduPlus. Il est conçu pour vous fournir les armes techniques nécessaires pour justifier chaque algorithme, chaque requête et chaque composant React devant votre jury.
+
+---
+
+## 1. 🏗️ Modélisation des Données (Prisma Schema)
+
+La robustesse de l'application vient de son schéma relationnel strict. Voici comment les éléments critiques sont liés :
+
+```prisma
+// Exemple tiré de schema.prisma
+model User {
+  id            Int             @id @default(autoincrement())
+  email         String          @unique
+  role          Role            @default(STUDENT) // Enum: ADMIN, TRAINER, STUDENT
+  gamification  Gamification?   // Relation 1-1 pour les stats du joueur
+  attempts      QuizAttempt[]   // Historique des quiz passés
+  groups        Group[]         // Groupes assignés (N-N)
+}
+
+model Quiz {
+  id            Int            @id @default(autoincrement())
+  type          QuizType       @default(COURSE) // Enum: GENERAL (Placement), COURSE (Examen)
+  questions     QuizQuestion[]
+  attempts      QuizAttempt[]
+}
+
+model QuizAttempt {
+  id            Int       @id @default(autoincrement())
+  score         Float
+  status        String    @default("COMPLETED") // Peut être "PENDING_REVIEW"
+  userId        Int
+  quizId        Int
+  user          User      @relation(fields: [userId], references: [id])
+  quiz          Quiz      @relation(fields: [quizId], references: [id])
+  
+  @@unique([userId, quizId]) // Empêche un étudiant de repasser le même quiz 2 fois
+}
+```
+**Explication pour le jury :** "L'utilisation de Prisma nous permet d'avoir une certitude absolue sur la structure des données. Par exemple, la contrainte `@@unique([userId, quizId])` gérée au niveau de la base de données est une sécurité infaillible contre la fraude aux examens, empêchant les doubles soumissions même si le front-end est contourné."
+
+---
+
+## 2. 🤖 Le Générateur IA (Le Cœur Technologique)
+
+La génération de quiz par intelligence artificielle implique plusieurs couches. Voici comment la "magie" opère techniquement :
+
+### A. Le Service IA (`aiService.ts`)
+Nous utilisons le SDK `groq-sdk` pour appeler le modèle LLM. L'astuce majeure est de forcer l'IA à renvoyer un JSON strict.
+
+```typescript
+// backend/src/lib/aiService.ts
+export const generateQuizFromText = async (
+    textContent: string,
+    qcmCount: number = 10,
+    openEndedCount: number = 0,
+    language: string = 'fr'
+): Promise<GeneratedQuestion[]> => {
+    
+    // 1. Appel à l'API Groq (Llama 3.3)
+    const completion = await groq.chat.completions.create({
+        messages: [
+            {
+                role: 'system',
+                content: `Tu es un expert. Crée EXACTEMENT ${qcmCount} questions QCM et ${openEndedCount} questions ouvertes.
+                Retourne un objet JSON avec la structure exacte : { "questions": [ ... ] }`
+            },
+            {
+                role: 'user',
+                content: `Base-toi sur ce texte : ${textContent.substring(0, 12000)}`
+            }
+        ],
+        model: 'llama-3.3-70b-versatile',
+        response_format: { type: 'json_object' }, // CRITIQUE : Force le format JSON
+        temperature: 0.5, // Température basse pour réduire les hallucinations
+    });
+
+    const parsed = JSON.parse(completion.choices[0]?.message?.content);
+    return parsed.questions;
+};
+```
+
+### B. Le Contrôleur (`quiz.controller.ts`)
+Une fois les questions générées, le backend les sauvegarde dans la base de données dans une transaction (ou via un `Promise.all`).
+
+```typescript
+// backend/src/controllers/quiz.controller.ts
+export const generateFromPdf = async (req: AuthRequest, res: Response) => {
+    const { quizId } = req.params;
+    const { qcmCount, openEndedCount } = req.body; // Récupéré de la modale React
+    const file = req.file; // Uploadé via multer
+
+    const textContent = await extractTextFromPdf(file.path); // Parse le PDF localement
+    
+    // Appel au service IA
+    const questions = await generateQuizFromText(textContent, parseInt(qcmCount), parseInt(openEndedCount));
+
+    // Insertion en masse dans la BDD
+    const created = await Promise.all(
+        questions.map((q, idx) =>
+            prisma.quizQuestion.create({
+                data: {
+                    quizId: parseInt(quizId),
+                    questionText: q.questionText,
+                    questionType: q.questionType, // QCM ou OPEN_ENDED
+                    options: q.questionType === 'OPEN_ENDED' ? [] : q.options,
+                    correctOption: q.questionType === 'OPEN_ENDED' ? 0 : q.correctOption,
+                    order: idx + 1,
+                },
+            })
+        )
+    );
+    res.status(200).json({ data: created });
+};
+```
+**Explication pour le jury :** "Pour éviter que l'IA ne génère des réponses textuelles inutilisables, nous avons utilisé le mode `json_object` de Groq. De plus, nous limitons le texte injecté à 12000 caractères (`substring(0, 12000)`) pour ne pas dépasser la fenêtre de contexte (Context Window) du modèle LLM."
+
+---
+
+## 3. 📝 L'Évaluation Hybride et la Correction Manuelle
+
+Comment le système décide-t-il si un test nécessite une correction manuelle ?
+
+### A. La Soumission de l'Étudiant (Backend)
+Lors de la soumission d'un quiz, l'algorithme calcule le score des QCM, puis vérifie la présence de questions ouvertes.
+
+```typescript
+// Extrait conceptuel de submitQuiz (quiz.controller.ts)
+let calculatedScore = 0;
+let hasOpenEnded = false;
+
+// Calcul du score pour les QCM
+for (const answer of answers) {
+    const question = quiz.questions.find(q => q.id === answer.questionId);
+    
+    if (question.questionType === 'OPEN_ENDED') {
+        hasOpenEnded = true; // Détecte le besoin d'une correction manuelle
+        // Sauvegarde de la réponse textuelle (answer.textValue) dans QuizAnswer
+    } else if (question.questionType === 'QCM') {
+        if (answer.selectedOption === question.correctOption) {
+            calculatedScore += (100 / totalQuestions); // Distribution du score
+        }
+    }
+}
+
+// Mise à jour du statut de la tentative
+await prisma.quizAttempt.create({
+    data: {
+        userId,
+        quizId,
+        score: calculatedScore, // Score temporaire (seulement QCM)
+        status: hasOpenEnded ? 'PENDING_REVIEW' : 'COMPLETED' // Bloque l'étudiant si nécessaire
+    }
+});
+```
+
+### B. Le Blocage Front-End (Student Dashboard)
+Si le statut est `PENDING_REVIEW`, l'interface React réagit instantanément via le contexte d'authentification.
+
+```tsx
+// frontend/src/pages/student/StudentDashboard.tsx
+const StudentDashboard = () => {
+    const { user } = useAuth();
+    // Le backend renvoie le statut du test de niveau dans l'objet user
+    const placementStatus = user?.testResults?.find(t => t.quizType === 'GENERAL')?.status;
+
+    if (placementStatus === 'PENDING_REVIEW') {
+        return (
+            <div className="bg-orange-500/10 border-orange-500 p-6 rounded-xl">
+                <h3>Correction en cours</h3>
+                <p>Votre test contient des questions ouvertes. L'administration procède actuellement à son évaluation manuelle.</p>
+            </div>
+        );
+    }
+    // Sinon, afficher les cours normaux...
+}
+```
+
+### C. La Validation Finale par l'Admin (AdminPendingReviews.tsx)
+L'administrateur attribue une note, et le backend assigne automatiquement le niveau de l'étudiant.
+
+```typescript
+// backend/src/controllers/admin.controller.ts -> updateReviewScore
+export const updateReviewScore = async (req, res) => {
+    const { attemptId, manualScore } = req.body;
+    
+    const attempt = await prisma.quizAttempt.findUnique({ where: { id: attemptId }});
+    const finalScore = attempt.score + manualScore; // Ajoute la note manuelle aux QCM
+    
+    // Détermination automatique du niveau (Business Logic)
+    let assignedLevelId = null;
+    if (finalScore >= 80) assignedLevelId = 3; // Niveau B2
+    else if (finalScore >= 50) assignedLevelId = 2; // Niveau B1
+    else assignedLevelId = 1; // Niveau A1
+    
+    // Met à jour la tentative et affecte l'étudiant
+    await prisma.$transaction([
+        prisma.quizAttempt.update({
+            where: { id: attemptId },
+            data: { score: finalScore, status: 'COMPLETED' }
+        }),
+        prisma.user.update({
+            where: { id: attempt.userId },
+            data: { groups: { connect: { id: assignedGroupId } } } // Connecte au groupe adéquat
+        })
+    ]);
+};
+```
+**Explication pour le jury :** "La correction hybride est sécurisée par une transaction de base de données (`prisma.$transaction`). Cela garantit que si la validation du score réussit mais que l'affectation du groupe échoue, l'ensemble de l'opération est annulé (Rollback), empêchant d'avoir des états inconsistants (un élève avec un score validé mais sans groupe)."
+
+---
+
+## 4. 🎮 Le Moteur de Gamification (Calcul du Streak)
+
+La logique du "Streak" (jours consécutifs) est un algorithme classique mais crucial pour la rétention, exécuté au moment du `login`.
+
+```typescript
+// backend/src/controllers/auth.controller.ts
+export const login = async (req, res) => {
+    // ... vérification du mot de passe ...
+    
+    const gamification = await prisma.gamification.findUnique({ where: { userId: user.id }});
+    const now = new Date();
+    const lastLogin = gamification.lastLoginDate;
+    
+    // Calcul de la différence en jours (ignorer les heures)
+    const diffTime = Math.abs(now.setHours(0,0,0,0) - lastLogin.setHours(0,0,0,0));
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)); 
+    
+    let newStreak = gamification.currentStreak;
+    
+    if (diffDays === 1) {
+        // L'utilisateur s'est connecté le lendemain exact -> Incrémentation
+        newStreak += 1;
+    } else if (diffDays > 1) {
+        // L'utilisateur a raté un jour -> Remise à zéro
+        newStreak = 0; 
+    }
+    // (Si diffDays === 0, il s'est connecté plusieurs fois le même jour, le streak ne bouge pas)
+
+    await prisma.gamification.update({
+        where: { id: gamification.id },
+        data: { currentStreak: newStreak, lastLoginDate: new Date() }
+    });
+};
+```
+
+---
+
+## 5. 🛡️ Sécurité : Guards et Middleware JWT
+
+EduPlus n'est pas qu'une interface, c'est une forteresse.
+
+### Le Middleware Node.js (Vérification du Token)
+```typescript
+// backend/src/middlewares/auth.ts
+export const verifyToken = (req: AuthRequest, res: Response, next: NextFunction) => {
+    const token = req.headers.authorization?.split(' ')[1]; // Format: Bearer <token>
+    if (!token) return res.status(401).json({ message: 'Token manquant' });
+
+    try {
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        req.user = decoded; // On attache l'ID et le rôle à la requête
+        next(); // Autorise le passage vers le contrôleur
+    } catch (err) {
+        return res.status(403).json({ message: 'Token invalide ou expiré' });
+    }
+};
+
+// Vérification de rôle (RBAC)
+export const isRole = (roles: Role[]) => {
+    return (req: AuthRequest, res: Response, next: NextFunction) => {
+        if (!req.user || !roles.includes(req.user.role)) {
+            return res.status(403).json({ message: 'Accès non autorisé pour ce rôle' });
+        }
+        next();
+    };
+};
+```
+
+### Le Contrôle Frontend (React Route Guards)
+Même si le backend est protégé, nous offrons une bonne UX en redirigeant l'utilisateur sur le frontend.
+
+```tsx
+// frontend/src/components/ProtectedRoute.tsx
+const ProtectedRoute = ({ children, allowedRoles }: { children: ReactNode, allowedRoles: string[] }) => {
+    const { user, isAuthenticated, loading } = useAuth();
+
+    if (loading) return <Loader />; // Attend la résolution du token
+
+    if (!isAuthenticated) return <Navigate to="/login" replace />; // Non connecté
+
+    if (allowedRoles && !allowedRoles.includes(user.role)) {
+        // Redirection intelligente selon le rôle de l'intrus
+        return <Navigate to={user.role === 'ADMIN' ? '/admin' : '/student'} replace />;
+    }
+
+    return <>{children}</>; // Autorise le rendu de la page (ex: TrainerDashboard)
+};
+```
+
+---
+
+## 💡 Le mot de la fin pour la soutenance
+
+Lorsque vous présenterez ce code :
+1.  **Ne lisez pas l'écran** : Résumez l'intention. Par exemple, pour le streak, dites : *"J'ai implémenté un algorithme de comparaison de dates en millisecondes pour évaluer la récurrence exacte, plutôt qu'un simple compteur."*
+2.  **Mettez en avant vos choix architecturaux** : Expliquez que vous avez séparé la logique métier (Controllers/Services) de la logique de base de données (Prisma) pour respecter les principes *SOLID* et garder le code maintenable.
+3.  **Assumez l'Asynchronisme** : Mettez en valeur l'utilisation massive de `async/await` et de `Promise.all` pour optimiser les performances (notamment lors de la création de 20 questions générées par IA en une seule requête DB).

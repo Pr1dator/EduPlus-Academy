@@ -3,6 +3,7 @@ import prisma from '../lib/prisma';
 import { createIndividualGroup, getAvailableGroup, userHasIndividualSubscriptionForPack } from '../lib/groupAssignment';
 import { isLanguageCategory, LANGUAGE_CATEGORIES, packNameToLanguageCode, languageCodeToLevelPrefix, languageLevelOrder } from '../lib/categoryUtils';
 import { extractTextFromPdf, generatePlacementQuestions } from '../lib/aiService';
+import { generateSubmissionPdf } from '../lib/pdfGenerator';
 
 export const getTests = async (req: Request, res: Response) => {
     try {
@@ -161,8 +162,9 @@ export const importQuestions = async (req: Request, res: Response) => {
                     data: {
                         testId: parsedTestId,
                         questionText: q.questionText,
-                        options: q.options,
-                        correctOption: q.correctOption,
+                        questionType: q.questionType || 'QCM',
+                        options: q.questionType === 'OPEN_ENDED' ? [] : q.options,
+                        correctOption: q.questionType === 'OPEN_ENDED' ? 0 : q.correctOption,
                         order: existingCount + idx + 1
                     }
                 })
@@ -224,25 +226,90 @@ export const getAvailability = async (req: Request, res: Response) => {
 
 export const submitTest = async (req: Request, res: Response) => {
     try {
-        const { testId, answers } = req.body; // answers: { questionId: selectedOptionIndex }
+        const { testId, answers } = req.body;
         const userId = (req as any).user.userId;
 
         const test = await prisma.placementTest.findUnique({
             where: { id: testId },
-            include: { questions: true }
+            include: { questions: { orderBy: { order: 'asc' } } }
         });
 
         if (!test) return res.status(404).json({ status: 'error', message: 'Test not found' });
 
-        let score = 0;
-        test.questions.forEach(q => {
-            if (answers[q.id] === q.correctOption) {
-                score++;
-            }
+        // Auto-score QCM questions only
+        const qcmQuestions = test.questions.filter(q => q.questionType === 'QCM');
+        const openEndedQuestions = test.questions.filter(q => q.questionType === 'OPEN_ENDED');
+        let qcmScore = 0;
+        qcmQuestions.forEach(q => {
+            if (answers[q.id] === q.correctOption) qcmScore++;
         });
 
-        const percentage = (score / test.questions.length) * 100;
+        const hasOpenEnded = openEndedQuestions.length > 0;
+        const qcmPercentage = qcmQuestions.length > 0 ? (qcmScore / qcmQuestions.length) * 100 : 0;
 
+        // Get student info for PDF
+        const student = await prisma.user.findUnique({
+            where: { id: userId },
+            select: { fullName: true, email: true },
+        });
+
+        // Generate PDF
+        let pdfUrl: string | null = null;
+        try {
+            pdfUrl = await generateSubmissionPdf({
+                title: test.title,
+                studentName: student?.fullName || 'Étudiant',
+                studentEmail: student?.email || '',
+                testType: 'PLACEMENT',
+                language: test.language,
+                questions: test.questions.map(q => ({
+                    id: q.id,
+                    questionText: q.questionText,
+                    questionType: q.questionType as 'QCM' | 'OPEN_ENDED',
+                    options: q.options,
+                    correctOption: q.correctOption,
+                    order: q.order,
+                })),
+                answers,
+                qcmScore,
+                totalQcmQuestions: qcmQuestions.length,
+                date: new Date(),
+            });
+        } catch (pdfErr) {
+            console.error('PDF generation failed (non-blocking):', pdfErr);
+        }
+
+        if (hasOpenEnded) {
+            // PENDING_REVIEW: Don't auto-assign level yet
+            const result = await prisma.languageTestResult.create({
+                data: {
+                    userId,
+                    language: test.language,
+                    score: Math.round(qcmPercentage),
+                    assignedLevel: null,
+                    status: 'PENDING_REVIEW',
+                    answers: JSON.stringify(answers),
+                    pdfUrl,
+                }
+            });
+
+            return res.status(201).json({
+                status: 'success',
+                data: {
+                    score: qcmScore,
+                    totalQuestions: test.questions.length,
+                    qcmQuestions: qcmQuestions.length,
+                    openEndedQuestions: openEndedQuestions.length,
+                    percentage: Math.round(qcmPercentage),
+                    assignedLevel: null,
+                    reviewStatus: 'PENDING_REVIEW',
+                    pdfUrl,
+                }
+            });
+        }
+
+        // Pure QCM: auto-assign level (original logic)
+        const percentage = qcmPercentage;
         let assignedLevel = 'A1';
         if (percentage >= 95) assignedLevel = 'C2';
         else if (percentage >= 80) assignedLevel = 'C1';
@@ -250,158 +317,174 @@ export const submitTest = async (req: Request, res: Response) => {
         else if (percentage >= 50) assignedLevel = 'B1';
         else if (percentage >= 30) assignedLevel = 'A2';
 
-        // Store result
         const result = await prisma.languageTestResult.create({
             data: {
                 userId,
                 language: test.language,
                 score: Math.round(percentage),
-                assignedLevel
+                assignedLevel,
+                status: 'COMPLETED',
+                answers: JSON.stringify(answers),
+                pdfUrl,
             }
         });
 
-        // Auto-assign to language group based on test result
-        // Level records are named "Anglais A1", "Français B2", etc.
+        // Auto-assign to language group (existing logic preserved)
         const levelPrefix = languageCodeToLevelPrefix(test.language);
         const fullLevelName = levelPrefix ? `${levelPrefix} ${assignedLevel}` : assignedLevel;
 
-        // Fix 1: Auto-create level if it doesn't exist (self-healing)
         let languageLevelRecord = await prisma.level.findFirst({
             where: { name: fullLevelName, category: 'Language' }
         });
 
         if (!languageLevelRecord && levelPrefix) {
-            console.log(`Auto-creating missing Language level: "${fullLevelName}"`);
             languageLevelRecord = await prisma.level.upsert({
                 where: { name: fullLevelName },
                 update: { category: 'Language' },
-                create: {
-                    name: fullLevelName,
-                    category: 'Language',
-                    order: languageLevelOrder(levelPrefix, assignedLevel),
-                },
+                create: { name: fullLevelName, category: 'Language', order: languageLevelOrder(levelPrefix, assignedLevel) },
             });
         }
 
         if (languageLevelRecord) {
-            // Fix 2: Also include PENDING subscriptions (student may take test before admin approves)
             const allLangSubs = await prisma.userSubscription.findMany({
-                where: {
-                    userId,
-                    status: { in: ['ACTIVE', 'PENDING'] },
-                    pack: { category: { in: LANGUAGE_CATEGORIES } }
-                },
+                where: { userId, status: { in: ['ACTIVE', 'PENDING'] }, pack: { category: { in: LANGUAGE_CATEGORIES } } },
                 include: { pack: true }
             });
+            const langSubscription = allLangSubs.find(sub => packNameToLanguageCode(sub.pack?.name || '') === test.language);
 
-            const langSubscription = allLangSubs.find(sub =>
-                packNameToLanguageCode(sub.pack?.name || '') === test.language
-            );
-
-            // Fix 3: Fallback — find the language pack directly if no subscription matched
             let fallbackPackId: number | null = null;
             if (!langSubscription && levelPrefix) {
-                const langPack = await prisma.pack.findFirst({
-                    where: {
-                        category: { in: LANGUAGE_CATEGORIES },
-                        name: { contains: levelPrefix, mode: 'insensitive' },
-                    }
-                });
-                if (langPack) {
-                    fallbackPackId = langPack.id;
-                    console.log(`Using fallback pack "${langPack.name}" (id=${langPack.id}) for user ${userId}`);
-                }
+                const langPack = await prisma.pack.findFirst({ where: { category: { in: LANGUAGE_CATEGORIES }, name: { contains: levelPrefix, mode: 'insensitive' } } });
+                if (langPack) fallbackPackId = langPack.id;
             }
 
             const packIdForGroup = langSubscription?.packId ?? fallbackPackId;
-
             if (packIdForGroup) {
-                const alreadyInGroup = await prisma.group.findFirst({
-                    where: {
-                        levelId: languageLevelRecord.id,
-                        packId: packIdForGroup,
-                        students: { some: { id: userId } }
-                    }
-                });
-
+                const alreadyInGroup = await prisma.group.findFirst({ where: { levelId: languageLevelRecord.id, packId: packIdForGroup, students: { some: { id: userId } } } });
                 if (!alreadyInGroup) {
                     const isIndividualSub = await userHasIndividualSubscriptionForPack(userId, packIdForGroup);
-                    const group = isIndividualSub
-                        ? await createIndividualGroup(languageLevelRecord.id, packIdForGroup, userId)
-                        : await getAvailableGroup(languageLevelRecord.id, packIdForGroup);
-                    await prisma.user.update({
-                        where: { id: userId },
-                        data: { groups: { connect: { id: group.id } } }
-                    });
-                    await prisma.group.update({
-                        where: { id: group.id },
-                        data: { currentCount: { increment: 1 } }
-                    });
-                    console.log(
-                        `Assigned user ${userId} to ${isIndividualSub ? 'individual' : 'shared'} group ${group.name} (level=${fullLevelName}, pack=${packIdForGroup})`
-                    );
+                    const group = isIndividualSub ? await createIndividualGroup(languageLevelRecord.id, packIdForGroup, userId) : await getAvailableGroup(languageLevelRecord.id, packIdForGroup);
+                    await prisma.user.update({ where: { id: userId }, data: { groups: { connect: { id: group.id } } } });
+                    await prisma.group.update({ where: { id: group.id }, data: { currentCount: { increment: 1 } } });
                 }
-            } else {
-                console.warn(`No language pack found for user ${userId}, language ${test.language}`);
             }
 
-            // Fix 4: Update selectedLevelId so the user record reflects the language level
-            const currentUser = await prisma.user.findUnique({
-                where: { id: userId },
-                select: { selectedLevelId: true, studentGoal: true }
-            });
+            const currentUser = await prisma.user.findUnique({ where: { id: userId }, select: { selectedLevelId: true, studentGoal: true } });
             if (currentUser && (!currentUser.selectedLevelId || currentUser.studentGoal === 'LANGUAGES')) {
-                await prisma.user.update({
-                    where: { id: userId },
-                    data: { selectedLevelId: languageLevelRecord.id }
-                });
+                await prisma.user.update({ where: { id: userId }, data: { selectedLevelId: languageLevelRecord.id } });
             }
-        } else {
-            console.warn(`Could not resolve Language level for "${fullLevelName}".`);
         }
 
-        // Smart Check: Does the user have other language tests remaining?
+        // Check remaining tests
         const userWithSubs = await prisma.user.findUnique({
             where: { id: userId },
-            include: {
-                subscriptions: {
-                    where: { status: { in: ['ACTIVE', 'PENDING'] } },
-                    include: { pack: true }
-                },
-                testResults: true
-            }
+            include: { subscriptions: { where: { status: { in: ['ACTIVE', 'PENDING'] } }, include: { pack: true } }, testResults: true }
         });
-
         if (userWithSubs) {
-            const requiredLanguages = userWithSubs.subscriptions
-                .filter(sub => isLanguageCategory(sub.pack?.category))
-                .map(sub => packNameToLanguageCode(sub.pack?.name || ''))
-                .filter((l): l is 'FRENCH' | 'ENGLISH' | 'ITALIAN' | 'SPANISH' | 'GERMAN' => l !== null);
-
+            const requiredLanguages = userWithSubs.subscriptions.filter(sub => isLanguageCategory(sub.pack?.category)).map(sub => packNameToLanguageCode(sub.pack?.name || '')).filter((l): l is 'FRENCH' | 'ENGLISH' | 'ITALIAN' | 'SPANISH' | 'GERMAN' => l !== null);
             const uniqueRequired = Array.from(new Set(requiredLanguages));
-            const completedLanguages = userWithSubs.testResults.map(r => r.language);
-
-            const allPassed = uniqueRequired.every(lang => completedLanguages.includes(lang));
-
-            if (allPassed) {
-                await prisma.user.update({
-                    where: { id: userId },
-                    data: { hasPassedPlacementTest: true }
-                });
+            const completedLanguages = userWithSubs.testResults.filter(r => r.status !== 'PENDING_REVIEW').map(r => r.language);
+            if (uniqueRequired.every(lang => completedLanguages.includes(lang))) {
+                await prisma.user.update({ where: { id: userId }, data: { hasPassedPlacementTest: true } });
             }
         }
 
         res.status(201).json({
             status: 'success',
-            data: {
-                score,
-                totalQuestions: test.questions.length,
-                percentage: Math.round(percentage),
-                assignedLevel
-            }
+            data: { score: qcmScore, totalQuestions: test.questions.length, percentage: Math.round(percentage), assignedLevel, reviewStatus: 'COMPLETED', pdfUrl }
         });
     } catch (error) {
         console.error('Submit test error:', error);
         res.status(500).json({ status: 'error', message: 'Failed to submit test' });
+    }
+};
+
+// --- REVIEW PLACEMENT TEST ---
+export const reviewPlacementTest = async (req: Request, res: Response) => {
+    try {
+        const reviewerId = (req as any).user.userId;
+        const { resultId } = req.params;
+        const { finalScore, assignedLevel, reviewerComments } = req.body;
+
+        const result = await prisma.languageTestResult.findUnique({ where: { id: parseInt(resultId as string) } });
+        if (!result) return res.status(404).json({ status: 'error', message: 'Résultat non trouvé' });
+        if (result.status !== 'PENDING_REVIEW') return res.status(400).json({ status: 'error', message: 'Déjà corrigé' });
+
+        const updated = await prisma.languageTestResult.update({
+            where: { id: parseInt(resultId as string) },
+            data: { status: 'REVIEWED', finalScore: parseInt(finalScore), assignedLevel, reviewedById: reviewerId, reviewedAt: new Date(), reviewerComments }
+        });
+
+        // Now auto-assign to group based on admin's chosen level
+        if (assignedLevel) {
+            const levelPrefix = languageCodeToLevelPrefix(result.language);
+            const fullLevelName = levelPrefix ? `${levelPrefix} ${assignedLevel}` : assignedLevel;
+            let languageLevelRecord = await prisma.level.findFirst({ where: { name: fullLevelName, category: 'Language' } });
+            if (!languageLevelRecord && levelPrefix) {
+                languageLevelRecord = await prisma.level.upsert({ where: { name: fullLevelName }, update: { category: 'Language' }, create: { name: fullLevelName, category: 'Language', order: languageLevelOrder(levelPrefix, assignedLevel) } });
+            }
+            if (languageLevelRecord) {
+                const allLangSubs = await prisma.userSubscription.findMany({ where: { userId: result.userId, status: { in: ['ACTIVE', 'PENDING'] }, pack: { category: { in: LANGUAGE_CATEGORIES } } }, include: { pack: true } });
+                const langSub = allLangSubs.find(s => packNameToLanguageCode(s.pack?.name || '') === result.language);
+                let fallbackPackId: number | null = null;
+                if (!langSub && levelPrefix) {
+                    const lp = await prisma.pack.findFirst({ where: { category: { in: LANGUAGE_CATEGORIES }, name: { contains: levelPrefix, mode: 'insensitive' } } });
+                    if (lp) fallbackPackId = lp.id;
+                }
+                const packIdForGroup = langSub?.packId ?? fallbackPackId;
+                if (packIdForGroup) {
+                    const alreadyIn = await prisma.group.findFirst({ where: { levelId: languageLevelRecord.id, packId: packIdForGroup, students: { some: { id: result.userId } } } });
+                    if (!alreadyIn) {
+                        const isInd = await userHasIndividualSubscriptionForPack(result.userId, packIdForGroup);
+                        const group = isInd ? await createIndividualGroup(languageLevelRecord.id, packIdForGroup, result.userId) : await getAvailableGroup(languageLevelRecord.id, packIdForGroup);
+                        await prisma.user.update({ where: { id: result.userId }, data: { groups: { connect: { id: group.id } } } });
+                        await prisma.group.update({ where: { id: group.id }, data: { currentCount: { increment: 1 } } });
+                    }
+                }
+                await prisma.user.update({ where: { id: result.userId }, data: { selectedLevelId: languageLevelRecord.id } });
+            }
+
+            // Check if all tests done
+            const userWithSubs = await prisma.user.findUnique({ where: { id: result.userId }, include: { subscriptions: { where: { status: { in: ['ACTIVE', 'PENDING'] } }, include: { pack: true } }, testResults: true } });
+            if (userWithSubs) {
+                const reqLangs = userWithSubs.subscriptions.filter(s => isLanguageCategory(s.pack?.category)).map(s => packNameToLanguageCode(s.pack?.name || '')).filter((l): l is 'FRENCH' | 'ENGLISH' | 'ITALIAN' | 'SPANISH' | 'GERMAN' => l !== null);
+                const done = userWithSubs.testResults.filter(r => r.status !== 'PENDING_REVIEW').map(r => r.language);
+                if (Array.from(new Set(reqLangs)).every(l => done.includes(l))) {
+                    await prisma.user.update({ where: { id: result.userId }, data: { hasPassedPlacementTest: true } });
+                }
+            }
+        }
+
+        res.status(200).json({ status: 'success', data: updated });
+    } catch (error) {
+        console.error('reviewPlacementTest error:', error);
+        res.status(500).json({ status: 'error', message: 'Failed to review test' });
+    }
+};
+
+export const getPendingPlacementReviews = async (req: Request, res: Response) => {
+    try {
+        const pending = await prisma.languageTestResult.findMany({
+            where: { status: 'PENDING_REVIEW' },
+            include: { user: { select: { id: true, fullName: true, email: true } } },
+            orderBy: { id: 'asc' },
+        });
+        
+        // Attach the active test questions for each result's language
+        const enrichedPending = await Promise.all(pending.map(async (result) => {
+            const test = await prisma.placementTest.findFirst({
+                where: { language: result.language, isPublished: true },
+                include: { questions: { orderBy: { order: 'asc' } } }
+            });
+            return {
+                ...result,
+                test
+            };
+        }));
+        
+        res.status(200).json({ status: 'success', data: enrichedPending });
+    } catch (error) {
+        console.error('getPendingPlacementReviews error:', error);
+        res.status(500).json({ status: 'error', message: 'Failed to fetch pending reviews' });
     }
 };

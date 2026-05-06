@@ -14,6 +14,7 @@ import {
     FileText,
     ClipboardCheck,
     Crown,
+    Hourglass,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useSocket } from '../../context/SocketContext';
@@ -94,6 +95,7 @@ const Sidebar: React.FC<SidebarProps> = ({ role, activeItem, onItemClick, onLogo
         { label: "Vue d'ensemble", icon: LayoutDashboard, id: 'overview' },
         { label: 'Gérer les cours', icon: BookOpen, id: 'manage_courses' },
         { label: 'Examens & Quiz', icon: ClipboardCheck, id: 'quizzes' },
+        { label: 'Corrections', icon: Hourglass, id: 'pending_reviews' },
         { label: 'Suivi Étudiants', icon: Users, id: 'student_tracking' },
         { label: 'Directs', icon: Video, id: 'live_sessions' },
         { label: 'Messagerie', icon: MessageSquare, id: 'messages' },
@@ -107,6 +109,7 @@ const Sidebar: React.FC<SidebarProps> = ({ role, activeItem, onItemClick, onLogo
         { label: 'Analytics (BI)', icon: TrendingUp, id: 'bi' },
         { label: 'Inscriptions', icon: TrendingUp, id: 'payments' },
         { label: 'Test de Niveau', icon: FileText, id: 'level_test' },
+        { label: 'Corrections', icon: Hourglass, id: 'pending_tests' },
     ];
 
     const items = role === 'student' ? studentItems : role === 'trainer' ? trainerItems : adminItems;

@@ -39,7 +39,8 @@ export const aiChatService = {
         courseId: number | null,
         onChunk: (content: string) => void,
         onDone: () => void,
-        onError: (error: string) => void
+        onError: (error: string) => void,
+        onReplace?: (content: string) => void
     ): AbortController {
         const controller = new AbortController();
         const token = localStorage.getItem('token');
@@ -54,7 +55,23 @@ export const aiChatService = {
             signal: controller.signal
         })
             .then(async (response) => {
-                if (!response.ok || !response.body) {
+                if (!response.ok) {
+                    // Handle security error responses (rate limit, injection, etc.)
+                    try {
+                        const errorData = await response.json();
+                        const errorMsg = errorData.code === 'RATE_LIMIT_EXCEEDED'
+                            ? '⏳ Trop de messages envoyés. Patiente un moment avant de réessayer.'
+                            : errorData.code === 'PROMPT_INJECTION_DETECTED'
+                            ? '🛡️ Ton message contient des instructions non autorisées. Reformule ta question pédagogique.'
+                            : errorData.message || 'Erreur de connexion';
+                        onError(errorMsg);
+                    } catch {
+                        onError('Erreur de connexion');
+                    }
+                    return;
+                }
+
+                if (!response.body) {
                     onError('Erreur de connexion');
                     return;
                 }
@@ -75,7 +92,8 @@ export const aiChatService = {
                         if (!line.startsWith('data: ')) continue;
                         try {
                             const data = JSON.parse(line.substring(6));
-                            if (data.content) onChunk(data.content);
+                            if (data.content && !data.replace) onChunk(data.content);
+                            if (data.replace && data.content && onReplace) onReplace(data.content);
                             if (data.done) onDone();
                             if (data.error) onError(data.error);
                         } catch {

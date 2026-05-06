@@ -2,20 +2,9 @@ import { Response } from 'express';
 import Groq from 'groq-sdk';
 import prisma from '../lib/prisma';
 import { AuthRequest } from '../middleware/auth.middleware';
+import { HARDENED_SYSTEM_PROMPT, isOutputSafe, OUTPUT_LEAK_REPLACEMENT } from '../middleware/aiSecurity.middleware';
 
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
-
-const SYSTEM_PROMPT = `Tu es EduBot, l'assistant pédagogique intelligent d'EDU PLUS Academy. Tu aides les étudiants à comprendre leurs cours, expliques les concepts difficiles, et proposes des révisions personnalisées.
-
-Règles:
-- Réponds toujours en français
-- Sois patient, encourageant et pédagogique
-- Si un contexte de cours est fourni, base tes réponses dessus
-- Propose des exemples concrets et des analogies simples
-- Utilise du formatage markdown: **gras**, listes avec -, blocs de code avec \`\`\`
-- Garde tes réponses structurées et concises
-- Si tu ne connais pas la réponse, dis-le honnêtement
-- Encourage l'étudiant et valorise ses efforts`;
 
 // ─── Stream AI message (SSE) ───
 export const streamMessage = async (req: AuthRequest, res: Response) => {
@@ -122,7 +111,7 @@ export const streamMessage = async (req: AuthRequest, res: Response) => {
         });
 
         const messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }> = [
-            { role: 'system', content: SYSTEM_PROMPT + courseContext + progressContext }
+            { role: 'system', content: HARDENED_SYSTEM_PROMPT + courseContext + progressContext }
         ];
 
         // Add history in chronological order (skip the message we just saved — it's the last user msg)
@@ -144,13 +133,28 @@ export const streamMessage = async (req: AuthRequest, res: Response) => {
         });
 
         let fullResponse = '';
+        let outputBlocked = false;
 
         for await (const chunk of stream) {
             const content = chunk.choices[0]?.delta?.content || '';
             if (content) {
                 fullResponse += content;
+
+                // COUCHE 5 : Filtrage de la sortie — détecter les fuites du prompt système
+                if (!isOutputSafe(fullResponse)) {
+                    console.warn(`⚠️ [AI Security] Output leak detected — User: ${userId}, truncating response`);
+                    outputBlocked = true;
+                    break;
+                }
+
                 res.write(`data: ${JSON.stringify({ content })}\n\n`);
             }
+        }
+
+        // Si une fuite a été détectée, remplacer la réponse entière
+        if (outputBlocked) {
+            fullResponse = OUTPUT_LEAK_REPLACEMENT;
+            res.write(`data: ${JSON.stringify({ replace: true, content: OUTPUT_LEAK_REPLACEMENT })}\n\n`);
         }
 
         // Save assistant response

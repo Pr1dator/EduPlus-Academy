@@ -1,26 +1,8 @@
-import { motion, useInView, animate } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { Award, Users, Target, Zap, Layers, GraduationCap } from 'lucide-react';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import api from '../../lib/api';
-
-const StatCounter = ({ value, suffix = "" }: { value: number; suffix?: string }) => {
-    const [displayValue, setDisplayValue] = useState(0);
-    const ref = useRef(null);
-    const isInView = useInView(ref, { once: true });
-
-    useEffect(() => {
-        if (isInView) {
-            const controls = animate(0, value, {
-                duration: 2,
-                ease: "easeOut",
-                onUpdate: (latest: number) => setDisplayValue(Math.floor(latest))
-            });
-            return () => controls.stop();
-        }
-    }, [isInView, value]);
-
-    return <span ref={ref}>{displayValue}{suffix}</span>;
-};
+import StatCounter from '../shared/StatCounter';
 
 const About = () => {
     const [stats, setStats] = useState({
@@ -49,9 +31,9 @@ const About = () => {
     }, []);
 
     const statsData = [
-        { value: stats.totalUsers || 100, suffix: '+', label: 'Étudiants Formés', icon: Users },
-        { value: stats.totalPacks || 50, suffix: '+', label: 'Packs', icon: Layers },
-        { value: stats.successRate || 98, suffix: '%', label: 'Taux de Réussite', icon: Award },
+        { value: stats.totalUsers || 21, suffix: '+', label: 'Étudiants Formés', icon: Users },
+        { value: stats.totalPacks || 18, suffix: '+', label: 'Packs', icon: Layers },
+        { value: stats.successRate || 95, suffix: '%', label: 'Taux de Réussite', icon: Award },
         { value: stats.totalLevels || 4, suffix: '+', label: 'Cycles', icon: GraduationCap }
     ];
 
@@ -177,9 +159,9 @@ const About = () => {
                         </div>
                         <div className="relative">
                             <div className="aspect-square rounded-3xl overflow-hidden border border-divider">
-                                <img 
-                                    src="https://images.pexels.com/photos/4144224/pexels-photo-4144224.jpeg" 
-                                    alt="À Propos de EDU+ Academy" 
+                                <img
+                                    src="https://images.pexels.com/photos/4144224/pexels-photo-4144224.jpeg"
+                                    alt="À Propos de EDU+ Academy"
                                     className="w-full h-full object-cover hover:scale-105 transition-transform duration-700"
                                 />
                             </div>

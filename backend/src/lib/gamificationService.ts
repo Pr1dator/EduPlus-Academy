@@ -343,6 +343,10 @@ export async function onQuizCompleted(userId: number, score: number, totalQuesti
 
 export async function getGamificationProfile(userId: number) {
     await ensureAchievementsSeeded();
+    
+    // Track daily login by updating streak when profile is fetched
+    await updateStreak(userId);
+
     const gam = await getOrCreateGamification(userId);
 
     const level = getLevelForXp(gam.totalXp);

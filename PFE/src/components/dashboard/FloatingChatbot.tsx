@@ -342,6 +342,18 @@ const FloatingChatbot: React.FC = () => {
                     return updated;
                 });
                 setIsStreaming(false);
+            },
+            // onReplace — sécurité : remplacement complet si fuite détectée
+            (safeContent) => {
+                if (streamIdRef.current !== streamId) return;
+                setMessages(prev => {
+                    const updated = [...prev];
+                    const last = updated[updated.length - 1];
+                    if (last.role === 'assistant') {
+                        updated[updated.length - 1] = { ...last, content: safeContent };
+                    }
+                    return updated;
+                });
             }
         );
     };
