@@ -15,6 +15,7 @@ import {
     generateFromPdf,
     getQuizAnalytics,
     getStudentQuizzes,
+    getStudentCourseQuizzes,
     getStudentQuizDetail,
     submitQuiz,
     getAssignmentOptions,
@@ -48,6 +49,7 @@ const upload = multer({
 
 // Student endpoints (must be before /:id to avoid route conflicts)
 router.get('/student/list', authMiddleware, getStudentQuizzes);
+router.get('/student/course/:courseId', authMiddleware, getStudentCourseQuizzes);
 router.get('/student/:id', authMiddleware, getStudentQuizDetail);
 router.post('/student/submit', authMiddleware, submitQuiz);
 

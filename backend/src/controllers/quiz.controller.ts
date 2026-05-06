@@ -319,6 +319,9 @@ export const getStudentQuizzes = async (req: AuthRequest, res: Response) => {
         const quizzes = await prisma.quiz.findMany({
             where: {
                 isPublished: true,
+                // Only return GENERAL quizzes (group-assigned, no courseId)
+                // COURSE-specific quizzes are served via /student/course/:courseId
+                type: 'GENERAL',
                 OR: [
                     { groupId: { in: groupIds } },
                     { courseId: { in: courseIds } },
@@ -341,6 +344,36 @@ export const getStudentQuizzes = async (req: AuthRequest, res: Response) => {
     } catch (error) {
         console.error('getStudentQuizzes error:', error);
         res.status(500).json({ status: 'error', message: 'Failed to fetch quizzes' });
+    }
+};
+
+export const getStudentCourseQuizzes = async (req: AuthRequest, res: Response) => {
+    try {
+        const userId = req.user!.userId;
+        const courseId = parseInt(req.params.courseId as string);
+
+        const quizzes = await prisma.quiz.findMany({
+            where: {
+                isPublished: true,
+                courseId,
+                type: 'COURSE',
+            },
+            include: {
+                _count: { select: { questions: true } },
+                author: { select: { fullName: true } },
+                course: { select: { title: true } },
+                attempts: {
+                    where: { userId },
+                    select: { score: true, totalQuestions: true, completedAt: true },
+                },
+            },
+            orderBy: { createdAt: 'desc' },
+        });
+
+        res.status(200).json({ status: 'success', data: quizzes });
+    } catch (error) {
+        console.error('getStudentCourseQuizzes error:', error);
+        res.status(500).json({ status: 'error', message: 'Failed to fetch course quizzes' });
     }
 };
 

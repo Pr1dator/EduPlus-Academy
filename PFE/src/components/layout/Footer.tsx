@@ -2,6 +2,8 @@ import { MapPin, Facebook, Linkedin, Instagram, Mail, Phone, Award, Target, Grad
 import { useState, useEffect } from 'react';
 import api from '../../lib/api';
 
+import StatCounter from '../shared/StatCounter';
+
 const Footer = () => {
     const [stats, setStats] = useState({
         totalUsers: 0,
@@ -70,7 +72,9 @@ const Footer = () => {
                                 <div key={idx} className="text-center p-3 sm:p-4 rounded-xl bg-card/5 border border-divider-soft hover:bg-card/20 transition-all hover:border-divider">
                                     <stat.icon className={`w-5 h-5 mx-auto mb-2 opacity-80 ${stat.color}`} />
                                     <div className={`text-xl sm:text-2xl font-black mb-1 ${stat.color}`}>
-                                        {loading ? '...' : `${stat.value}${stat.suffix}`}
+                                        {loading ? '...' : (
+                                            <StatCounter value={stat.value} suffix={stat.suffix} />
+                                        )}
                                     </div>
                                     <div className="text-[9px] sm:text-[10px] uppercase tracking-wider text-subtle px-1">{stat.label}</div>
                                 </div>

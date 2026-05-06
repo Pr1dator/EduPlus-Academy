@@ -5,6 +5,8 @@ import axios from 'axios';
 
 const API_URL = 'http://localhost:5000/api';
 
+import StatCounter from '../shared/StatCounter';
+
 const StrategicInsights = () => {
     const [statsData, setStatsData] = useState({
         students: 500,
@@ -31,10 +33,10 @@ const StrategicInsights = () => {
     }, []);
 
     const stats = [
-        { label: 'ÉTUDIANTS', value: loading ? "..." : `+${statsData.students > 10 ? statsData.students : 500}`, icon: <Users className="w-6 h-6" /> },
-        { label: 'FORMATEURS', value: loading ? "..." : `+${statsData.trainers > 2 ? statsData.trainers : 25}`, icon: <Target className="w-6 h-6" /> },
-        { label: 'COURS ACTIFS', value: loading ? "..." : `+${statsData.courses > 5 ? statsData.courses : 50}`, icon: <GraduationCap className="w-6 h-6" /> },
-        { label: 'PÉDAGOGIE', value: '98%', icon: <TrendingUp className="w-6 h-6" /> }
+        { label: 'ÉTUDIANTS', value: statsData.students > 10 ? statsData.students : 500, suffix: '+', icon: <Users className="w-6 h-6" /> },
+        { label: 'FORMATEURS', value: statsData.trainers > 2 ? statsData.trainers : 25, suffix: '+', icon: <Target className="w-6 h-6" /> },
+        { label: 'COURS ACTIFS', value: statsData.courses > 5 ? statsData.courses : 50, suffix: '+', icon: <GraduationCap className="w-6 h-6" /> },
+        { label: 'PÉDAGOGIE', value: 98, suffix: '%', icon: <TrendingUp className="w-6 h-6" /> }
     ];
 
     return (
@@ -89,7 +91,9 @@ const StrategicInsights = () => {
                                     {stat.icon}
                                 </div>
                                 <div className="text-6xl font-black mb-4 tracking-tighter text-heading drop-shadow-2xl">
-                                    {stat.value}
+                                    {loading ? '...' : (
+                                        <StatCounter value={stat.value as number} suffix={stat.suffix} />
+                                    )}
                                 </div>
                                 <div className="text-[11px] font-black tracking-[0.3em] text-subtle uppercase group-hover:text-logo-yellow transition-colors">
                                     {stat.label}

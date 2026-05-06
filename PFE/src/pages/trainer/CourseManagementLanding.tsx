@@ -97,7 +97,7 @@ const CourseManagementLanding: React.FC<CourseManagementLandingProps> = ({ onCre
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: idx * 0.1 }}
-                className={`group relative bg-white/[0.02] border transition-all duration-500 overflow-hidden flex flex-col shadow-2xl backdrop-blur-md rounded-[2.5rem] ${isExpanded ? 'border-logo-yellow/30 bg-white/[0.05] ring-1 ring-logo-yellow/20' : 'border-divider hover:border-divider'
+                className={`group relative bg-card/40 border transition-all duration-500 overflow-hidden flex flex-col shadow-2xl backdrop-blur-md rounded-[2.5rem] ${isExpanded ? 'border-logo-yellow/30 bg-card/80 ring-1 ring-logo-yellow/20' : 'border-divider hover:border-divider'
                     }`}
             >
                 {/* Visual Ambient */}
@@ -149,7 +149,7 @@ const CourseManagementLanding: React.FC<CourseManagementLandingProps> = ({ onCre
                             animate={{ height: 'auto', opacity: 1 }}
                             exit={{ height: 0, opacity: 0 }}
                             transition={{ duration: 0.4, ease: "circOut" }}
-                            className="bg-black/20 border-t border-divider-soft overflow-hidden"
+                            className="bg-divider-soft/50 border-t border-divider-soft overflow-hidden"
                         >
                             <div className="p-8 space-y-6">
                                 <div className="space-y-4">
