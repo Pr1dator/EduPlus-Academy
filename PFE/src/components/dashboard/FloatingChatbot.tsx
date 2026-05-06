@@ -389,8 +389,8 @@ const FloatingChatbot: React.FC = () => {
             drag={!isPinned}
             dragControls={dragControls}
             dragListener={false}
-            dragMomentum={false}
-            dragElastic={0.1}
+            dragMomentum={true}
+            dragElastic={0.5}
             animate={controls}
             onDragStart={handleDragStart}
             onDragEnd={handleDragEnd}
@@ -400,7 +400,7 @@ const FloatingChatbot: React.FC = () => {
                 top: -window.innerHeight + 100,
                 bottom: 50
             }}
-            className="fixed bottom-6 right-6 z-[100]"
+            className="fixed bottom-6 right-6 z-[100] touch-none"
         >
             {/* ═══ Floating Button ═══ */}
             <AnimatePresence>
@@ -413,7 +413,7 @@ const FloatingChatbot: React.FC = () => {
                         whileHover={{ scale: 1.05 }}
                         whileTap={{ scale: 0.95 }}
                         onClick={toggleOpen}
-                        className={`w-14 h-14 rounded-2xl shadow-2xl flex items-center justify-center group cursor-grab active:cursor-grabbing relative transition-colors ${isDark
+                        className={`w-14 h-14 rounded-2xl shadow-2xl flex items-center justify-center group cursor-grab active:cursor-grabbing relative transition-colors touch-none ${isDark
                                 ? 'bg-gradient-to-br from-blue-600 to-indigo-600 text-white'
                                 : 'bg-gradient-to-br from-logo-blue to-riot-teal text-white'
                             }`}
@@ -449,7 +449,7 @@ const FloatingChatbot: React.FC = () => {
                             scale: 0.95
                         }}
                         transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-                        className={`absolute w-[400px] h-[580px] max-h-[85vh] flex flex-col rounded-[1.75rem] overflow-hidden border border-divider shadow-2xl shadow-black/40 ${currentCorner === 'br' ? 'bottom-0 right-0' :
+                        className={`absolute w-[calc(100vw-2rem)] sm:w-[400px] h-[580px] max-h-[85vh] flex flex-col rounded-[1.75rem] overflow-hidden border border-divider shadow-2xl shadow-black/40 ${currentCorner === 'br' ? 'bottom-0 right-0' :
                                 currentCorner === 'bl' ? 'bottom-0 left-0' :
                                     currentCorner === 'tr' ? 'top-0 right-0' :
                                         'top-0 left-0'
@@ -463,7 +463,7 @@ const FloatingChatbot: React.FC = () => {
                         {/* ─── Header / Drag Handle ─── */}
                         <div
                             onPointerDown={(e) => !isPinned && dragControls.start(e)}
-                            className={`relative px-5 pt-5 pb-4 border-b border-divider shrink-0 select-none ${!isPinned ? 'cursor-grab active:cursor-grabbing' : 'cursor-default'}`}
+                            className={`relative px-5 pt-5 pb-4 border-b border-divider shrink-0 select-none touch-none ${!isPinned ? 'cursor-grab active:cursor-grabbing' : 'cursor-default'}`}
                         >
                             {/* Ambient glow */}
                             <div className="absolute top-0 left-0 w-32 h-32 bg-logo-blue/10 blur-[40px] rounded-full -ml-10 -mt-10 pointer-events-none" />

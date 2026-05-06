@@ -584,11 +584,11 @@ const TestManagement: React.FC = () => {
                                         onChange={(e) => setNewTestLang(e.target.value)}
                                         className="w-full bg-card border border-divider rounded-xl px-4 py-3 text-heading focus:outline-none focus:border-riot-teal transition-all font-bold appearance-none"
                                     >
-                                        <option value="FRENCH" className="text-black">Français</option>
-                                        <option value="ENGLISH" className="text-black">Anglais</option>
-                                        <option value="ITALIAN" className="text-black">Italien</option>
-                                        <option value="SPANISH" className="text-black">Espagnol</option>
-                                        <option value="GERMAN" className="text-black">Allemand</option>
+                                        <option value="FRENCH">Français</option>
+                                        <option value="ENGLISH">Anglais</option>
+                                        <option value="ITALIAN">Italien</option>
+                                        <option value="SPANISH">Espagnol</option>
+                                        <option value="GERMAN">Allemand</option>
                                     </select>
                                 </div>
                                 <div className="flex gap-4 pt-4">

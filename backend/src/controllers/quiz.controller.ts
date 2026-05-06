@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 import prisma from '../lib/prisma';
 import { generateQuizFromText, extractTextFromPdf } from '../lib/aiService';
 import { AuthRequest } from '../middleware/auth.middleware';
-import { generateSubmissionPdf } from '../lib/pdfGenerator';
+import { createSystemNotification } from './notification.controller';
 
 // --- TRAINER ENDPOINTS ---
 
@@ -59,11 +59,33 @@ export const createQuiz = async (req: AuthRequest, res: Response) => {
                 description,
                 duration: duration ? parseInt(duration) : 30,
                 type: type || 'COURSE',
+                isPublished: req.body.isPublished || false,
                 authorId: trainerId,
                 groupId: groupId ? parseInt(groupId) : null,
                 courseId: courseId ? parseInt(courseId) : null,
             },
         });
+
+        if (quiz.isPublished) {
+            if (quiz.type === 'COURSE' && quiz.courseId) {
+                await createSystemNotification({
+                    title: 'Nouveau Quiz de Cours',
+                    message: `Un nouveau quiz a été ajouté au cours: ${quiz.title}`,
+                    target: 'STUDENTS',
+                    type: 'COURSE',
+                    sourceId: quiz.courseId
+                });
+            } else if (quiz.type === 'GENERAL' && quiz.groupId) {
+                await createSystemNotification({
+                    title: 'Nouvel Examen',
+                    message: `Un nouvel examen est disponible: ${quiz.title}`,
+                    target: 'GROUP',
+                    type: 'SYSTEM',
+                    groupId: quiz.groupId
+                });
+            }
+        }
+
         res.status(201).json({ status: 'success', data: quiz });
     } catch (error) {
         console.error('createQuiz error:', error);
@@ -75,6 +97,9 @@ export const updateQuiz = async (req: AuthRequest, res: Response) => {
     try {
         const { id } = req.params;
         const { title, description, duration, isPublished, groupId, courseId, type } = req.body;
+
+        const oldQuiz = await prisma.quiz.findUnique({ where: { id: parseInt(id as string) } });
+        if (!oldQuiz) return res.status(404).json({ status: 'error', message: 'Quiz not found' });
 
         const quiz = await prisma.quiz.update({
             where: { id: parseInt(id as string) },
@@ -88,6 +113,28 @@ export const updateQuiz = async (req: AuthRequest, res: Response) => {
                 courseId: courseId !== undefined ? (courseId ? parseInt(courseId) : null) : undefined,
             },
         });
+
+        // Notify if published now but wasn't before
+        if (quiz.isPublished && !oldQuiz.isPublished) {
+            if (quiz.type === 'COURSE' && quiz.courseId) {
+                await createSystemNotification({
+                    title: 'Nouveau Quiz de Cours',
+                    message: `Un nouveau quiz a été ajouté au cours: ${quiz.title}`,
+                    target: 'STUDENTS',
+                    type: 'COURSE',
+                    sourceId: quiz.courseId
+                });
+            } else if (quiz.type === 'GENERAL' && quiz.groupId) {
+                await createSystemNotification({
+                    title: 'Nouvel Examen',
+                    message: `Un nouvel examen est disponible: ${quiz.title}`,
+                    target: 'GROUP',
+                    type: 'SYSTEM',
+                    groupId: quiz.groupId
+                });
+            }
+        }
+
         res.status(200).json({ status: 'success', data: quiz });
     } catch (error) {
         console.error('updateQuiz error:', error);
@@ -111,15 +158,14 @@ export const deleteQuiz = async (req: AuthRequest, res: Response) => {
 export const addQuestion = async (req: AuthRequest, res: Response) => {
     try {
         const { quizId } = req.params;
-        const { questionText, questionType, options, correctOption, order } = req.body;
+        const { questionText, options, correctOption, order } = req.body;
 
         const question = await prisma.quizQuestion.create({
             data: {
                 quizId: parseInt(quizId as string),
                 questionText,
-                questionType: questionType || 'QCM',
-                options: questionType === 'OPEN_ENDED' ? [] : options,
-                correctOption: questionType === 'OPEN_ENDED' ? 0 : correctOption,
+                options,
+                correctOption,
                 order: order || 0,
             },
         });
@@ -168,7 +214,7 @@ export const generateFromPdf = async (req: AuthRequest, res: Response) => {
     try {
         const { quizId } = req.params;
         const file = req.file;
-        const { qcmCount, openEndedCount, language } = req.body;
+        const { numberOfQuestions, language } = req.body;
 
         if (!file) {
             return res.status(400).json({ status: 'error', message: 'No file uploaded' });
@@ -188,8 +234,7 @@ export const generateFromPdf = async (req: AuthRequest, res: Response) => {
 
         const questions = await generateQuizFromText(
             textContent,
-            parseInt(qcmCount) || 10,
-            parseInt(openEndedCount) || 0,
+            parseInt(numberOfQuestions) || 10,
             language || 'fr'
         );
 
@@ -201,9 +246,8 @@ export const generateFromPdf = async (req: AuthRequest, res: Response) => {
                     data: {
                         quizId: parseInt(quizId as string),
                         questionText: q.questionText,
-                        questionType: q.questionType || 'QCM',
-                        options: q.questionType === 'OPEN_ENDED' ? [] : q.options,
-                        correctOption: q.questionType === 'OPEN_ENDED' ? 0 : q.correctOption,
+                        options: q.options,
+                        correctOption: q.correctOption,
                         order: existingCount + idx + 1,
                     },
                 })
@@ -391,7 +435,7 @@ export const getStudentQuizDetail = async (req: AuthRequest, res: Response) => {
             include: {
                 questions: {
                     orderBy: { order: 'asc' },
-                    select: { id: true, questionText: true, questionType: true, options: true, order: true },
+                    select: { id: true, questionText: true, options: true, order: true },
                 },
                 author: { select: { fullName: true } },
                 _count: { select: { questions: true } },
@@ -426,7 +470,7 @@ export const submitQuiz = async (req: AuthRequest, res: Response) => {
 
         const quiz = await prisma.quiz.findUnique({
             where: { id: quizId },
-            include: { questions: { orderBy: { order: 'asc' } } },
+            include: { questions: true },
         });
 
         if (!quiz) return res.status(404).json({ status: 'error', message: 'Quiz not found' });
@@ -439,68 +483,27 @@ export const submitQuiz = async (req: AuthRequest, res: Response) => {
             return res.status(400).json({ status: 'error', message: 'Quiz déjà soumis' });
         }
 
-        // Auto-score QCM questions only
-        const qcmQuestions = quiz.questions.filter(q => q.questionType === 'QCM');
-        const openEndedQuestions = quiz.questions.filter(q => q.questionType === 'OPEN_ENDED');
-        let qcmScore = 0;
-        qcmQuestions.forEach(q => {
+        let score = 0;
+        quiz.questions.forEach(q => {
             if (answers[q.id] === q.correctOption) {
-                qcmScore++;
+                score++;
             }
         });
-
-        const hasOpenEnded = openEndedQuestions.length > 0;
-        const status = hasOpenEnded ? 'PENDING_REVIEW' : 'COMPLETED';
-
-        // Get student info for PDF
-        const student = await prisma.user.findUnique({
-            where: { id: userId },
-            select: { fullName: true, email: true },
-        });
-
-        // Generate PDF report
-        let pdfUrl: string | null = null;
-        try {
-            pdfUrl = await generateSubmissionPdf({
-                title: quiz.title,
-                studentName: student?.fullName || 'Étudiant',
-                studentEmail: student?.email || '',
-                testType: 'QUIZ',
-                questions: quiz.questions.map(q => ({
-                    id: q.id,
-                    questionText: q.questionText,
-                    questionType: q.questionType as 'QCM' | 'OPEN_ENDED',
-                    options: q.options,
-                    correctOption: q.correctOption,
-                    order: q.order,
-                })),
-                answers,
-                qcmScore,
-                totalQcmQuestions: qcmQuestions.length,
-                date: new Date(),
-            });
-        } catch (pdfErr) {
-            console.error('PDF generation failed (non-blocking):', pdfErr);
-        }
 
         const attempt = await prisma.quizAttempt.upsert({
             where: { userId_quizId: { userId, quizId } },
             update: {
-                score: qcmScore,
+                score,
                 totalQuestions: quiz.questions.length,
                 answers: JSON.stringify(answers),
-                status,
-                pdfUrl,
                 completedAt: new Date(),
             },
             create: {
                 userId,
                 quizId,
-                score: qcmScore,
+                score,
                 totalQuestions: quiz.questions.length,
                 answers: JSON.stringify(answers),
-                status,
-                pdfUrl,
                 completedAt: new Date(),
             },
         });
@@ -508,101 +511,14 @@ export const submitQuiz = async (req: AuthRequest, res: Response) => {
         res.status(200).json({
             status: 'success',
             data: {
-                score: qcmScore,
+                score,
                 totalQuestions: quiz.questions.length,
-                qcmQuestions: qcmQuestions.length,
-                openEndedQuestions: openEndedQuestions.length,
-                percentage: qcmQuestions.length > 0 ? Math.round((qcmScore / qcmQuestions.length) * 100) : 0,
-                reviewStatus: status,
-                pdfUrl,
+                percentage: Math.round((score / quiz.questions.length) * 100),
             },
         });
     } catch (error) {
         console.error('submitQuiz error:', error);
         res.status(500).json({ status: 'error', message: 'Failed to submit quiz' });
-    }
-};
-
-// --- REVIEW ENDPOINTS ---
-
-export const getPendingReviews = async (req: AuthRequest, res: Response) => {
-    try {
-        const reviewerId = req.user!.userId;
-        const reviewer = await prisma.user.findUnique({ where: { id: reviewerId }, select: { role: true } });
-
-        if (!reviewer || (reviewer.role !== 'TRAINER' && reviewer.role !== 'ADMIN')) {
-            return res.status(403).json({ status: 'error', message: 'Non autorisé' });
-        }
-
-        const whereClause: any = { status: 'PENDING_REVIEW' };
-
-        // Trainers only see quizzes they authored
-        if (reviewer.role === 'TRAINER') {
-            whereClause.quiz = { authorId: reviewerId };
-        }
-
-        const pendingAttempts = await prisma.quizAttempt.findMany({
-            where: whereClause,
-            include: {
-                user: { select: { id: true, fullName: true, email: true } },
-                quiz: {
-                    select: {
-                        id: true,
-                        title: true,
-                        type: true,
-                        questions: { orderBy: { order: 'asc' } },
-                        author: { select: { fullName: true } },
-                        group: { select: { name: true, level: { select: { name: true } } } },
-                    },
-                },
-            },
-            orderBy: { completedAt: 'asc' },
-        });
-
-        res.status(200).json({ status: 'success', data: pendingAttempts });
-    } catch (error) {
-        console.error('getPendingReviews error:', error);
-        res.status(500).json({ status: 'error', message: 'Failed to fetch pending reviews' });
-    }
-};
-
-export const reviewQuizAttempt = async (req: AuthRequest, res: Response) => {
-    try {
-        const reviewerId = req.user!.userId;
-        const { attemptId } = req.params;
-        const { openEndedScores, reviewerComments, finalScore } = req.body;
-
-        const reviewer = await prisma.user.findUnique({ where: { id: reviewerId }, select: { role: true } });
-        if (!reviewer || (reviewer.role !== 'TRAINER' && reviewer.role !== 'ADMIN')) {
-            return res.status(403).json({ status: 'error', message: 'Non autorisé' });
-        }
-
-        const attempt = await prisma.quizAttempt.findUnique({
-            where: { id: parseInt(attemptId as string) },
-            include: { quiz: { include: { questions: true } } },
-        });
-
-        if (!attempt) return res.status(404).json({ status: 'error', message: 'Tentative non trouvée' });
-        if (attempt.status !== 'PENDING_REVIEW') {
-            return res.status(400).json({ status: 'error', message: 'Cette tentative a déjà été corrigée' });
-        }
-
-        const updated = await prisma.quizAttempt.update({
-            where: { id: parseInt(attemptId as string) },
-            data: {
-                status: 'REVIEWED',
-                reviewedById: reviewerId,
-                reviewedAt: new Date(),
-                reviewerComments,
-                finalScore: finalScore !== undefined ? parseInt(finalScore) : (attempt.score || 0),
-                openEndedScores: openEndedScores ? JSON.stringify(openEndedScores) : null,
-            },
-        });
-
-        res.status(200).json({ status: 'success', data: updated });
-    } catch (error) {
-        console.error('reviewQuizAttempt error:', error);
-        res.status(500).json({ status: 'error', message: 'Failed to review attempt' });
     }
 };
 
@@ -635,51 +551,33 @@ export const getAssignmentOptions = async (req: AuthRequest, res: Response) => {
             s.groups.map(g => ({
                 id: g.id,
                 name: g.name,
+                levelId: g.levelId,
                 levelName: g.level.name,
             }))
         );
 
         const uniqueGroups = Array.from(new Map(groups.map(g => [g.id, g])).values());
 
+        const courses = await prisma.course.findMany({
+            where: {
+                id: { in: trainer.courses.map(c => c.id) }
+            },
+            select: {
+                id: true,
+                title: true,
+                levelId: true
+            }
+        });
+
         res.status(200).json({
             status: 'success',
             data: {
                 groups: uniqueGroups,
-                courses: trainer.courses,
+                courses: courses,
             },
         });
     } catch (error) {
         console.error('getAssignmentOptions error:', error);
         res.status(500).json({ status: 'error', message: 'Failed to fetch assignment options' });
-    }
-};
-
-// --- STUDENT: Get quiz attempt status ---
-
-export const getStudentQuizStatus = async (req: AuthRequest, res: Response) => {
-    try {
-        const userId = req.user!.userId;
-
-        const attempts = await prisma.quizAttempt.findMany({
-            where: { userId },
-            select: {
-                id: true,
-                quizId: true,
-                score: true,
-                totalQuestions: true,
-                status: true,
-                finalScore: true,
-                reviewerComments: true,
-                completedAt: true,
-                reviewedAt: true,
-                quiz: { select: { title: true, type: true } },
-            },
-            orderBy: { completedAt: 'desc' },
-        });
-
-        res.status(200).json({ status: 'success', data: attempts });
-    } catch (error) {
-        console.error('getStudentQuizStatus error:', error);
-        res.status(500).json({ status: 'error', message: 'Failed to fetch quiz statuses' });
     }
 };

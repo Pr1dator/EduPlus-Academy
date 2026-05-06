@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback, type ReactNode } from 'react';
 import Sidebar from './Sidebar';
-import { Menu, User, Layers, LogOut, ChevronDown, Bell, Circle, CheckCheck, Clock, Loader2, Sun, Moon, BookOpen, Radio, Megaphone, Settings, Flame, HelpCircle} from 'lucide-react';
+import { Menu, User, Layers, LogOut, ChevronDown, Bell, Circle, CheckCheck, Clock, Loader2, Sun, Moon, BookOpen, Radio, Megaphone, Settings, Flame, HelpCircle } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useSocket } from '../../context/SocketContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -14,6 +14,7 @@ interface QuickNotification {
     title: string;
     message: string;
     type: string;
+    actorId?: number;
     createdAt: string;
     isRead: boolean;
 }
@@ -196,8 +197,8 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activ
                 }}
                 className="flex-1 overflow-y-auto print:overflow-visible">
                 {/* Header / Top Bar */}
-                <header className="h-20 border-b border-divider flex items-center justify-between px-6 lg:px-10 sticky top-0 bg-riot-obsidian/80 backdrop-blur-xl z-20 no-print">
-                    <div className="flex items-center gap-4">
+                <header className="h-16 md:h-20 border-b border-divider flex items-center justify-between px-3 md:px-6 lg:px-10 sticky top-0 bg-riot-obsidian/80 backdrop-blur-xl z-20 no-print">
+                    <div className="flex items-center gap-2 md:gap-4">
                         {/* Mobile Toggle Button */}
                         <button
                             onClick={toggleSidebar}
@@ -206,12 +207,12 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activ
                             <Menu className="w-6 h-6" />
                         </button>
 
-                        <h1 className="text-lg lg:text-xl font-black uppercase tracking-tight">
+                        <h1 className="text-sm md:text-lg lg:text-xl font-black uppercase tracking-tight whitespace-nowrap overflow-hidden text-ellipsis max-w-[120px] xs:max-w-none">
                             {role === 'student' ? 'Espace Étudiant' : role === 'trainer' ? 'Portail Formateur' : 'Console Administration'}
                         </h1>
                     </div>
 
-                    <div className="flex items-center gap-6">
+                    <div className="flex items-center gap-2 md:gap-6">
                         {/* Search Bar Placeholder */}
                         <div className="hidden md:flex bg-elevated border border-divider rounded-xl px-4 py-2 w-64 items-center gap-2 group focus-within:border-divider transition-all">
                             <span className="text-subtle">🔍</span>
@@ -227,7 +228,7 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activ
                             <button
                                 onClick={() => fetchStreak(true)}
                                 disabled={streakRefreshing}
-                                className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border transition-all relative group ${streak > 0
+                                className={`flex items-center gap-1.5 md:gap-2 px-2 md:px-3 py-1.5 rounded-xl border transition-all relative group ${streak > 0
                                     ? 'bg-orange-500/10 border-orange-500/20 text-orange-400 hover:bg-orange-500/20'
                                     : 'bg-white/[0.03] border-divider text-slate-600 hover:bg-white/[0.06]'
                                     }`}
@@ -253,7 +254,7 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activ
                                         setIsNotifOpen(!isNotifOpen);
                                     }
                                 }}
-                                className="w-10 h-10 rounded-xl bg-elevated border border-divider flex items-center justify-center hover:bg-card-hover transition-colors relative group"
+                                className="w-9 h-9 md:w-10 md:h-10 rounded-xl bg-elevated border border-divider flex items-center justify-center hover:bg-card-hover transition-colors relative group"
                             >
                                 <Bell size={18} className="text-body group-hover:text-heading transition-colors" />
                                 {unreadCount > 0 && (
@@ -270,7 +271,7 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activ
                                         animate={{ opacity: 1, y: 0, scale: 1 }}
                                         exit={{ opacity: 0, y: 10, scale: 0.95 }}
                                         transition={{ duration: 0.2 }}
-                                        className="absolute right-0 mt-3 w-96 bg-card border border-divider rounded-2xl shadow-2xl z-50 overflow-hidden backdrop-blur-xl"
+                                        className="fixed md:absolute left-3 right-3 md:left-auto md:right-0 top-[4.5rem] md:top-auto md:mt-3 md:w-96 bg-card border border-divider rounded-2xl shadow-2xl z-[60] overflow-hidden backdrop-blur-xl origin-top"
                                     >
                                         {/* Header */}
                                         <div className="p-4 border-b border-divider-soft flex items-center justify-between">
@@ -350,7 +351,7 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activ
                         {/* Theme Toggle */}
                         <button
                             onClick={toggleTheme}
-                            className="p-2.5 hover:bg-elevated rounded-xl transition-all border border-transparent hover:border-divider group"
+                            className="p-2 md:p-2.5 hover:bg-elevated rounded-xl transition-all border border-transparent hover:border-divider group"
                             title={isDark ? 'Mode clair' : 'Mode sombre'}
                         >
                             {isDark ? (
@@ -364,7 +365,7 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activ
                         <div className="relative" ref={userMenuRef}>
                             <button
                                 onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-                                className="flex items-center gap-3 pl-6 border-l border-divider-soft hover:opacity-80 transition-opacity group"
+                                className="flex items-center gap-2 md:gap-3 pl-2 md:pl-6 border-l-0 md:border-l border-divider-soft hover:opacity-80 transition-opacity group"
                             >
                                 <div className="text-right hidden sm:block">
                                     <p className="text-sm font-bold truncate max-w-[120px]">{user?.fullName || 'Utilisateur'}</p>
@@ -372,7 +373,7 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activ
                                         {user?.role === 'STUDENT' ? 'Étudiant' : user?.role === 'TRAINER' ? 'Formateur' : user?.role === 'ADMIN' ? 'Administrateur' : 'Utilisateur'}
                                     </p>
                                 </div>
-                                <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-lg relative overflow-hidden ${role === 'student' ? 'bg-logo-blue' : role === 'trainer' ? 'bg-logo-yellow text-black' : 'bg-riot-teal text-riot-obsidian'
+                                <div className={`w-9 h-9 md:w-10 md:h-10 rounded-xl flex items-center justify-center font-bold text-lg relative overflow-hidden ${role === 'student' ? 'bg-logo-blue' : role === 'trainer' ? 'bg-logo-yellow text-black' : 'bg-riot-teal text-riot-obsidian'
                                     }`}>
                                     {user?.avatar ? (
                                         <img src={getImageUrl(user.avatar)} alt="Profile" className="w-full h-full object-cover" />
@@ -475,7 +476,7 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activ
                 </header>
 
                 {/* Content Container */}
-                <div className="p-10 max-w-[1600px] mx-auto print:p-0 print:max-w-none">
+                <div className="p-4 md:p-10 max-w-[1600px] mx-auto print:p-0 print:max-w-none">
                     {children}
                 </div>
 

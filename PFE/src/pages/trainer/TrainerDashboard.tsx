@@ -19,11 +19,18 @@ import CourseConsultation from '../student/CourseConsultation';
 import CourseManagementLanding from './CourseManagementLanding';
 import TrainerLiveSessions from './TrainerLiveSessions';
 import TrainerQuizManagement from './TrainerQuizManagement';
-import PendingReviews from './PendingReviews';
 import NotificationCenter from '../shared/NotificationCenter';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../lib/api';
 import { getImageUrl } from '../../lib/utils';
+import SupportSection from '../../components/dashboard/SupportSection';
+import { Download, Film, Square } from 'lucide-react';
+
+interface RecordingState {
+    isRecording: boolean;
+    recordingUrl: string | null;
+    showUnsavedModal: boolean;
+}
 
 interface DashboardStats {
     studentCount: number;
@@ -60,6 +67,78 @@ const TrainerDashboard: React.FC = () => {
         level?: string;
         isIndividual?: boolean;
     } | null>(null);
+
+    // lifted recording state
+    const [isRecording, setIsRecording] = useState(false);
+    const [recordingUrl, setRecordingUrl] = useState<string | null>(null);
+    const [showUnsavedModal, setShowUnsavedModal] = useState(false);
+    const mediaRecorderRef = React.useRef<MediaRecorder | null>(null);
+
+    const startRecording = async () => {
+        try {
+            const stream = await navigator.mediaDevices.getDisplayMedia({
+                video: { displaySurface: 'browser' },
+                audio: { echoCancellation: true, noiseSuppression: true } as any
+            });
+
+            const mediaRecorder = new MediaRecorder(stream, {
+                mimeType: 'video/webm;codecs=vp9,opus'
+            });
+
+            mediaRecorderRef.current = mediaRecorder;
+            const chunks: Blob[] = [];
+
+            mediaRecorder.ondataavailable = (event) => {
+                if (event.data.size > 0) chunks.push(event.data);
+            };
+
+            mediaRecorder.onstop = () => {
+                const blob = new Blob(chunks, { type: 'video/webm' });
+                const url = URL.createObjectURL(blob);
+                setRecordingUrl(url);
+                setShowUnsavedModal(true);
+                stream.getTracks().forEach(track => track.stop());
+            };
+
+            mediaRecorder.start();
+            setIsRecording(true);
+            setRecordingUrl(null);
+            setShowUnsavedModal(false);
+        } catch (err) {
+            console.error("Error starting recording:", err);
+        }
+    };
+
+    const stopRecording = () => {
+        if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+            mediaRecorderRef.current.stop();
+            setIsRecording(false);
+        }
+    };
+
+    const downloadRecording = () => {
+        if (recordingUrl) {
+            const a = document.createElement('a');
+            a.style.display = 'none';
+            a.href = recordingUrl;
+            a.download = `EduPlus-Session-Recording-${new Date().toLocaleDateString()}.webm`;
+            document.body.appendChild(a);
+            a.click();
+        }
+    };
+
+    // Warning before leaving page
+    useEffect(() => {
+        const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+            if (isRecording || recordingUrl) {
+                e.preventDefault();
+                e.returnValue = 'Un enregistrement est en cours ou n\'a pas été sauvegardé. Voulez-vous vraiment quitter ?';
+                return e.returnValue;
+            }
+        };
+        window.addEventListener('beforeunload', handleBeforeUnload);
+        return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+    }, [isRecording, recordingUrl]);
 
     const { user, logout } = useAuth();
 
@@ -290,10 +369,16 @@ const TrainerDashboard: React.FC = () => {
                 );
             case 'quizzes':
                 return <TrainerQuizManagement />;
-            case 'pending_reviews':
-                return <PendingReviews />;
             case 'live_sessions':
-                return <TrainerLiveSessions />;
+                return (
+                    <TrainerLiveSessions
+                        isRecording={isRecording}
+                        recordingUrl={recordingUrl}
+                        onStartRecording={startRecording}
+                        onStopRecording={stopRecording}
+                        onDownloadRecording={downloadRecording}
+                    />
+                );
             case 'student_tracking':
                 return <StudentMonitoring />;
             case 'messages':
@@ -345,6 +430,84 @@ const TrainerDashboard: React.FC = () => {
                 >
                     {renderContent()}
                 </motion.div>
+            </AnimatePresence>
+
+            {/* ═══ Global Unsaved Recording Modal (Trainer Only) ═══ */}
+            <AnimatePresence>
+                {showUnsavedModal && recordingUrl && (
+                    <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
+                        <motion.div
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            className="absolute inset-0 bg-black/60 backdrop-blur-md"
+                        />
+                        <motion.div
+                            initial={{ opacity: 0, scale: 0.9, y: 20 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.9, y: 20 }}
+                            className="relative w-full max-w-md bg-card border border-divider rounded-[2rem] p-8 shadow-2xl overflow-hidden"
+                        >
+                            <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-emerald-500 to-teal-500" />
+                            
+                            <div className="flex flex-col items-center text-center gap-6">
+                                <div className="w-20 h-20 rounded-2xl bg-emerald-500/10 flex items-center justify-center text-emerald-500">
+                                    <Film size={40} />
+                                </div>
+                                
+                                <div className="space-y-2">
+                                    <h3 className="text-2xl font-black text-heading">Enregistrement Prêt !</h3>
+                                    <p className="text-subtle text-sm font-medium leading-relaxed">
+                                        Votre session a été enregistrée avec succès. Vous pouvez maintenant la télécharger sur votre ordinateur.
+                                    </p>
+                                </div>
+
+                                <div className="w-full space-y-3">
+                                    <button
+                                        onClick={downloadRecording}
+                                        className="w-full py-4 rounded-2xl bg-emerald-500 text-heading font-black text-sm hover:bg-emerald-600 transition-all shadow-xl shadow-emerald-500/20 flex items-center justify-center gap-2"
+                                    >
+                                        <Download className="w-5 h-5" /> Télécharger maintenant
+                                    </button>
+                                    
+                                    <button
+                                        onClick={() => {
+                                            if (window.confirm('Voulez-vous vraiment fermer ? L\'enregistrement local sera perdu.')) {
+                                                setShowUnsavedModal(false);
+                                                setRecordingUrl(null);
+                                            }
+                                        }}
+                                        className="w-full py-4 rounded-2xl bg-elevated border border-divider text-subtle font-bold text-sm hover:text-heading transition-all"
+                                    >
+                                        Fermer & Ignorer
+                                    </button>
+                                </div>
+                            </div>
+                        </motion.div>
+                    </div>
+                )}
+            </AnimatePresence>
+
+            {/* Recording Status Indicator (Floating) */}
+            <AnimatePresence>
+                {isRecording && (
+                    <motion.div 
+                        initial={{ x: 100, opacity: 0 }}
+                        animate={{ x: 0, opacity: 1 }}
+                        exit={{ x: 100, opacity: 0 }}
+                        className="fixed bottom-8 right-8 z-[120] flex items-center gap-3 px-6 py-4 rounded-2xl bg-red-500 text-heading font-black shadow-2xl shadow-red-500/30"
+                    >
+                        <div className="w-3 h-3 rounded-full bg-heading animate-pulse" />
+                        <span className="text-sm tracking-tight">ENREGISTREMENT EN COURS</span>
+                        <div className="w-[1px] h-6 bg-heading/20 mx-2" />
+                        <button 
+                            onClick={stopRecording}
+                            className="p-2 rounded-xl bg-white/20 hover:bg-white/30 transition-colors"
+                        >
+                            <Square className="w-4 h-4 fill-current" />
+                        </button>
+                    </motion.div>
+                )}
             </AnimatePresence>
         </DashboardLayout>
     );

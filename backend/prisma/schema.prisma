@@ -317,6 +317,7 @@ model Notification {
   target    String               @default("ALL")
   type      String               @default("ADMIN")
   sourceId  Int?
+  actorId   Int?
   groupId   Int?
   packId    Int?
   createdAt DateTime             @default(now())

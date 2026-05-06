@@ -659,16 +659,36 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
                         const courseTheme = getThemeColor(course.subject || course.language);
                         const moduleCount = course._count?.modules || course.modules?.length || 0;
 
+                        // Check for unpassed quizzes
+                        const unpassedQuizzes = course.quizzes?.filter((q: any) => {
+                            const attempt = q.attempts?.[0];
+                            if (!attempt) return true;
+                            const score = (attempt.score / attempt.totalQuestions) * 100;
+                            return score < 70;
+                        }) || [];
+                        const hasAlert = unpassedQuizzes.length > 0;
+
                         return (
                             <motion.div
                                 key={course.id}
                                 initial={{ opacity: 0, y: 15 }}
                                 animate={{ opacity: 1, y: 0, transition: { delay: index * 0.04 } }}
                                 onClick={() => handleCourseClick(course)}
-                                className="group relative bg-white/[0.02] border border-white/[0.06] rounded-2xl cursor-pointer overflow-hidden hover:border-white/15 transition-all duration-300 hover:bg-white/[0.04]"
+                                className="group relative bg-card border border-divider rounded-2xl cursor-pointer overflow-hidden hover:border-logo-blue/30 transition-all duration-300 hover:bg-elevated"
                             >
-                                {/* Thumbnail */}
-                                <div className="relative h-44 overflow-hidden">
+                                 {/* Thumbnail */}
+                                 <div className="relative h-44 overflow-hidden">
+                                     {/* Alert Dot */}
+                                     {hasAlert && (
+                                         <div className="absolute bottom-4 left-4 z-30 flex items-center gap-2 px-2 py-1 rounded-lg bg-orange-500/90 backdrop-blur-md border border-orange-400/50 shadow-xl shadow-orange-500/20">
+                                             <motion.div 
+                                                 animate={{ scale: [1, 1.4, 1], opacity: [1, 0.5, 1] }}
+                                                 transition={{ duration: 2, repeat: Infinity }}
+                                                 className="w-2 h-2 rounded-full bg-white"
+                                             />
+                                             <span className="text-[9px] font-black text-white uppercase tracking-tighter">Examen Requis</span>
+                                         </div>
+                                     )}
                                     {course.thumbnailUrl ? (
                                         <img
                                             src={getImageUrl(course.thumbnailUrl)}
@@ -919,22 +939,13 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
                                 )}
                             </div>
                         </div>
-                    </div>
-
-                    {/* ── Course Exam Section ── */}
-                    {courseQuizView !== 'HIDDEN' && (
-                        <div className="lg:col-span-12">
-                            <AnimatePresence mode="wait">
-                                {/* BANNER: Show available exams */}
-                                {courseQuizView === 'BANNER' && (
-                                    <motion.div
-                                        key="exam-banner"
-                                        initial={{ opacity: 0, y: 10 }}
-                                        animate={{ opacity: 1, y: 0 }}
-                                        exit={{ opacity: 0, y: -10 }}
-                                        className="space-y-3"
-                                    >
-                                        {courseQuizzes.map((quiz: any) => {
+                        {/* ── Course Exam Entry (Banner) ── */}
+                        {courseQuizView !== 'HIDDEN' && courseQuizzes.length > 0 && (
+                            <div className="mt-8">
+                                <div className="space-y-3">
+                                    {courseQuizzes
+                                        .filter((q: any) => q.type === 'COURSE')
+                                        .map((quiz: any) => {
                                             const attempt = quiz.attempts?.[0];
                                             const isCompleted = attempt?.completedAt != null;
                                             const scorePercent = isCompleted && attempt.score !== null
@@ -945,6 +956,8 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
                                             return (
                                                 <motion.div
                                                     key={quiz.id}
+                                                    initial={{ opacity: 0, y: 10 }}
+                                                    animate={{ opacity: 1, y: 0 }}
                                                     whileHover={{ scale: isCompleted ? 1 : 1.005 }}
                                                     className={`relative p-6 rounded-2xl border overflow-hidden transition-all ${
                                                         isCompleted
@@ -955,6 +968,16 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
                                                     }`}
                                                     onClick={() => !isCompleted && startCourseQuiz(quiz)}
                                                 >
+                                                    {!isCompleted && (
+                                                        <div className="absolute top-4 right-4 flex items-center gap-2">
+                                                            <motion.span 
+                                                                animate={{ scale: [1, 1.2, 1] }}
+                                                                transition={{ repeat: Infinity, duration: 2 }}
+                                                                className="w-2 h-2 rounded-full bg-logo-blue shadow-[0_0_8px_rgba(0,102,255,0.8)]"
+                                                            />
+                                                            <span className="text-[10px] font-black text-logo-blue uppercase tracking-widest">Disponible</span>
+                                                        </div>
+                                                    )}
                                                     <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                                                         <div className="flex items-center gap-4">
                                                             <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${
@@ -1006,234 +1029,331 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
                                                 </motion.div>
                                             );
                                         })}
-                                    </motion.div>
-                                )}
+                                </div>
+                            </div>
+                        )}
+                    </div>
 
-                                {/* INTRO: Quiz overview before starting */}
-                                {courseQuizView === 'INTRO' && activeQuizDetail && activeQuiz && (
-                                    <motion.div
-                                        key="exam-intro"
-                                        initial={{ opacity: 0, y: 20 }}
-                                        animate={{ opacity: 1, y: 0 }}
-                                        exit={{ opacity: 0, y: -20 }}
-                                        className="p-10 md:p-14 rounded-2xl bg-white/[0.03] border border-divider text-center space-y-8"
-                                    >
-                                        <button onClick={closeCourseQuiz} className="absolute top-6 left-6 flex items-center gap-2 px-4 py-2 rounded-xl bg-card text-body font-bold hover:text-heading transition-colors">
-                                            <ArrowLeft size={16} /> Retour
-                                        </button>
-                                        <div className="w-20 h-20 bg-logo-blue/20 rounded-3xl flex items-center justify-center text-logo-blue mx-auto">
-                                            <FileText className="w-10 h-10" />
-                                        </div>
-                                        <div className="space-y-3">
-                                            <h2 className="text-3xl font-black text-heading">{activeQuizDetail.title}</h2>
-                                            {activeQuizDetail.description && (
-                                                <p className="text-body font-medium max-w-lg mx-auto">{activeQuizDetail.description}</p>
-                                            )}
-                                            <p className="text-subtle text-xs font-black uppercase tracking-widest">Par {activeQuizDetail.author.fullName}</p>
-                                        </div>
-                                        <div className="grid grid-cols-2 gap-6 max-w-md mx-auto">
-                                            <div className="p-6 rounded-2xl bg-card border border-divider-soft flex flex-col items-center">
-                                                <Clock className="w-6 h-6 text-logo-blue mb-2" />
-                                                <span className="text-[10px] font-black uppercase text-subtle mb-1">Durée</span>
-                                                <span className="font-bold text-heading">{activeQuizDetail.duration} Minutes</span>
-                                            </div>
-                                            <div className="p-6 rounded-2xl bg-card border border-divider-soft flex flex-col items-center">
-                                                <Target className="w-6 h-6 text-logo-yellow mb-2" />
-                                                <span className="text-[10px] font-black uppercase text-subtle mb-1">Questions</span>
-                                                <span className="font-bold text-heading">{activeQuizDetail.questions.length}</span>
-                                            </div>
-                                        </div>
-                                        <div className="p-4 rounded-xl bg-orange-400/10 border border-orange-400/20 flex items-center gap-3 max-w-md mx-auto">
-                                            <AlertTriangle className="w-5 h-5 text-orange-400 flex-shrink-0" />
-                                            <p className="text-orange-300 text-xs font-bold text-left">
-                                                Une fois démarré, le chronomètre se lance. Vous ne pouvez passer ce quiz qu'une seule fois.
-                                            </p>
-                                        </div>
-                                        <button
-                                            onClick={beginCourseQuizAttempt}
-                                            className="px-10 py-4 bg-logo-blue text-white rounded-2xl font-black text-lg hover:scale-105 transition-all shadow-xl shadow-logo-blue/20 flex items-center gap-4 mx-auto"
+                    {/* ── Quiz Modal Overlay ── */}
+                    <AnimatePresence>
+                        {['INTRO', 'ACTIVE', 'RESULT'].includes(courseQuizView) && (
+                            <motion.div
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                exit={{ opacity: 0 }}
+                                className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-8"
+                            >
+                                <div className="absolute inset-0 bg-black/90 backdrop-blur-md" onClick={() => courseQuizView !== 'ACTIVE' && closeCourseQuiz()} />
+                                
+                                <motion.div
+                                    initial={{ opacity: 0, scale: 0.9, y: 20 }}
+                                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                                    exit={{ opacity: 0, scale: 0.9, y: 20 }}
+                                    className="relative w-full max-w-4xl bg-card border border-white/10 rounded-[2.5rem] shadow-2xl shadow-black/50 overflow-hidden flex flex-col max-h-[90vh]"
+                                >
+                                    <div className="absolute top-8 right-8 z-20">
+                                        <button 
+                                            onClick={closeCourseQuiz}
+                                            disabled={courseQuizView === 'ACTIVE'}
+                                            className="p-3 rounded-2xl bg-white/5 border border-white/10 text-subtle hover:text-heading hover:bg-white/10 transition-all disabled:opacity-0"
                                         >
-                                            Démarrer l'Examen
-                                            <ArrowRight className="w-5 h-5" />
+                                            <X size={20} />
                                         </button>
-                                    </motion.div>
-                                )}
+                                    </div>
 
-                                {/* ACTIVE: Quiz in progress */}
-                                {courseQuizView === 'ACTIVE' && activeQuizDetail && (() => {
-                                    const question = activeQuizDetail.questions[quizCurrentIdx];
-                                    const isLast = quizCurrentIdx === activeQuizDetail.questions.length - 1;
-                                    const progress = ((quizCurrentIdx + 1) / activeQuizDetail.questions.length) * 100;
-                                    const isLowTime = quizTimeLeft <= 60;
-
-                                    return (
-                                        <motion.div
-                                            key="exam-active"
-                                            initial={{ opacity: 0 }}
-                                            animate={{ opacity: 1 }}
-                                            exit={{ opacity: 0 }}
-                                            className="space-y-6"
-                                        >
-                                            {/* Header */}
-                                            <div className="flex justify-between items-center">
-                                                <div className="flex items-center gap-4">
-                                                    <div className="w-10 h-10 rounded-xl bg-logo-blue/20 flex items-center justify-center text-logo-blue">
-                                                        <FileText size={18} />
-                                                    </div>
-                                                    <div>
-                                                        <h2 className="text-base font-black text-heading uppercase tracking-tighter">{activeQuizDetail.title}</h2>
-                                                        <p className="text-[10px] text-subtle font-black uppercase tracking-widest">Question {quizCurrentIdx + 1} sur {activeQuizDetail.questions.length}</p>
-                                                    </div>
-                                                </div>
-                                                <div className="flex items-center gap-3">
-                                                    <div className="w-28 h-2 bg-elevated rounded-full overflow-hidden hidden md:block">
-                                                        <motion.div className="h-full bg-logo-blue" initial={{ width: 0 }} animate={{ width: `${progress}%` }} />
-                                                    </div>
-                                                    <div className={`flex items-center gap-2 px-4 py-2 rounded-xl font-black border ${
-                                                        isLowTime ? 'bg-red-500/10 border-red-500/20 text-red-400 animate-pulse' : 'bg-card border-divider text-heading'
-                                                    }`}>
-                                                        <Clock size={14} />
-                                                        <span>{formatQuizTime(quizTimeLeft)}</span>
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            {/* Question Card */}
-                                            <AnimatePresence mode="wait">
+                                    <div className="flex-1 overflow-y-auto p-8 md:p-12">
+                                        <AnimatePresence mode="wait">
+                                            {/* INTRO: Quiz overview before starting */}
+                                            {courseQuizView === 'INTRO' && activeQuizDetail && activeQuiz && (
                                                 <motion.div
-                                                    key={question.id}
-                                                    initial={{ opacity: 0, x: 20 }}
-                                                    animate={{ opacity: 1, x: 0 }}
-                                                    exit={{ opacity: 0, x: -20 }}
-                                                    className="bg-white/[0.03] border border-divider rounded-2xl p-8 md:p-10"
+                                                    key="exam-intro"
+                                                    initial={{ opacity: 0, y: 20 }}
+                                                    animate={{ opacity: 1, y: 0 }}
+                                                    exit={{ opacity: 0, y: -20 }}
+                                                    className="text-center space-y-8 py-4"
                                                 >
-                                                    <h3 className="text-xl md:text-2xl font-black text-heading mb-8">{question.questionText}</h3>
-                                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                                        {question.options.map((option: string, idx: number) => (
-                                                            <button
-                                                                key={idx}
-                                                                onClick={() => setQuizAnswers(prev => ({ ...prev, [question.id]: idx }))}
-                                                                className={`p-4 rounded-2xl border-2 text-left transition-all ${
-                                                                    quizAnswers[question.id] === idx
-                                                                        ? 'bg-logo-blue/20 border-logo-blue text-heading shadow-lg shadow-logo-blue/10'
-                                                                        : 'bg-card border-divider-soft text-body hover:border-divider hover:text-heading'
-                                                                }`}
-                                                            >
-                                                                <div className="flex items-center gap-3">
-                                                                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-black text-sm ${
-                                                                        quizAnswers[question.id] === idx ? 'bg-logo-blue text-white' : 'bg-elevated text-subtle'
-                                                                    }`}>
-                                                                        {String.fromCharCode(65 + idx)}
-                                                                    </div>
-                                                                    <span className="font-bold text-sm">{option}</span>
-                                                                </div>
-                                                            </button>
-                                                        ))}
+                                                    <div className="w-20 h-20 bg-logo-blue/20 rounded-3xl flex items-center justify-center text-logo-blue mx-auto">
+                                                        <FileText className="w-10 h-10" />
                                                     </div>
+                                                    <div className="space-y-3">
+                                                        <h2 className="text-4xl font-black text-heading tracking-tight">{activeQuizDetail.title}</h2>
+                                                        {activeQuizDetail.description && (
+                                                            <p className="text-body text-lg font-medium max-w-xl mx-auto leading-relaxed">{activeQuizDetail.description}</p>
+                                                        )}
+                                                        <div className="flex items-center justify-center gap-3 pt-2">
+                                                            <div className="w-8 h-8 rounded-full bg-logo-blue/10 flex items-center justify-center overflow-hidden border border-logo-blue/20">
+                                                                <UserCircle size={16} className="text-logo-blue" />
+                                                            </div>
+                                                            <p className="text-subtle text-sm font-black uppercase tracking-widest">Par {activeQuizDetail.author.fullName}</p>
+                                                        </div>
+                                                    </div>
+                                                    
+                                                    <div className="grid grid-cols-2 gap-4 max-w-md mx-auto">
+                                                        <div className="p-8 rounded-3xl bg-white/[0.03] border border-white/5 flex flex-col items-center">
+                                                            <div className="w-12 h-12 rounded-2xl bg-logo-blue/10 flex items-center justify-center text-logo-blue mb-4">
+                                                                <Clock size={24} />
+                                                            </div>
+                                                            <span className="text-[10px] font-black uppercase text-subtle mb-1 tracking-widest">Durée</span>
+                                                            <span className="font-black text-2xl text-heading">{activeQuizDetail.duration}m</span>
+                                                        </div>
+                                                        <div className="p-8 rounded-3xl bg-white/[0.03] border border-white/5 flex flex-col items-center">
+                                                            <div className="w-12 h-12 rounded-2xl bg-logo-yellow/10 flex items-center justify-center text-logo-yellow mb-4">
+                                                                <Target size={24} />
+                                                            </div>
+                                                            <span className="text-[10px] font-black uppercase text-subtle mb-1 tracking-widest">Questions</span>
+                                                            <span className="font-black text-2xl text-heading">{activeQuizDetail.questions.length}</span>
+                                                        </div>
+                                                    </div>
+
+                                                    <div className="p-6 rounded-2xl bg-orange-400/5 border border-orange-400/20 flex items-center gap-4 max-w-lg mx-auto">
+                                                        <div className="w-10 h-10 rounded-xl bg-orange-400/20 flex items-center justify-center text-orange-400 flex-shrink-0">
+                                                            <AlertTriangle size={20} />
+                                                        </div>
+                                                        <p className="text-orange-200/70 text-sm font-bold text-left leading-snug">
+                                                            Le chronomètre commencera dès que vous cliquerez sur le bouton ci-dessous. Bonne chance !
+                                                        </p>
+                                                    </div>
+
+                                                    <button
+                                                        onClick={beginCourseQuizAttempt}
+                                                        className="px-12 py-5 bg-logo-blue text-white rounded-2xl font-black text-xl hover:scale-105 transition-all shadow-2xl shadow-logo-blue/30 flex items-center gap-4 mx-auto group mt-4"
+                                                    >
+                                                        Démarrer l'Examen
+                                                        <ArrowRight className="w-6 h-6 transition-transform group-hover:translate-x-1" />
+                                                    </button>
                                                 </motion.div>
-                                            </AnimatePresence>
+                                            )}
 
-                                            {/* Navigation */}
-                                            <div className="flex justify-between items-center">
-                                                <button
-                                                    onClick={() => setQuizCurrentIdx(prev => prev - 1)}
-                                                    disabled={quizCurrentIdx === 0}
-                                                    className="px-6 py-3 rounded-xl bg-card text-body font-black uppercase text-xs border border-divider-soft hover:bg-elevated disabled:opacity-0 transition-all"
-                                                >
-                                                    Précédent
-                                                </button>
-                                                <div className="hidden md:flex items-center gap-1.5">
-                                                    {activeQuizDetail.questions.map((q: any, i: number) => (
-                                                        <button
-                                                            key={q.id}
-                                                            onClick={() => setQuizCurrentIdx(i)}
-                                                            className={`w-2.5 h-2.5 rounded-full transition-all ${
-                                                                i === quizCurrentIdx ? 'bg-logo-blue scale-125'
-                                                                    : quizAnswers[q.id] !== undefined ? 'bg-logo-blue/40' : 'bg-elevated'
-                                                            }`}
-                                                        />
-                                                    ))}
-                                                </div>
-                                                {isLast ? (
-                                                    <button
-                                                        onClick={() => handleCourseQuizSubmit(false)}
-                                                        disabled={quizSubmitting}
-                                                        className="px-8 py-3 rounded-xl bg-emerald-500 text-white font-black uppercase text-xs shadow-lg shadow-emerald-500/20 hover:scale-105 transition-all flex items-center gap-2 disabled:opacity-50"
-                                                    >
-                                                        {quizSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Soumettre'}
-                                                    </button>
-                                                ) : (
-                                                    <button
-                                                        onClick={() => setQuizCurrentIdx(prev => prev + 1)}
-                                                        disabled={quizAnswers[question.id] === undefined}
-                                                        className="px-8 py-3 rounded-xl bg-logo-blue text-white font-black uppercase text-xs shadow-lg shadow-logo-blue/20 hover:scale-105 transition-all flex items-center gap-2 disabled:opacity-50"
-                                                    >
-                                                        Suivant <ChevronRight className="w-4 h-4" />
-                                                    </button>
-                                                )}
-                                            </div>
-                                        </motion.div>
-                                    );
-                                })()}
+                                            {/* ACTIVE: Quiz in progress */}
+                                            {courseQuizView === 'ACTIVE' && activeQuizDetail && (() => {
+                                                const question = activeQuizDetail.questions[quizCurrentIdx];
+                                                const isLast = quizCurrentIdx === activeQuizDetail.questions.length - 1;
+                                                const progress = ((quizCurrentIdx + 1) / activeQuizDetail.questions.length) * 100;
+                                                const isLowTime = quizTimeLeft <= 60;
 
-                                {/* RESULT: Quiz completed */}
-                                {courseQuizView === 'RESULT' && quizResult && (() => {
-                                    const passed = quizResult.percentage >= 70;
-                                    return (
-                                        <motion.div
-                                            key="exam-result"
-                                            initial={{ opacity: 0, scale: 0.95 }}
-                                            animate={{ opacity: 1, scale: 1 }}
-                                            exit={{ opacity: 0 }}
-                                            className="p-10 md:p-14 rounded-2xl bg-card border border-divider relative overflow-hidden text-center space-y-8"
-                                        >
-                                            <div className={`absolute inset-0 pointer-events-none bg-gradient-to-t ${
-                                                passed ? 'from-emerald-500/10' : 'from-orange-400/10'
-                                            } to-transparent`} />
-                                            <div className="relative z-10 space-y-8">
-                                                <div className={`w-24 h-24 rounded-full flex items-center justify-center mx-auto ${
-                                                    passed ? 'bg-emerald-500/20' : 'bg-orange-400/20'
-                                                }`}>
-                                                    {passed ? (
-                                                        <CheckCircle2 className="w-12 h-12 text-emerald-500 drop-shadow-[0_0_20px_rgba(16,185,129,0.5)]" />
-                                                    ) : (
-                                                        <Target className="w-12 h-12 text-orange-400 drop-shadow-[0_0_20px_rgba(251,146,60,0.5)]" />
-                                                    )}
-                                                </div>
-                                                <div className="space-y-2">
-                                                    <h2 className="text-3xl font-black text-heading">
-                                                        {passed ? 'Félicitations !' : 'Examen Terminé'}
-                                                    </h2>
-                                                    <p className="text-body font-medium max-w-sm mx-auto">
-                                                        {passed
-                                                            ? 'Vous avez brillamment réussi l\'examen de ce cours.'
-                                                            : 'Continuez vos révisions pour améliorer votre score.'
-                                                        }
-                                                    </p>
-                                                </div>
-                                                <div className="inline-block p-6 rounded-2xl bg-elevated border border-divider-soft">
-                                                    <p className="text-[10px] font-black uppercase tracking-widest text-subtle mb-2">Votre Score</p>
-                                                    <h3 className={`text-5xl font-black ${
-                                                        passed ? 'text-emerald-500' : quizResult.percentage >= 50 ? 'text-logo-yellow' : 'text-red-400'
-                                                    }`}>
-                                                        {quizResult.percentage}%
-                                                    </h3>
-                                                    <p className="text-subtle text-sm font-bold mt-2">{quizResult.score} / {quizResult.totalQuestions} correctes</p>
-                                                </div>
-                                                <button
-                                                    onClick={closeCourseQuiz}
-                                                    className="px-8 py-4 bg-white text-black rounded-xl font-black shadow-lg hover:scale-105 transition-transform flex items-center gap-3 mx-auto"
-                                                >
-                                                    Retour au Cours
-                                                    <ArrowRight className="w-5 h-5" />
-                                                </button>
-                                            </div>
-                                        </motion.div>
-                                    );
-                                })()}
-                            </AnimatePresence>
-                        </div>
-                    )}
+                                                return (
+                                                    <motion.div
+                                                        key="exam-active"
+                                                        initial={{ opacity: 0 }}
+                                                        animate={{ opacity: 1 }}
+                                                        exit={{ opacity: 0 }}
+                                                        className="space-y-10"
+                                                    >
+                                                        {/* Header */}
+                                                        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 pb-8 border-b border-white/5">
+                                                            <div className="flex items-center gap-5">
+                                                                <div className="w-14 h-14 rounded-2xl bg-logo-blue/20 flex items-center justify-center text-logo-blue border border-logo-blue/20">
+                                                                    <FileText size={28} />
+                                                                </div>
+                                                                <div>
+                                                                    <h2 className="text-xl font-black text-heading uppercase tracking-tighter line-clamp-1">{activeQuizDetail.title}</h2>
+                                                                    <div className="flex items-center gap-3 mt-1">
+                                                                        <span className="text-[10px] text-logo-blue font-black uppercase tracking-widest px-2 py-0.5 bg-logo-blue/10 rounded-md border border-logo-blue/10">Question {quizCurrentIdx + 1} / {activeQuizDetail.questions.length}</span>
+                                                                        <span className="w-1 h-1 rounded-full bg-white/20" />
+                                                                        <span className="text-[10px] text-subtle font-black uppercase tracking-widest">{activeQuizDetail.questions.length - quizCurrentIdx - 1} restantes</span>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            <div className="flex items-center gap-6 w-full md:w-auto">
+                                                                <div className="flex-1 md:w-40 h-2 bg-white/5 rounded-full overflow-hidden">
+                                                                    <motion.div className="h-full bg-logo-blue shadow-[0_0_10px_rgba(0,102,255,0.5)]" initial={{ width: 0 }} animate={{ width: `${progress}%` }} transition={{ duration: 0.5 }} />
+                                                                </div>
+                                                                <div className={`flex items-center gap-3 px-6 py-3 rounded-2xl font-black border-2 transition-all ${
+                                                                    isLowTime ? 'bg-red-500/10 border-red-500/30 text-red-400 animate-pulse' : 'bg-white/5 border-white/5 text-heading'
+                                                                }`}>
+                                                                    <Clock size={18} className={isLowTime ? 'text-red-400' : 'text-logo-blue'} />
+                                                                    <span className="text-xl tabular-nums">{formatQuizTime(quizTimeLeft)}</span>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+
+                                                        {/* Question Card */}
+                                                        <AnimatePresence mode="wait">
+                                                            <motion.div
+                                                                key={question.id}
+                                                                initial={{ opacity: 0, x: 20 }}
+                                                                animate={{ opacity: 1, x: 0 }}
+                                                                exit={{ opacity: 0, x: -20 }}
+                                                                className="py-4"
+                                                            >
+                                                                <h3 className="text-2xl md:text-3xl font-black text-heading mb-10 leading-tight">{question.questionText}</h3>
+                                                                <div className="grid grid-cols-1 gap-4">
+                                                                    {question.options.map((option: string, idx: number) => (
+                                                                        <button
+                                                                            key={idx}
+                                                                            onClick={() => setQuizAnswers(prev => ({ ...prev, [question.id]: idx }))}
+                                                                            className={`group p-6 rounded-3xl border-2 text-left transition-all relative overflow-hidden ${
+                                                                                quizAnswers[question.id] === idx
+                                                                                    ? 'bg-logo-blue/10 border-logo-blue text-heading'
+                                                                                    : 'bg-white/[0.02] border-white/5 text-body hover:bg-white/[0.04] hover:border-white/10'
+                                                                            }`}
+                                                                        >
+                                                                            <div className="flex items-center gap-5 relative z-10">
+                                                                                <div className={`w-12 h-12 rounded-xl flex items-center justify-center font-black text-lg transition-all ${
+                                                                                    quizAnswers[question.id] === idx ? 'bg-logo-blue text-white' : 'bg-white/5 text-subtle group-hover:bg-white/10'
+                                                                                }`}>
+                                                                                    {String.fromCharCode(65 + idx)}
+                                                                                </div>
+                                                                                <span className="font-bold text-lg">{option}</span>
+                                                                            </div>
+                                                                            {quizAnswers[question.id] === idx && (
+                                                                                <motion.div 
+                                                                                    layoutId="active-bg" 
+                                                                                    className="absolute inset-0 bg-gradient-to-r from-logo-blue/5 to-transparent pointer-events-none" 
+                                                                                />
+                                                                            )}
+                                                                        </button>
+                                                                    ))}
+                                                                </div>
+                                                            </motion.div>
+                                                        </AnimatePresence>
+
+                                                        {/* Navigation */}
+                                                        <div className="flex justify-between items-center pt-8 border-t border-white/5 mt-auto">
+                                                            <button
+                                                                onClick={() => setQuizCurrentIdx(prev => prev - 1)}
+                                                                disabled={quizCurrentIdx === 0}
+                                                                className="px-8 py-4 rounded-2xl bg-white/5 text-subtle font-black uppercase text-xs tracking-widest border border-white/5 hover:bg-white/10 hover:text-heading disabled:opacity-0 transition-all flex items-center gap-2"
+                                                            >
+                                                                <ChevronRight className="w-4 h-4 rotate-180" />
+                                                                Précédent
+                                                            </button>
+                                                            
+                                                            <div className="hidden lg:flex items-center gap-2">
+                                                                {activeQuizDetail.questions.map((q: any, i: number) => (
+                                                                    <button
+                                                                        key={q.id}
+                                                                        onClick={() => setQuizCurrentIdx(i)}
+                                                                        className={`w-3 h-3 rounded-full transition-all ${
+                                                                            i === quizCurrentIdx ? 'bg-logo-blue scale-150 ring-4 ring-logo-blue/20'
+                                                                                : quizAnswers[q.id] !== undefined ? 'bg-logo-blue/40 hover:bg-logo-blue/60' : 'bg-white/10 hover:bg-white/20'
+                                                                        }`}
+                                                                        title={`Question ${i + 1}`}
+                                                                    />
+                                                                ))}
+                                                            </div>
+
+                                                            {isLast ? (
+                                                                <button
+                                                                    onClick={() => handleCourseQuizSubmit(false)}
+                                                                    disabled={quizSubmitting}
+                                                                    className="px-10 py-4 rounded-2xl bg-emerald-500 text-white font-black uppercase text-xs tracking-widest shadow-xl shadow-emerald-500/20 hover:scale-105 transition-all flex items-center gap-3 disabled:opacity-50"
+                                                                >
+                                                                    {quizSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : (
+                                                                        <>
+                                                                            Finaliser <CheckCircle2 size={16} />
+                                                                        </>
+                                                                    )}
+                                                                </button>
+                                                            ) : (
+                                                                <button
+                                                                    onClick={() => setQuizCurrentIdx(prev => prev + 1)}
+                                                                    disabled={quizAnswers[question.id] === undefined}
+                                                                    className="px-10 py-4 rounded-2xl bg-logo-blue text-white font-black uppercase text-xs tracking-widest shadow-xl shadow-logo-blue/20 hover:scale-105 transition-all flex items-center gap-3 disabled:opacity-50"
+                                                                >
+                                                                    Suivant <ChevronRight className="w-4 h-4" />
+                                                                </button>
+                                                            )}
+                                                        </div>
+                                                    </motion.div>
+                                                );
+                                            })()}
+
+                                            {/* RESULT: Quiz completed */}
+                                            {courseQuizView === 'RESULT' && quizResult && (() => {
+                                                const passed = quizResult.percentage >= 70;
+                                                return (
+                                                    <motion.div
+                                                        key="exam-result"
+                                                        initial={{ opacity: 0, scale: 0.95 }}
+                                                        animate={{ opacity: 1, scale: 1 }}
+                                                        exit={{ opacity: 0 }}
+                                                        className="text-center space-y-10 py-8"
+                                                    >
+                                                        <div className="relative">
+                                                            <div className={`w-32 h-32 rounded-[2.5rem] flex items-center justify-center mx-auto relative z-10 transition-transform hover:rotate-3 ${
+                                                                passed ? 'bg-emerald-500/20 text-emerald-500 shadow-[0_0_50px_rgba(16,185,129,0.3)]' : 'bg-orange-400/20 text-orange-400 shadow-[0_0_50px_rgba(251,146,60,0.3)]'
+                                                            }`}>
+                                                                {passed ? (
+                                                                    <CheckCircle2 className="w-16 h-16" />
+                                                                ) : (
+                                                                    <Target className="w-16 h-16" />
+                                                                )}
+                                                            </div>
+                                                            {passed && (
+                                                                <motion.div 
+                                                                    initial={{ opacity: 0, scale: 0 }}
+                                                                    animate={{ opacity: 1, scale: 1.5 }}
+                                                                    className="absolute inset-0 bg-emerald-500/10 blur-3xl rounded-full"
+                                                                />
+                                                            )}
+                                                        </div>
+
+                                                        <div className="space-y-4">
+                                                            <h2 className="text-5xl font-black text-heading tracking-tight">
+                                                                {passed ? 'Félicitations !' : 'Examen Terminé'}
+                                                            </h2>
+                                                            <p className="text-body text-xl font-medium max-w-sm mx-auto leading-relaxed">
+                                                                {passed
+                                                                    ? 'Vous avez brillamment réussi l\'examen final de ce cours.'
+                                                                    : 'Il vous manque quelques points pour valider. Révisez les leçons et réessayez !'
+                                                                }
+                                                            </p>
+                                                        </div>
+
+                                                        <div className="flex flex-col md:flex-row items-center justify-center gap-6">
+                                                            <div className="px-10 py-8 rounded-[2rem] bg-elevated border border-divider shadow-inner">
+                                                                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-subtle mb-3">Taux de réussite</p>
+                                                                <h3 className={`text-6xl font-black tabular-nums ${
+                                                                    passed ? 'text-emerald-500 dark:text-emerald-400' : 'text-orange-500 dark:text-orange-400'
+                                                                }`}>
+                                                                    {quizResult.percentage}%
+                                                                </h3>
+                                                            </div>
+                                                            <div className="flex flex-col gap-3 text-left">
+                                                                <div className="flex items-center gap-3 text-body font-bold">
+                                                                    <div className="w-2 h-2 rounded-full bg-emerald-500" />
+                                                                    <span>{quizResult.score} Réponses correctes</span>
+                                                                </div>
+                                                                <div className="flex items-center gap-3 text-body font-bold">
+                                                                    <div className="w-2 h-2 rounded-full bg-red-500" />
+                                                                    <span>{quizResult.totalQuestions - quizResult.score} Erreurs</span>
+                                                                </div>
+                                                                <div className="flex items-center gap-3 text-body font-bold">
+                                                                    <div className="w-2 h-2 rounded-full bg-logo-blue" />
+                                                                    <span>Seuil de réussite: 70%</span>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+
+                                                        <div className="pt-6 space-y-4">
+                                                            {courseQuizzes.filter(q => q.id !== activeQuiz?.id && q.attempts?.length === 0).length > 0 && passed && (
+                                                                <motion.div 
+                                                                    initial={{ opacity: 0, y: 10 }}
+                                                                    animate={{ opacity: 1, y: 0 }}
+                                                                    className="flex items-center justify-center gap-2 text-logo-blue mb-4"
+                                                                >
+                                                                    <div className="w-2 h-2 rounded-full bg-logo-blue animate-pulse" />
+                                                                    <span className="text-xs font-black uppercase tracking-widest">Un autre défi vous attend dans ce cours !</span>
+                                                                </motion.div>
+                                                            )}
+                                                            <button
+                                                                onClick={closeCourseQuiz}
+                                                                className="px-12 py-5 bg-heading text-card rounded-2xl font-black text-lg shadow-2xl hover:scale-105 transition-all flex items-center gap-4 mx-auto group"
+                                                            >
+                                                                Fermer l'Examen
+                                                                <ArrowRight className="w-6 h-6 transition-transform group-hover:translate-x-1" />
+                                                            </button>
+                                                        </div>
+                                                    </motion.div>
+                                                );
+                                            })()}
+                                        </AnimatePresence>
+                                    </div>
+                                </motion.div>
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
 
                     {/* ── Curriculum Sidebar ── */}
                     <div className="lg:col-span-4">

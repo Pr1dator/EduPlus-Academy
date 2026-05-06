@@ -337,9 +337,9 @@ const CourseManagement: React.FC<CourseManagementProps> = ({
                             className="bg-white/[0.03] border border-divider rounded-2xl py-4 px-6 text-heading font-bold text-sm focus:outline-none focus:border-logo-yellow/50 transition-all appearance-none cursor-pointer hover:bg-card shadow-inner pr-12 relative"
                             style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' fill=\'none\' viewBox=\'0 0 24 24\' stroke=\'%2364748b\'%3E%3Cpath stroke-linecap=\'round\' stroke-linejoin=\'round\' stroke-width=\'2\' d=\'M19 9l-7 7-7-7\'%3E%3C/path%3E%3C/svg%3E")', backgroundRepeat: 'no-repeat', backgroundPosition: 'right 1.5rem center', backgroundSize: '1.2rem' }}
                         >
-                            <option className="text-black font-semibold" value="newest">Plus Récents</option>
-                            <option className="text-black font-semibold" value="oldest">Plus Anciens</option>
-                            <option className="text-black font-semibold" value="students">Plus d'Inscrits</option>
+                            <option className="font-semibold" value="newest">Plus Récents</option>
+                            <option className="font-semibold" value="oldest">Plus Anciens</option>
+                            <option className="font-semibold" value="students">Plus d'Inscrits</option>
                         </select>
                     </div>
                 </div>
