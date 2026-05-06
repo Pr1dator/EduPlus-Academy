@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Trophy, Sparkles, ArrowRight, Star } from 'lucide-react';
+import { Trophy, Sparkles, ArrowRight, Star, FileText } from 'lucide-react';
 import type { Achievement } from '../../types/gamification';
 
 interface CourseCompletionModalProps {
@@ -9,6 +9,7 @@ interface CourseCompletionModalProps {
     courseName: string;
     xpEarned: number;
     newAchievements: Achievement[];
+    onTakeExam?: () => void;
 }
 
 const CONFETTI_COLORS = ['#0095ff', '#ffb700', '#34d399', '#a78bfa', '#f472b6', '#60a5fa', '#fbbf24', '#f87171'];
@@ -64,6 +65,7 @@ const CourseCompletionModal: React.FC<CourseCompletionModalProps> = ({
     courseName,
     xpEarned,
     newAchievements,
+    onTakeExam,
 }) => {
     return (
         <AnimatePresence>
@@ -202,19 +204,36 @@ const CourseCompletionModal: React.FC<CourseCompletionModalProps> = ({
                                     </motion.div>
                                 )}
 
-                                {/* CTA Button */}
-                                <motion.button
-                                    initial={{ opacity: 0, y: 15 }}
-                                    animate={{ opacity: 1, y: 0 }}
-                                    transition={{ delay: 1.1 }}
-                                    onClick={onClose}
-                                    className="group w-full py-5 rounded-2xl bg-white text-black font-black text-lg hover:scale-[1.02] active:scale-[0.98] transition-all shadow-xl shadow-white/5 flex items-center justify-center gap-3"
-                                >
-                                    Continuer l'apprentissage
-                                    <div className="w-8 h-8 rounded-full bg-black/5 flex items-center justify-center group-hover:bg-logo-blue group-hover:text-white transition-colors">
-                                        <ArrowRight className="w-4 h-4" />
-                                    </div>
-                                </motion.button>
+                                {/* CTA Buttons */}
+                                <div className="space-y-3 w-full">
+                                    {onTakeExam && (
+                                        <motion.button
+                                            initial={{ opacity: 0, y: 15 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            transition={{ delay: 1.1 }}
+                                            onClick={() => { onClose(); onTakeExam(); }}
+                                            className="group w-full py-5 rounded-2xl bg-gradient-to-r from-logo-blue to-logo-blue/80 text-white font-black text-lg hover:scale-[1.02] active:scale-[0.98] transition-all shadow-xl shadow-logo-blue/20 flex items-center justify-center gap-3"
+                                        >
+                                            <FileText className="w-5 h-5" />
+                                            Passer l'Examen du Cours
+                                            <div className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center group-hover:bg-white/20 transition-colors">
+                                                <ArrowRight className="w-4 h-4" />
+                                            </div>
+                                        </motion.button>
+                                    )}
+                                    <motion.button
+                                        initial={{ opacity: 0, y: 15 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        transition={{ delay: onTakeExam ? 1.25 : 1.1 }}
+                                        onClick={onClose}
+                                        className={`group w-full py-5 rounded-2xl font-black text-lg hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-3 ${onTakeExam ? 'bg-white/[0.05] text-white border border-white/10 hover:bg-white/10' : 'bg-white text-black shadow-xl shadow-white/5'}`}
+                                    >
+                                        Continuer l'apprentissage
+                                        <div className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${onTakeExam ? 'bg-white/10 group-hover:bg-white/20' : 'bg-black/5 group-hover:bg-logo-blue group-hover:text-white'}`}>
+                                            <ArrowRight className="w-4 h-4" />
+                                        </div>
+                                    </motion.button>
+                                </div>
                             </div>
                         </motion.div>
                     </div>

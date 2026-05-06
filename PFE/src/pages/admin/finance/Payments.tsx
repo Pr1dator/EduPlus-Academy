@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
     Search,
     CreditCard,
@@ -206,6 +206,22 @@ const PaymentManagement = () => {
         return matchesStatus && matchesType && matchesSearch;
     });
 
+    // Group the filtered subscriptions by user
+    const groupedPayments = filtered.reduce((acc: any[], sub: any) => {
+        const userId = sub.user?.id || 'unknown';
+        const existingGroup = acc.find(g => g.userId === userId);
+        if (existingGroup) {
+            existingGroup.subs.push(sub);
+        } else {
+            acc.push({
+                userId,
+                user: sub.user,
+                subs: [sub]
+            });
+        }
+        return acc;
+    }, []);
+
     // Dynamic stats
     const totalRevenue = subscriptions.reduce((sum, s) => sum + (s.status !== 'PENDING' ? s.price : 0), 0);
     const activeCount = subscriptions.filter(s => s.status === 'ACTIVE').length;
@@ -298,94 +314,110 @@ const PaymentManagement = () => {
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-white/5">
-                            {filtered.length === 0 ? (
+                            {groupedPayments.length === 0 ? (
                                 <tr>
                                     <td colSpan={7} className="py-20 text-center text-subtle text-sm font-bold">
                                         Aucun abonnement trouvé.
                                     </td>
                                 </tr>
                             ) : (
-                                filtered.map((sub) => (
-                                    <tr key={sub.id} className="group hover:bg-white/[0.02] transition-colors">
-                                        <td className="py-7 px-6">
-                                            <div className="flex items-center gap-3">
-                                                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-riot-teal/20 to-riot-blue/20 border border-divider-soft flex items-center justify-center group-hover:scale-110 transition-transform shadow-lg">
-                                                    <span className="text-riot-teal font-black text-sm">
-                                                        {sub.user?.fullName?.split(' ').map((n: string) => n[0]).join('') || '?'}
+                                groupedPayments.map((group) => (
+                                    <React.Fragment key={group.userId}>
+                                        {/* User Header Row */}
+                                        <tr className="bg-white/[0.02] border-b border-divider-soft/30">
+                                            <td colSpan={7} className="py-4 px-6">
+                                                <div className="flex items-center gap-3">
+                                                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-riot-teal/20 to-riot-blue/20 border border-divider-soft flex items-center justify-center shadow-lg">
+                                                        <span className="text-riot-teal font-black text-sm">
+                                                            {group.user?.fullName?.split(' ').map((n: string) => n[0]).join('') || '?'}
+                                                        </span>
+                                                    </div>
+                                                    <div>
+                                                        <p className="text-sm font-black text-heading uppercase tracking-widest">{group.user?.fullName || 'Inconnu'}</p>
+                                                        <p className="text-[10px] text-heading/30 font-bold uppercase tracking-[0.2em]">{group.user?.email || ''}</p>
+                                                    </div>
+                                                    <div className="ml-auto flex items-center gap-2 px-3 py-1 bg-elevated rounded-full border border-divider-soft">
+                                                        <span className="text-[10px] font-black text-subtle uppercase tracking-widest">
+                                                            {group.subs.length} Inscription{group.subs.length > 1 ? 's' : ''}
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                        </tr>
+
+                                        {/* Subscription Rows for this user */}
+                                        {group.subs.map((sub: any, subIdx: number) => (
+                                            <tr key={sub.id} className={`group hover:bg-white/[0.03] transition-colors ${subIdx !== group.subs.length - 1 ? 'border-b border-divider-soft/10' : ''}`}>
+                                                <td className="py-5 px-6">
+                                                    {/* Empty or Indented Spacer if needed, but we can just leave it to keep headers aligned */}
+                                                </td>
+                                                <td className="py-5 px-6">
+                                                    <span className="text-sm font-bold text-heading/70 group-hover:text-riot-teal transition-colors">{sub.pack?.name || 'Pack supprimé'}</span>
+                                                </td>
+                                                <td className="py-5 px-6">
+                                                    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap text-[11px] font-black uppercase tracking-widest px-2.5 py-1.5 rounded-lg border w-max ${sub.type === 'INDIVIDUAL'
+                                                        ? 'border-purple-500/30 text-purple-400 bg-purple-500/10'
+                                                        : 'border-emerald-500/30 text-emerald-400 bg-emerald-500/10'
+                                                        }`}>
+                                                        <div className={`w-1.5 h-1.5 rounded-full ${sub.type === 'INDIVIDUAL' ? 'bg-purple-400' : 'bg-emerald-400'}`} />
+                                                        {sub.type === 'INDIVIDUAL' ? 'Individuel' : 'Groupe'}
                                                     </span>
-                                                </div>
-                                                <div>
-                                                    <p className="text-sm font-bold text-heading group-hover:text-riot-teal transition-colors">{sub.user?.fullName || 'Inconnu'}</p>
-                                                    <p className="text-xs text-heading/30 uppercase tracking-wider">{sub.user?.email || ''}</p>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td className="py-7 px-6">
-                                            <span className="text-sm font-bold text-heading/70">{sub.pack?.name || 'Pack supprimé'}</span>
-                                        </td>
-                                        <td className="py-7 px-6">
-                                            <span className={`inline-flex items-center gap-1.5 whitespace-nowrap text-[12px] font-black uppercase tracking-widest px-3 py-1.5 rounded-lg border w-max ${sub.type === 'INDIVIDUAL'
-                                                ? 'border-purple-500/30 text-purple-400 bg-purple-500/10'
-                                                : 'border-emerald-500/30 text-emerald-400 bg-emerald-500/10'
-                                                }`}>
-                                                <div className={`w-1.5 h-1.5 rounded-full ${sub.type === 'INDIVIDUAL' ? 'bg-purple-400' : 'bg-emerald-400'}`} />
-                                                {sub.type === 'INDIVIDUAL' ? 'Individuel' : 'Groupe'}
-                                            </span>
-                                        </td>
-                                        <td className="py-7 px-6">
-                                            <span className="text-sm font-black text-heading tracking-tight">{sub.price?.toFixed(2)} DT</span>
-                                        </td>
-                                        <td className="py-7 px-6">
-                                            <span className="text-xs font-black text-heading/20 tracking-widest uppercase">
-                                                {sub.createdAt ? new Date(sub.createdAt).toLocaleDateString() : '-'}
-                                            </span>
-                                        </td>
-                                        <td className="py-7 px-6">
-                                            <div className="flex items-center gap-2">
-                                                <div className={`w-1.5 h-1.5 rounded-full ${sub.status === 'ACTIVE' ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.6)]' :
-                                                    'bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.6)]'
-                                                    }`} />
-                                                <span className={`text-xs font-black uppercase tracking-tighter ${sub.status === 'ACTIVE' ? 'text-emerald-500' :
-                                                    'text-amber-400'
-                                                    }`}>
-                                                    {sub.status === 'ACTIVE' ? 'Actif' : 'En attente'}
-                                                </span>
-                                            </div>
-                                        </td>
-                                        <td className="py-7 px-6 text-right">
-                                            <div className="flex items-center justify-end gap-2">
-                                                {sub.status === 'PENDING' && (
-                                                    <button
-                                                        onClick={() => handleStatusChange(sub.id, 'ACTIVE')}
-                                                        className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500 hover:text-white transition-all  group/btn flex items-center gap-2"
-                                                        title="Activer l'inscription"
-                                                    >
-                                                        <CheckCircle2 size={16} />
-                                                     
-                                                    </button>
-                                                )}
+                                                </td>
+                                                <td className="py-5 px-6">
+                                                    <span className="text-sm font-black text-heading tracking-tight">{sub.price?.toFixed(2)} DT</span>
+                                                </td>
+                                                <td className="py-5 px-6">
+                                                    <span className="text-[11px] font-black text-heading/20 tracking-widest uppercase">
+                                                        {sub.createdAt ? new Date(sub.createdAt).toLocaleDateString() : '-'}
+                                                    </span>
+                                                </td>
+                                                <td className="py-5 px-6">
+                                                    <div className="flex items-center gap-2">
+                                                        <div className={`w-1.5 h-1.5 rounded-full ${sub.status === 'ACTIVE' ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.6)]' :
+                                                            'bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.6)]'
+                                                            }`} />
+                                                        <span className={`text-[11px] font-black uppercase tracking-tighter ${sub.status === 'ACTIVE' ? 'text-emerald-500' :
+                                                            'text-amber-400'
+                                                            }`}>
+                                                            {sub.status === 'ACTIVE' ? 'Actif' : 'En attente'}
+                                                        </span>
+                                                    </div>
+                                                </td>
+                                                <td className="py-5 px-6 text-right">
+                                                    <div className="flex items-center justify-end gap-2">
+                                                        {sub.status === 'PENDING' && (
+                                                            <button
+                                                                onClick={() => handleStatusChange(sub.id, 'ACTIVE')}
+                                                                className="p-2 rounded-xl bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500 hover:text-white transition-all group/btn flex items-center gap-2"
+                                                                title="Activer l'inscription"
+                                                            >
+                                                                <CheckCircle2 size={14} />
+                                                            </button>
+                                                        )}
 
-                                                <button
-                                                    onClick={() => setSelectedProofInfo(sub)}
-                                                    className="flex items-center gap-2 py-2 px-3 rounded-xl bg-riot-teal/10 text-riot-teal hover:bg-riot-teal hover:text-riot-obsidian transition-all hover:scale-105 font-black text-[10px] uppercase tracking-widest border border-riot-teal/20"
-                                                    title="Voir la Facture"
-                                                >
-                                                    <FileText size={14} />
-                                                    Facture
-                                                </button>
+                                                        <button
+                                                            onClick={() => setSelectedProofInfo(sub)}
+                                                            className="flex items-center gap-2 py-1.5 px-3 rounded-lg bg-riot-teal/10 text-riot-teal hover:bg-riot-teal hover:text-riot-obsidian transition-all hover:scale-105 font-black text-[9px] uppercase tracking-widest border border-riot-teal/20"
+                                                            title="Voir la Facture"
+                                                        >
+                                                            <FileText size={12} />
+                                                            Facture
+                                                        </button>
 
-                                                {sub.status === 'ACTIVE' && (
-                                                    <button
-                                                        onClick={() => handleStatusChange(sub.id, 'PENDING')}
-                                                        className="p-2.5 rounded-xl hover:bg-amber-500/10 text-subtle hover:text-amber-400 transition-all hover:scale-110"
-                                                        title="Remettre en attente"
-                                                    >
-                                                        <AlertCircle size={16} />
-                                                    </button>
-                                                )}
-                                            </div>
-                                        </td>
-                                    </tr>
+                                                        {sub.status === 'ACTIVE' && (
+                                                            <button
+                                                                onClick={() => handleStatusChange(sub.id, 'PENDING')}
+                                                                className="p-2 rounded-xl hover:bg-amber-500/10 text-subtle hover:text-amber-400 transition-all hover:scale-110"
+                                                                title="Remettre en attente"
+                                                            >
+                                                                <AlertCircle size={14} />
+                                                            </button>
+                                                        )}
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </React.Fragment>
                                 ))
                             )}
                         </tbody>

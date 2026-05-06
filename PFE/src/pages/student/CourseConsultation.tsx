@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     Play,
@@ -33,7 +33,11 @@ import {
     Zap,
     CheckCircle2,
     X,
-    UserCircle
+    UserCircle,
+    Target,
+    ArrowRight,
+    AlertTriangle,
+    Bot
 } from 'lucide-react';
 
 import { useAuth } from '../../context/AuthContext';
@@ -41,6 +45,7 @@ import api from '../../lib/api';
 import { getImageUrl } from '../../lib/utils';
 import { toast } from 'react-hot-toast';
 import CourseCompletionModal from '../../components/dashboard/CourseCompletionModal';
+import { quizService } from '../../services/quizService';
 import type { Achievement } from '../../types/gamification';
 
 
@@ -71,6 +76,19 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
     const [completedLessonIds, setCompletedLessonIds] = useState<Set<number>>(new Set());
     const [showCelebration, setShowCelebration] = useState(false);
     const [celebrationData, setCelebrationData] = useState<{ courseName: string; xpEarned: number; newAchievements: Achievement[] }>({ courseName: '', xpEarned: 0, newAchievements: [] });
+
+    // ── Course Exam State ──
+    const [courseQuizzes, setCourseQuizzes] = useState<any[]>([]);
+    const [courseQuizView, setCourseQuizView] = useState<'HIDDEN' | 'BANNER' | 'INTRO' | 'ACTIVE' | 'RESULT'>('HIDDEN');
+    const [activeQuiz, setActiveQuiz] = useState<any>(null);
+    const [activeQuizDetail, setActiveQuizDetail] = useState<any>(null);
+    const [quizCurrentIdx, setQuizCurrentIdx] = useState(0);
+    const [quizAnswers, setQuizAnswers] = useState<Record<number, number>>({});
+    const [quizSubmitting, setQuizSubmitting] = useState(false);
+    const [quizResult, setQuizResult] = useState<{ score: number; totalQuestions: number; percentage: number } | null>(null);
+    const [quizTimeLeft, setQuizTimeLeft] = useState(0);
+    const quizTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+    const quizSubmitRef = useRef<((autoSubmit?: boolean) => Promise<void>) | null>(null);
 
     const [activeHub, setActiveHub] = useState<'academic' | 'languages'>(
         (filterContext?.language || user?.studentGoal === 'LANGUAGES') ? 'languages' : 'academic'
@@ -215,11 +233,108 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
                 setActiveLesson(fullCourse.modules[0].lessons[0]);
             }
             setView('details');
+
+            // Fetch course-specific quizzes
+            if (user?.role === 'STUDENT') {
+                try {
+                    const quizRes = await quizService.getStudentCourseQuizzes(course.id);
+                    setCourseQuizzes(quizRes.data || []);
+                    setCourseQuizView(quizRes.data?.length > 0 ? 'BANNER' : 'HIDDEN');
+                } catch { setCourseQuizzes([]); setCourseQuizView('HIDDEN'); }
+            }
         } catch (error) {
             console.error("Failed to fetch course details", error);
         } finally {
             setIsLoading(false);
         }
+    };
+
+    // ── Course Quiz Handlers ──
+    const startCourseQuiz = async (quiz: any) => {
+        try {
+            const res = await quizService.getStudentQuizDetail(quiz.id);
+            setActiveQuiz(quiz);
+            setActiveQuizDetail(res.data);
+            setCourseQuizView('INTRO');
+        } catch (err: any) {
+            const msg = err?.response?.data?.message || 'Erreur de chargement';
+            if (msg.includes('déjà complété')) {
+                toast.error('Vous avez déjà complété cet examen.');
+            } else {
+                toast.error(msg);
+            }
+        }
+    };
+
+    const beginCourseQuizAttempt = () => {
+        if (!activeQuizDetail) return;
+        setQuizCurrentIdx(0);
+        setQuizAnswers({});
+        setQuizTimeLeft(activeQuizDetail.duration * 60);
+        setCourseQuizView('ACTIVE');
+
+        quizTimerRef.current = setInterval(() => {
+            setQuizTimeLeft(prev => {
+                if (prev <= 1) {
+                    if (quizTimerRef.current) clearInterval(quizTimerRef.current);
+                    quizTimerRef.current = null;
+                    quizSubmitRef.current?.(true);
+                    return 0;
+                }
+                return prev - 1;
+            });
+        }, 1000);
+    };
+
+    const handleCourseQuizSubmit = async (autoSubmit = false) => {
+        if (!activeQuizDetail) return;
+        if (quizTimerRef.current) clearInterval(quizTimerRef.current);
+        quizTimerRef.current = null;
+
+        if (!autoSubmit) {
+            const unanswered = activeQuizDetail.questions.length - Object.keys(quizAnswers).length;
+            if (unanswered > 0) {
+                if (!window.confirm(`Vous avez ${unanswered} question(s) sans réponse. Soumettre quand même ?`)) return;
+            }
+        }
+
+        try {
+            setQuizSubmitting(true);
+            const res = await quizService.submitQuiz({ quizId: activeQuizDetail.id, answers: quizAnswers });
+            setQuizResult(res.data);
+            setCourseQuizView('RESULT');
+            if (autoSubmit) toast('⏰ Temps écoulé ! Examen soumis automatiquement.');
+        } catch {
+            toast.error('Erreur lors de la soumission');
+        } finally {
+            setQuizSubmitting(false);
+        }
+    };
+
+    React.useEffect(() => { quizSubmitRef.current = handleCourseQuizSubmit; });
+
+    React.useEffect(() => {
+        return () => { if (quizTimerRef.current) clearInterval(quizTimerRef.current); };
+    }, []);
+
+    const closeCourseQuiz = () => {
+        setCourseQuizView('BANNER');
+        setActiveQuiz(null);
+        setActiveQuizDetail(null);
+        setQuizResult(null);
+        setQuizAnswers({});
+        setQuizCurrentIdx(0);
+        if (quizTimerRef.current) clearInterval(quizTimerRef.current);
+        // Refresh quizzes to show updated attempt status
+        if (selectedCourse?.id && user?.role === 'STUDENT') {
+            quizService.getStudentCourseQuizzes(selectedCourse.id).then(res => setCourseQuizzes(res.data || [])).catch(() => {});
+        }
+    };
+
+    const formatQuizTime = (seconds: number) => {
+        const m = Math.floor(seconds / 60);
+        const s = seconds % 60;
+        return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
     };
 
     // ── Theme engine ──
@@ -806,6 +921,320 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
                         </div>
                     </div>
 
+                    {/* ── Course Exam Section ── */}
+                    {courseQuizView !== 'HIDDEN' && (
+                        <div className="lg:col-span-12">
+                            <AnimatePresence mode="wait">
+                                {/* BANNER: Show available exams */}
+                                {courseQuizView === 'BANNER' && (
+                                    <motion.div
+                                        key="exam-banner"
+                                        initial={{ opacity: 0, y: 10 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        exit={{ opacity: 0, y: -10 }}
+                                        className="space-y-3"
+                                    >
+                                        {courseQuizzes.map((quiz: any) => {
+                                            const attempt = quiz.attempts?.[0];
+                                            const isCompleted = attempt?.completedAt != null;
+                                            const scorePercent = isCompleted && attempt.score !== null
+                                                ? Math.round((attempt.score / attempt.totalQuestions) * 100)
+                                                : null;
+                                            const passed = scorePercent !== null && scorePercent >= 70;
+
+                                            return (
+                                                <motion.div
+                                                    key={quiz.id}
+                                                    whileHover={{ scale: isCompleted ? 1 : 1.005 }}
+                                                    className={`relative p-6 rounded-2xl border overflow-hidden transition-all ${
+                                                        isCompleted
+                                                            ? passed
+                                                                ? 'bg-emerald-500/5 border-emerald-500/20'
+                                                                : 'bg-orange-400/5 border-orange-400/20'
+                                                            : 'bg-gradient-to-r from-logo-blue/10 to-logo-blue/5 border-logo-blue/20 cursor-pointer hover:border-logo-blue/40'
+                                                    }`}
+                                                    onClick={() => !isCompleted && startCourseQuiz(quiz)}
+                                                >
+                                                    <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                                                        <div className="flex items-center gap-4">
+                                                            <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${
+                                                                isCompleted
+                                                                    ? passed ? 'bg-emerald-500/20' : 'bg-orange-400/20'
+                                                                    : 'bg-logo-blue/20'
+                                                            }`}>
+                                                                {isCompleted ? (
+                                                                    passed ? <CheckCircle2 className="w-6 h-6 text-emerald-400" /> : <Target className="w-6 h-6 text-orange-400" />
+                                                                ) : (
+                                                                    <FileText className="w-6 h-6 text-logo-blue" />
+                                                                )}
+                                                            </div>
+                                                            <div>
+                                                                <div className="flex items-center gap-2 mb-1">
+                                                                    <span className="px-2 py-0.5 rounded text-[9px] font-black uppercase bg-logo-blue/15 text-logo-blue">Examen du Cours</span>
+                                                                    {quiz.isAiGenerated && (
+                                                                        <div className="w-5 h-5 rounded-md bg-purple-500/20 flex items-center justify-center" title="Généré par IA">
+                                                                            <Bot size={10} className="text-purple-400" />
+                                                                        </div>
+                                                                    )}
+                                                                </div>
+                                                                <h4 className={`font-bold text-lg ${
+                                                                    isCompleted ? 'text-subtle' : 'text-heading'
+                                                                }`}>{quiz.title}</h4>
+                                                                <div className="flex items-center gap-3 text-[10px] text-subtle font-bold uppercase tracking-widest mt-1">
+                                                                    <span className="flex items-center gap-1"><Clock size={10} /> {quiz.duration} min</span>
+                                                                    <span>{quiz._count.questions} Questions</span>
+                                                                    <span>Par {quiz.author.fullName}</span>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        {isCompleted ? (
+                                                            <div className={`px-4 py-2 rounded-xl text-sm font-black border ${
+                                                                passed
+                                                                    ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                                                                    : 'bg-orange-400/10 text-orange-400 border-orange-400/20'
+                                                            }`}>
+                                                                <CheckCircle2 size={14} className="inline mr-1.5" />
+                                                                Score: {scorePercent}% ({attempt.score}/{attempt.totalQuestions})
+                                                            </div>
+                                                        ) : (
+                                                            <button className="px-6 py-3 rounded-xl bg-logo-blue text-white font-black text-sm hover:scale-105 transition-all shadow-lg shadow-logo-blue/20 flex items-center gap-2">
+                                                                Passer l'examen
+                                                                <ArrowRight size={16} />
+                                                            </button>
+                                                        )}
+                                                    </div>
+                                                </motion.div>
+                                            );
+                                        })}
+                                    </motion.div>
+                                )}
+
+                                {/* INTRO: Quiz overview before starting */}
+                                {courseQuizView === 'INTRO' && activeQuizDetail && activeQuiz && (
+                                    <motion.div
+                                        key="exam-intro"
+                                        initial={{ opacity: 0, y: 20 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        exit={{ opacity: 0, y: -20 }}
+                                        className="p-10 md:p-14 rounded-2xl bg-white/[0.03] border border-divider text-center space-y-8"
+                                    >
+                                        <button onClick={closeCourseQuiz} className="absolute top-6 left-6 flex items-center gap-2 px-4 py-2 rounded-xl bg-card text-body font-bold hover:text-heading transition-colors">
+                                            <ArrowLeft size={16} /> Retour
+                                        </button>
+                                        <div className="w-20 h-20 bg-logo-blue/20 rounded-3xl flex items-center justify-center text-logo-blue mx-auto">
+                                            <FileText className="w-10 h-10" />
+                                        </div>
+                                        <div className="space-y-3">
+                                            <h2 className="text-3xl font-black text-heading">{activeQuizDetail.title}</h2>
+                                            {activeQuizDetail.description && (
+                                                <p className="text-body font-medium max-w-lg mx-auto">{activeQuizDetail.description}</p>
+                                            )}
+                                            <p className="text-subtle text-xs font-black uppercase tracking-widest">Par {activeQuizDetail.author.fullName}</p>
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-6 max-w-md mx-auto">
+                                            <div className="p-6 rounded-2xl bg-card border border-divider-soft flex flex-col items-center">
+                                                <Clock className="w-6 h-6 text-logo-blue mb-2" />
+                                                <span className="text-[10px] font-black uppercase text-subtle mb-1">Durée</span>
+                                                <span className="font-bold text-heading">{activeQuizDetail.duration} Minutes</span>
+                                            </div>
+                                            <div className="p-6 rounded-2xl bg-card border border-divider-soft flex flex-col items-center">
+                                                <Target className="w-6 h-6 text-logo-yellow mb-2" />
+                                                <span className="text-[10px] font-black uppercase text-subtle mb-1">Questions</span>
+                                                <span className="font-bold text-heading">{activeQuizDetail.questions.length}</span>
+                                            </div>
+                                        </div>
+                                        <div className="p-4 rounded-xl bg-orange-400/10 border border-orange-400/20 flex items-center gap-3 max-w-md mx-auto">
+                                            <AlertTriangle className="w-5 h-5 text-orange-400 flex-shrink-0" />
+                                            <p className="text-orange-300 text-xs font-bold text-left">
+                                                Une fois démarré, le chronomètre se lance. Vous ne pouvez passer ce quiz qu'une seule fois.
+                                            </p>
+                                        </div>
+                                        <button
+                                            onClick={beginCourseQuizAttempt}
+                                            className="px-10 py-4 bg-logo-blue text-white rounded-2xl font-black text-lg hover:scale-105 transition-all shadow-xl shadow-logo-blue/20 flex items-center gap-4 mx-auto"
+                                        >
+                                            Démarrer l'Examen
+                                            <ArrowRight className="w-5 h-5" />
+                                        </button>
+                                    </motion.div>
+                                )}
+
+                                {/* ACTIVE: Quiz in progress */}
+                                {courseQuizView === 'ACTIVE' && activeQuizDetail && (() => {
+                                    const question = activeQuizDetail.questions[quizCurrentIdx];
+                                    const isLast = quizCurrentIdx === activeQuizDetail.questions.length - 1;
+                                    const progress = ((quizCurrentIdx + 1) / activeQuizDetail.questions.length) * 100;
+                                    const isLowTime = quizTimeLeft <= 60;
+
+                                    return (
+                                        <motion.div
+                                            key="exam-active"
+                                            initial={{ opacity: 0 }}
+                                            animate={{ opacity: 1 }}
+                                            exit={{ opacity: 0 }}
+                                            className="space-y-6"
+                                        >
+                                            {/* Header */}
+                                            <div className="flex justify-between items-center">
+                                                <div className="flex items-center gap-4">
+                                                    <div className="w-10 h-10 rounded-xl bg-logo-blue/20 flex items-center justify-center text-logo-blue">
+                                                        <FileText size={18} />
+                                                    </div>
+                                                    <div>
+                                                        <h2 className="text-base font-black text-heading uppercase tracking-tighter">{activeQuizDetail.title}</h2>
+                                                        <p className="text-[10px] text-subtle font-black uppercase tracking-widest">Question {quizCurrentIdx + 1} sur {activeQuizDetail.questions.length}</p>
+                                                    </div>
+                                                </div>
+                                                <div className="flex items-center gap-3">
+                                                    <div className="w-28 h-2 bg-elevated rounded-full overflow-hidden hidden md:block">
+                                                        <motion.div className="h-full bg-logo-blue" initial={{ width: 0 }} animate={{ width: `${progress}%` }} />
+                                                    </div>
+                                                    <div className={`flex items-center gap-2 px-4 py-2 rounded-xl font-black border ${
+                                                        isLowTime ? 'bg-red-500/10 border-red-500/20 text-red-400 animate-pulse' : 'bg-card border-divider text-heading'
+                                                    }`}>
+                                                        <Clock size={14} />
+                                                        <span>{formatQuizTime(quizTimeLeft)}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            {/* Question Card */}
+                                            <AnimatePresence mode="wait">
+                                                <motion.div
+                                                    key={question.id}
+                                                    initial={{ opacity: 0, x: 20 }}
+                                                    animate={{ opacity: 1, x: 0 }}
+                                                    exit={{ opacity: 0, x: -20 }}
+                                                    className="bg-white/[0.03] border border-divider rounded-2xl p-8 md:p-10"
+                                                >
+                                                    <h3 className="text-xl md:text-2xl font-black text-heading mb-8">{question.questionText}</h3>
+                                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                                        {question.options.map((option: string, idx: number) => (
+                                                            <button
+                                                                key={idx}
+                                                                onClick={() => setQuizAnswers(prev => ({ ...prev, [question.id]: idx }))}
+                                                                className={`p-4 rounded-2xl border-2 text-left transition-all ${
+                                                                    quizAnswers[question.id] === idx
+                                                                        ? 'bg-logo-blue/20 border-logo-blue text-heading shadow-lg shadow-logo-blue/10'
+                                                                        : 'bg-card border-divider-soft text-body hover:border-divider hover:text-heading'
+                                                                }`}
+                                                            >
+                                                                <div className="flex items-center gap-3">
+                                                                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-black text-sm ${
+                                                                        quizAnswers[question.id] === idx ? 'bg-logo-blue text-white' : 'bg-elevated text-subtle'
+                                                                    }`}>
+                                                                        {String.fromCharCode(65 + idx)}
+                                                                    </div>
+                                                                    <span className="font-bold text-sm">{option}</span>
+                                                                </div>
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                </motion.div>
+                                            </AnimatePresence>
+
+                                            {/* Navigation */}
+                                            <div className="flex justify-between items-center">
+                                                <button
+                                                    onClick={() => setQuizCurrentIdx(prev => prev - 1)}
+                                                    disabled={quizCurrentIdx === 0}
+                                                    className="px-6 py-3 rounded-xl bg-card text-body font-black uppercase text-xs border border-divider-soft hover:bg-elevated disabled:opacity-0 transition-all"
+                                                >
+                                                    Précédent
+                                                </button>
+                                                <div className="hidden md:flex items-center gap-1.5">
+                                                    {activeQuizDetail.questions.map((q: any, i: number) => (
+                                                        <button
+                                                            key={q.id}
+                                                            onClick={() => setQuizCurrentIdx(i)}
+                                                            className={`w-2.5 h-2.5 rounded-full transition-all ${
+                                                                i === quizCurrentIdx ? 'bg-logo-blue scale-125'
+                                                                    : quizAnswers[q.id] !== undefined ? 'bg-logo-blue/40' : 'bg-elevated'
+                                                            }`}
+                                                        />
+                                                    ))}
+                                                </div>
+                                                {isLast ? (
+                                                    <button
+                                                        onClick={() => handleCourseQuizSubmit(false)}
+                                                        disabled={quizSubmitting}
+                                                        className="px-8 py-3 rounded-xl bg-emerald-500 text-white font-black uppercase text-xs shadow-lg shadow-emerald-500/20 hover:scale-105 transition-all flex items-center gap-2 disabled:opacity-50"
+                                                    >
+                                                        {quizSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Soumettre'}
+                                                    </button>
+                                                ) : (
+                                                    <button
+                                                        onClick={() => setQuizCurrentIdx(prev => prev + 1)}
+                                                        disabled={quizAnswers[question.id] === undefined}
+                                                        className="px-8 py-3 rounded-xl bg-logo-blue text-white font-black uppercase text-xs shadow-lg shadow-logo-blue/20 hover:scale-105 transition-all flex items-center gap-2 disabled:opacity-50"
+                                                    >
+                                                        Suivant <ChevronRight className="w-4 h-4" />
+                                                    </button>
+                                                )}
+                                            </div>
+                                        </motion.div>
+                                    );
+                                })()}
+
+                                {/* RESULT: Quiz completed */}
+                                {courseQuizView === 'RESULT' && quizResult && (() => {
+                                    const passed = quizResult.percentage >= 70;
+                                    return (
+                                        <motion.div
+                                            key="exam-result"
+                                            initial={{ opacity: 0, scale: 0.95 }}
+                                            animate={{ opacity: 1, scale: 1 }}
+                                            exit={{ opacity: 0 }}
+                                            className="p-10 md:p-14 rounded-2xl bg-card border border-divider relative overflow-hidden text-center space-y-8"
+                                        >
+                                            <div className={`absolute inset-0 pointer-events-none bg-gradient-to-t ${
+                                                passed ? 'from-emerald-500/10' : 'from-orange-400/10'
+                                            } to-transparent`} />
+                                            <div className="relative z-10 space-y-8">
+                                                <div className={`w-24 h-24 rounded-full flex items-center justify-center mx-auto ${
+                                                    passed ? 'bg-emerald-500/20' : 'bg-orange-400/20'
+                                                }`}>
+                                                    {passed ? (
+                                                        <CheckCircle2 className="w-12 h-12 text-emerald-500 drop-shadow-[0_0_20px_rgba(16,185,129,0.5)]" />
+                                                    ) : (
+                                                        <Target className="w-12 h-12 text-orange-400 drop-shadow-[0_0_20px_rgba(251,146,60,0.5)]" />
+                                                    )}
+                                                </div>
+                                                <div className="space-y-2">
+                                                    <h2 className="text-3xl font-black text-heading">
+                                                        {passed ? 'Félicitations !' : 'Examen Terminé'}
+                                                    </h2>
+                                                    <p className="text-body font-medium max-w-sm mx-auto">
+                                                        {passed
+                                                            ? 'Vous avez brillamment réussi l\'examen de ce cours.'
+                                                            : 'Continuez vos révisions pour améliorer votre score.'
+                                                        }
+                                                    </p>
+                                                </div>
+                                                <div className="inline-block p-6 rounded-2xl bg-elevated border border-divider-soft">
+                                                    <p className="text-[10px] font-black uppercase tracking-widest text-subtle mb-2">Votre Score</p>
+                                                    <h3 className={`text-5xl font-black ${
+                                                        passed ? 'text-emerald-500' : quizResult.percentage >= 50 ? 'text-logo-yellow' : 'text-red-400'
+                                                    }`}>
+                                                        {quizResult.percentage}%
+                                                    </h3>
+                                                    <p className="text-subtle text-sm font-bold mt-2">{quizResult.score} / {quizResult.totalQuestions} correctes</p>
+                                                </div>
+                                                <button
+                                                    onClick={closeCourseQuiz}
+                                                    className="px-8 py-4 bg-white text-black rounded-xl font-black shadow-lg hover:scale-105 transition-transform flex items-center gap-3 mx-auto"
+                                                >
+                                                    Retour au Cours
+                                                    <ArrowRight className="w-5 h-5" />
+                                                </button>
+                                            </div>
+                                        </motion.div>
+                                    );
+                                })()}
+                            </AnimatePresence>
+                        </div>
+                    )}
+
                     {/* ── Curriculum Sidebar ── */}
                     <div className="lg:col-span-4">
                         <div className="rounded-2xl bg-white/[0.02] border border-white/[0.06] overflow-hidden lg:sticky lg:top-6 max-h-[85vh] flex flex-col">
@@ -1015,6 +1444,14 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
                 courseName={celebrationData.courseName}
                 xpEarned={celebrationData.xpEarned}
                 newAchievements={celebrationData.newAchievements}
+                onTakeExam={
+                    courseQuizzes.some((q: any) => !q.attempts?.[0]?.completedAt)
+                        ? () => {
+                            const pendingQuiz = courseQuizzes.find((q: any) => !q.attempts?.[0]?.completedAt);
+                            if (pendingQuiz) startCourseQuiz(pendingQuiz);
+                        }
+                        : undefined
+                }
             />
         </div>
     );

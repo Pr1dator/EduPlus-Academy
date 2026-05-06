@@ -15,12 +15,10 @@ import {
     generateFromPdf,
     getQuizAnalytics,
     getStudentQuizzes,
+    getStudentCourseQuizzes,
     getStudentQuizDetail,
     submitQuiz,
     getAssignmentOptions,
-    getPendingReviews,
-    reviewQuizAttempt,
-    getStudentQuizStatus,
 } from '../controllers/quiz.controller';
 
 const router = Router();
@@ -51,13 +49,9 @@ const upload = multer({
 
 // Student endpoints (must be before /:id to avoid route conflicts)
 router.get('/student/list', authMiddleware, getStudentQuizzes);
-router.get('/student/status', authMiddleware, getStudentQuizStatus);
+router.get('/student/course/:courseId', authMiddleware, getStudentCourseQuizzes);
 router.get('/student/:id', authMiddleware, getStudentQuizDetail);
 router.post('/student/submit', authMiddleware, submitQuiz);
-
-// Review endpoints (trainer/admin)
-router.get('/reviews/pending', authMiddleware, getPendingReviews);
-router.post('/reviews/:attemptId', authMiddleware, reviewQuizAttempt);
 
 // Trainer endpoints
 router.get('/options', authMiddleware, getAssignmentOptions);

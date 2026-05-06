@@ -60,6 +60,10 @@ export const quizService = {
         const res = await api.get('/quizzes/student/list');
         return res.data;
     },
+    getStudentCourseQuizzes: async (courseId: number) => {
+        const res = await api.get(`/quizzes/student/course/${courseId}`);
+        return res.data;
+    },
     getStudentQuizDetail: async (id: number) => {
         const res = await api.get(`/quizzes/student/${id}`);
         return res.data;
