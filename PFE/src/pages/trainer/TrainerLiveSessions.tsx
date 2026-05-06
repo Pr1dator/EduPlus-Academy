@@ -18,11 +18,13 @@ import {
     X,
     Download,
     Link2,
-    CheckCircle2
+    CheckCircle2,
+    Eye
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../lib/api';
 import JitsiRoom from '../../components/live/JitsiRoom';
+import { getImageUrl } from '../../lib/utils';
 
 interface GroupData {
     id: number;
@@ -56,7 +58,21 @@ interface LiveSessionData {
     trainer: { id: number; fullName: string };
 }
 
-const TrainerLiveSessions: React.FC = () => {
+interface TrainerLiveSessionsProps {
+    isRecording: boolean;
+    recordingUrl: string | null;
+    onStartRecording: () => Promise<void>;
+    onStopRecording: () => void;
+    onDownloadRecording: () => void;
+}
+
+const TrainerLiveSessions: React.FC<TrainerLiveSessionsProps> = ({
+    isRecording,
+    recordingUrl,
+    onStartRecording,
+    onStopRecording,
+    onDownloadRecording
+}) => {
     const { user } = useAuth();
     const [groups, setGroups] = useState<GroupData[]>([]);
     const [sessions, setSessions] = useState<LiveSessionData[]>([]);
@@ -72,68 +88,14 @@ const TrainerLiveSessions: React.FC = () => {
     const [startInstantly, setStartInstantly] = useState(true);
     const [scheduledAt, setScheduledAt] = useState('');
 
-    // Recording modal state
+    // Recording modal state (for manual upload/link attachment to past sessions)
     const [uploadSessionId, setUploadSessionId] = useState<number | null>(null);
     const [uploadMode, setUploadMode] = useState<'link' | 'file'>('link');
     const [recordingLink, setRecordingLink] = useState('');
     const [uploadFile, setUploadFile] = useState<File | null>(null);
     const [uploading, setUploading] = useState(false);
 
-    // Custom Recording State
-    const [isRecording, setIsRecording] = useState(false);
-    const [recordingUrl, setRecordingUrl] = useState<string | null>(null);
-    const mediaRecorderRef = useRef<MediaRecorder | null>(null);
 
-    const startRecording = async () => {
-        try {
-            const stream = await navigator.mediaDevices.getDisplayMedia({
-                video: { displaySurface: 'browser' },
-                audio: { echoCancellation: true, noiseSuppression: true } as any
-            });
-
-            const mediaRecorder = new MediaRecorder(stream, {
-                mimeType: 'video/webm;codecs=vp9,opus'
-            });
-
-            mediaRecorderRef.current = mediaRecorder;
-            const chunks: Blob[] = [];
-
-            mediaRecorder.ondataavailable = (event) => {
-                if (event.data.size > 0) chunks.push(event.data);
-            };
-
-            mediaRecorder.onstop = () => {
-                const blob = new Blob(chunks, { type: 'video/webm' });
-                const url = URL.createObjectURL(blob);
-                setRecordingUrl(url);
-                stream.getTracks().forEach(track => track.stop());
-            };
-
-            mediaRecorder.start();
-            setIsRecording(true);
-            setRecordingUrl(null);
-        } catch (err) {
-            console.error("Error starting recording:", err);
-        }
-    };
-
-    const stopRecording = () => {
-        if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
-            mediaRecorderRef.current.stop();
-            setIsRecording(false);
-        }
-    };
-
-    const downloadRecording = () => {
-        if (recordingUrl && activeSession) {
-            const a = document.createElement('a');
-            a.style.display = 'none';
-            a.href = recordingUrl;
-            a.download = `EduPlus-Session-${activeSession.title}-${new Date().toLocaleDateString()}.webm`;
-            document.body.appendChild(a);
-            a.click();
-        }
-    };
 
     const fetchData = async () => {
         try {
@@ -185,8 +147,6 @@ const TrainerLiveSessions: React.FC = () => {
     };
 
     const handleJoin = (session: LiveSessionData) => {
-        setIsRecording(false);
-        setRecordingUrl(null);
         setActiveSession(session);
         setView('live');
     };
@@ -205,15 +165,20 @@ const TrainerLiveSessions: React.FC = () => {
         }
     };
 
-    const handleEnd = useCallback(async () => {
-        if (!activeSession) return;
+    const handleEnd = useCallback(async (sessionToClose?: LiveSessionData) => {
+        const session = sessionToClose || activeSession;
+        if (!session) return;
+        
         setActionLoading(true);
         try {
-            const res = await api.patch(`/live/sessions/${activeSession.id}/end`);
+            const res = await api.patch(`/live/sessions/${session.id}/end`);
             const updated = res.data.data;
             setSessions(prev => prev.map(s => s.id === updated.id ? updated : s));
-            setActiveSession(null);
-            setView('list');
+            
+            if (activeSession?.id === session.id) {
+                setActiveSession(null);
+                setView('list');
+            }
         } catch (error) {
             console.error('Failed to end session', error);
         } finally {
@@ -232,12 +197,14 @@ const TrainerLiveSessions: React.FC = () => {
     };
 
     const handleSaveRecording = async () => {
-        if (!uploadSessionId) return;
+        const sessionId = uploadSessionId;
+        if (!sessionId) return;
         if (uploadMode === 'link' && !recordingLink.trim()) return;
         if (uploadMode === 'file' && !uploadFile) return;
+        
         setUploading(true);
         try {
-            let fileUrl: string;
+            let fileUrl = '';
 
             if (uploadMode === 'link') {
                 fileUrl = recordingLink.trim();
@@ -248,11 +215,13 @@ const TrainerLiveSessions: React.FC = () => {
                 const uploadRes = await api.post('/upload', formData, {
                     headers: { 'Content-Type': 'multipart/form-data' }
                 });
-                fileUrl = uploadRes.data.data?.url || uploadRes.data.url;
+                fileUrl = uploadRes.data.data?.url || uploadRes.data.url || '';
             }
 
-            await api.patch(`/live/sessions/${uploadSessionId}/recording`, { recordingUrl: fileUrl });
-            setSessions(prev => prev.map(s => s.id === uploadSessionId ? { ...s, recordingUrl: fileUrl } : s));
+            if (!fileUrl) throw new Error('Failed to get file URL');
+
+            await api.patch(`/live/sessions/${sessionId}/recording`, { recordingUrl: fileUrl });
+            setSessions(prev => prev.map(s => s.id === sessionId ? { ...s, recordingUrl: fileUrl } : s));
             handleCloseRecordingModal();
         } catch (error) {
             console.error('Failed to save recording', error);
@@ -288,9 +257,9 @@ const TrainerLiveSessions: React.FC = () => {
                     <div className="flex items-center gap-4">
                         <button
                             onClick={() => {
+                                if (isRecording && !window.confirm('L\'enregistrement en cours sera arrêté. Quitter ?')) return;
+                                if (isRecording) onStopRecording();
                                 setView('list');
-                                setIsRecording(false);
-                                setRecordingUrl(null);
                             }}
                             className="p-2.5 rounded-xl bg-card border border-divider text-body hover:text-heading transition-colors"
                         >
@@ -310,7 +279,7 @@ const TrainerLiveSessions: React.FC = () => {
                                 <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
                                 <span className="text-red-500 text-[10px] font-black uppercase tracking-widest mr-2">REC</span>
                                 <button
-                                    onClick={stopRecording}
+                                    onClick={onStopRecording}
                                     className="p-1.5 rounded-lg bg-red-500 text-heading hover:bg-red-600 transition-colors"
                                     title="Arrêter l'enregistrement"
                                 >
@@ -321,7 +290,7 @@ const TrainerLiveSessions: React.FC = () => {
                             <div className="flex items-center gap-2">
                                 {recordingUrl && (
                                     <button
-                                        onClick={downloadRecording}
+                                        onClick={onDownloadRecording}
                                         className="flex items-center gap-2 px-4 py-3 rounded-xl bg-emerald-500 text-heading font-black text-xs hover:bg-emerald-600 transition-all shadow-lg shadow-emerald-500/20"
                                     >
                                         <Download className="w-4 h-4" />
@@ -329,7 +298,7 @@ const TrainerLiveSessions: React.FC = () => {
                                     </button>
                                 )}
                                 <button
-                                    onClick={startRecording}
+                                    onClick={onStartRecording}
                                     className="flex items-center gap-2 px-4 py-3 rounded-xl bg-card border border-divider text-heading font-black text-xs hover:bg-elevated transition-all"
                                 >
                                     <Video className="w-4 h-4" />
@@ -345,7 +314,7 @@ const TrainerLiveSessions: React.FC = () => {
                             <span className="text-red-400 text-xs font-black uppercase tracking-widest">En Direct</span>
                         </div>
                         <button
-                            onClick={handleEnd}
+                            onClick={() => handleEnd()}
                             disabled={actionLoading}
                             className="flex items-center gap-2 px-6 py-3 rounded-xl bg-red-500 text-heading font-black text-sm hover:bg-red-600 transition-colors shadow-lg shadow-red-500/20"
                         >
@@ -359,7 +328,7 @@ const TrainerLiveSessions: React.FC = () => {
                     roomName={activeSession.roomName}
                     userName={user?.fullName || 'Formateur'}
                     isTrainer={true}
-                    onLeave={handleEnd}
+                    onLeave={() => handleEnd()}
                 />
 
             </div>
@@ -415,7 +384,7 @@ const TrainerLiveSessions: React.FC = () => {
                                     <Video className="w-4 h-4" /> Rejoindre
                                 </button>
                                 <button
-                                    onClick={() => { setActiveSession(session); handleEnd(); }}
+                                    onClick={() => handleEnd(session)}
                                     className="px-4 py-2.5 rounded-xl bg-card border border-divider text-body hover:text-heading font-bold text-sm transition-colors"
                                 >
                                     <Square className="w-4 h-4" />
@@ -489,9 +458,18 @@ const TrainerLiveSessions: React.FC = () => {
                                 </div>
                                 <div className="flex items-center gap-2">
                                     {session.recordingUrl ? (
-                                        <span className="px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-bold flex items-center gap-1.5">
-                                            <CheckCircle2 className="w-3 h-3" /> Enregistrement ✓
-                                        </span>
+                                        <div className="flex items-center gap-2">
+                                            <span className="px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-bold flex items-center gap-1.5">
+                                                <CheckCircle2 className="w-3 h-3" /> Enregistrement ✓
+                                            </span>
+                                            <button
+                                                onClick={() => window.open(getImageUrl(session.recordingUrl), '_blank')}
+                                                className="p-2 rounded-lg bg-white/[0.03] border border-divider-soft text-emerald-400 hover:bg-emerald-500/10 transition-all flex items-center gap-1.5 text-xs font-bold"
+                                                title="Voir l'enregistrement"
+                                            >
+                                                <Eye className="w-3.5 h-3.5" /> Voir
+                                            </button>
+                                        </div>
                                     ) : (
                                         <button
                                             onClick={() => setUploadSessionId(session.id)}
@@ -731,6 +709,8 @@ const TrainerLiveSessions: React.FC = () => {
                     </div>
                 )}
             </AnimatePresence>
+
+
         </div>
     );
 };

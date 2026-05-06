@@ -144,9 +144,9 @@ const ProfilePage: React.FC = () => {
                                     onChange={(e) => setLevelId(e.target.value)}
                                     className="w-full bg-card border border-divider rounded-2xl px-6 py-4 text-sm font-medium focus:outline-none focus:border-logo-blue/50 transition-all appearance-none disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
-                                    <option value="" className="text-black">Aucun niveau</option>
+                                    <option value="">Aucun niveau</option>
                                     {availableLevels.map((lvl) => (
-                                        <option key={lvl.id} value={lvl.id} className="text-black">
+                                        <option key={lvl.id} value={lvl.id}>
                                             {lvl.name} ({lvl.category})
                                         </option>
                                     ))}

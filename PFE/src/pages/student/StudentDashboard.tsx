@@ -431,61 +431,67 @@ const StudentDashboard: React.FC = () => {
                                         </div>
                                     ))}
                                 </div>
-                            ) : stats && stats.recentCourses.length > 0 ? (
-                                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                                    {stats.recentCourses.slice(0, 4).map((course) => {
-                                        const progress = course.progressPercent ?? 0;
-                                        const isDone = progress === 100;
-                                        const hasStarted = (course.completedLessons ?? 0) > 0;
-                                        return (
-                                        <div key={course.id} className="group p-4 rounded-3xl bg-card border border-divider hover:border-divider transition-all flex gap-6 cursor-pointer" onClick={() => setActiveItem('courses')}>
-                                            <div className="w-40 h-28 rounded-2xl bg-elevated flex items-center justify-center overflow-hidden flex-shrink-0 relative">
-                                                {course.thumbnailUrl ? (
-                                                    <img src={course.thumbnailUrl.startsWith('http') ? course.thumbnailUrl : `http://localhost:5000${course.thumbnailUrl}`} alt={course.title} className="w-full h-full object-cover" />
-                                                ) : (
-                                                    <div className="w-full h-full bg-gradient-to-br from-logo-blue/20 to-logo-yellow/20 flex items-center justify-center">
-                                                        <BookOpen className="w-8 h-8 text-heading/20" />
+                            ) : (() => {
+                                const activeRecentCourses = stats?.recentCourses.filter(c => (c.progressPercent ?? 0) < 100) || [];
+                                if (activeRecentCourses.length > 0) {
+                                    return (
+                                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                                            {activeRecentCourses.slice(0, 4).map((course) => {
+                                                const progress = course.progressPercent ?? 0;
+                                                const isDone = progress === 100;
+                                                const hasStarted = (course.completedLessons ?? 0) > 0;
+                                                return (
+                                                    <div key={course.id} className="group p-4 rounded-3xl bg-card border border-divider hover:border-divider transition-all flex gap-6 cursor-pointer" onClick={() => setActiveItem('courses')}>
+                                                        <div className="w-40 h-28 rounded-2xl bg-elevated flex items-center justify-center overflow-hidden flex-shrink-0 relative">
+                                                            {course.thumbnailUrl ? (
+                                                                <img src={course.thumbnailUrl.startsWith('http') ? course.thumbnailUrl : `http://localhost:5000${course.thumbnailUrl}`} alt={course.title} className="w-full h-full object-cover" />
+                                                            ) : (
+                                                                <div className="w-full h-full bg-gradient-to-br from-logo-blue/20 to-logo-yellow/20 flex items-center justify-center">
+                                                                    <BookOpen className="w-8 h-8 text-heading/20" />
+                                                                </div>
+                                                            )}
+                                                            {hasStarted && (
+                                                                <div className={`absolute top-2 right-2 px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider backdrop-blur-md ${isDone ? 'bg-emerald-500/90 text-white' : 'bg-black/50 text-white/90'}`}>
+                                                                    {isDone ? '✓ Terminé' : `${progress}%`}
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                        <div className="flex-1 flex flex-col justify-center min-w-0">
+                                                            <h4 className="font-bold text-lg mb-1 group-hover:text-logo-blue transition-colors truncate">{course.title}</h4>
+                                                            <p className="text-subtle text-sm mb-2">Par {course.author.fullName}</p>
+                                                            <div className="flex items-center gap-3 mb-2">
+                                                                {course.level && (
+                                                                    <span className="text-[10px] font-bold uppercase tracking-widest text-blue-600 dark:text-logo-blue bg-logo-blue/10 px-2 py-1 rounded-lg">{course.level.name}</span>
+                                                                )}
+                                                                <span className="text-[10px] font-bold uppercase tracking-widest text-subtle">{course._count.modules} module{course._count.modules !== 1 ? 's' : ''}</span>
+                                                            </div>
+                                                            {/* Progress bar */}
+                                                            <div className="flex items-center gap-2">
+                                                                <div className="flex-1 h-1.5 bg-elevated rounded-full overflow-hidden">
+                                                                    <div
+                                                                        className={`h-full rounded-full transition-all duration-500 ${isDone ? 'bg-emerald-500' : progress > 0 ? 'bg-logo-blue' : 'bg-transparent'}`}
+                                                                        style={{ width: `${progress}%` }}
+                                                                    />
+                                                                </div>
+                                                                <span className={`text-[10px] font-bold ${isDone ? 'text-emerald-400' : progress > 0 ? 'text-logo-blue' : 'text-subtle'}`}>
+                                                                    {hasStarted ? `${course.completedLessons}/${course.totalLessonsCount}` : 'Nouveau'}
+                                                                </span>
+                                                            </div>
+                                                        </div>
                                                     </div>
-                                                )}
-                                                {hasStarted && (
-                                                    <div className={`absolute top-2 right-2 px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider backdrop-blur-md ${isDone ? 'bg-emerald-500/90 text-white' : 'bg-black/50 text-white/90'}`}>
-                                                        {isDone ? '✓ Terminé' : `${progress}%`}
-                                                    </div>
-                                                )}
-                                            </div>
-                                            <div className="flex-1 flex flex-col justify-center min-w-0">
-                                                <h4 className="font-bold text-lg mb-1 group-hover:text-logo-blue transition-colors truncate">{course.title}</h4>
-                                                <p className="text-subtle text-sm mb-2">Par {course.author.fullName}</p>
-                                                <div className="flex items-center gap-3 mb-2">
-                                                    {course.level && (
-                                                        <span className="text-[10px] font-bold uppercase tracking-widest text-blue-600 dark:text-logo-blue bg-logo-blue/10 px-2 py-1 rounded-lg">{course.level.name}</span>
-                                                    )}
-                                                    <span className="text-[10px] font-bold uppercase tracking-widest text-subtle">{course._count.modules} module{course._count.modules !== 1 ? 's' : ''}</span>
-                                                </div>
-                                                {/* Progress bar */}
-                                                <div className="flex items-center gap-2">
-                                                    <div className="flex-1 h-1.5 bg-elevated rounded-full overflow-hidden">
-                                                        <div
-                                                            className={`h-full rounded-full transition-all duration-500 ${isDone ? 'bg-emerald-500' : progress > 0 ? 'bg-logo-blue' : 'bg-transparent'}`}
-                                                            style={{ width: `${progress}%` }}
-                                                        />
-                                                    </div>
-                                                    <span className={`text-[10px] font-bold ${isDone ? 'text-emerald-400' : progress > 0 ? 'text-logo-blue' : 'text-subtle'}`}>
-                                                        {hasStarted ? `${course.completedLessons}/${course.totalLessonsCount}` : 'Nouveau'}
-                                                    </span>
-                                                </div>
-                                            </div>
+                                                );
+                                            })}
                                         </div>
-                                        );
-                                    })}
-                                </div>
-                            ) : (
-                                <div className="p-8 rounded-3xl bg-card border border-divider text-center">
-                                    <BookOpen className="w-10 h-10 text-slate-600 mx-auto mb-3" />
-                                    <p className="text-subtle font-bold">Aucun cours disponible pour le moment</p>
-                                    <p className="text-slate-600 text-sm mt-1">Vos cours apparaîtront ici une fois vos abonnements activés.</p>
-                                </div>
-                            )}
+                                    );
+                                }
+                                return (
+                                    <div className="p-8 rounded-3xl bg-card border border-divider text-center">
+                                        <BookOpen className="w-10 h-10 text-slate-600 mx-auto mb-3" />
+                                        <p className="text-subtle font-bold">Tous vos cours sont complétés !</p>
+                                        <p className="text-slate-600 text-sm mt-1">Félicitations pour votre progression. Explorez de nouveaux contenus pour continuer.</p>
+                                    </div>
+                                );
+                            })()}
                             </div>
                         </div>
 

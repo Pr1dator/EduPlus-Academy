@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { quizService } from '../../services/quizService';
 import { toast } from 'react-hot-toast';
+import { useAuth } from '../../context/AuthContext';
 
 interface QuizListItem {
     id: number;
@@ -68,6 +69,25 @@ const QuizPage: React.FC = () => {
     const [timeLeft, setTimeLeft] = useState(0);
     const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
     const submitRef = useRef<((autoSubmit?: boolean) => Promise<void>) | null>(null);
+    const { user } = useAuth();
+
+    const getPersistKey = useCallback(() => {
+        return `eduplus_ongoing_quiz_${user?.id}`;
+    }, [user?.id]);
+
+    const clearPersistedState = useCallback(() => {
+        localStorage.removeItem(getPersistKey());
+    }, [getPersistKey]);
+
+    const savePersistedState = useCallback((detail: QuizDetail, meta: QuizListItem, currentIdx: number, answers: Record<number, number>, startTime: number) => {
+        localStorage.setItem(getPersistKey(), JSON.stringify({
+            detail,
+            meta,
+            currentIdx,
+            answers,
+            startTime
+        }));
+    }, [getPersistKey]);
 
     const fetchQuizzes = useCallback(async () => {
         try {
@@ -83,7 +103,46 @@ const QuizPage: React.FC = () => {
 
     useEffect(() => {
         fetchQuizzes();
-    }, [fetchQuizzes]);
+
+        // Recovery logic
+        const saved = localStorage.getItem(getPersistKey());
+        if (saved) {
+            try {
+                const { detail, meta, currentIdx: savedIdx, answers: savedAnswers, startTime } = JSON.parse(saved);
+                const elapsedSeconds = Math.floor((Date.now() - startTime) / 1000);
+                const remaining = (detail.duration * 60) - elapsedSeconds;
+
+                if (remaining > 0) {
+                    setQuizDetail(detail);
+                    setSelectedQuizMeta(meta);
+                    setCurrentIdx(savedIdx);
+                    setAnswers(savedAnswers);
+                    setTimeLeft(remaining);
+                    setView('ACTIVE');
+
+                    // Restart timer
+                    if (timerRef.current) clearInterval(timerRef.current);
+                    timerRef.current = setInterval(() => {
+                        setTimeLeft(prev => {
+                            if (prev <= 1) {
+                                if (timerRef.current) clearInterval(timerRef.current);
+                                timerRef.current = null;
+                                submitRef.current?.(true);
+                                return 0;
+                            }
+                            return prev - 1;
+                        });
+                    }, 1000);
+                } else {
+                    // Time expired while away
+                    clearPersistedState();
+                }
+            } catch (err) {
+                console.error('Failed to recover quiz state', err);
+                clearPersistedState();
+            }
+        }
+    }, [fetchQuizzes, getPersistKey, clearPersistedState]);
 
     useEffect(() => {
         return () => {
@@ -111,11 +170,14 @@ const QuizPage: React.FC = () => {
     };
 
     const beginAttempt = () => {
-        if (!quizDetail) return;
+        if (!quizDetail || !selectedQuizMeta) return;
+        const startTime = Date.now();
         setCurrentIdx(0);
         setAnswers({});
         setTimeLeft(quizDetail.duration * 60);
         setView('ACTIVE');
+        
+        savePersistedState(quizDetail, selectedQuizMeta, 0, {}, startTime);
 
         timerRef.current = setInterval(() => {
             setTimeLeft(prev => {
@@ -147,6 +209,7 @@ const QuizPage: React.FC = () => {
             const res = await quizService.submitQuiz({ quizId: quizDetail.id, answers });
             setResult(res.data);
             setView('RESULT');
+            clearPersistedState();
             if (autoSubmit) toast('⏰ Temps écoulé ! Quiz soumis automatiquement.');
         } catch {
             toast.error('Erreur lors de la soumission');
@@ -165,6 +228,7 @@ const QuizPage: React.FC = () => {
         setAnswers({});
         setCurrentIdx(0);
         if (timerRef.current) clearInterval(timerRef.current);
+        clearPersistedState();
         fetchQuizzes();
     };
 
@@ -173,6 +237,21 @@ const QuizPage: React.FC = () => {
         const s = seconds % 60;
         return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
     };
+
+    // Auto-save answers and progress
+    useEffect(() => {
+        if (view === 'ACTIVE' && quizDetail && selectedQuizMeta) {
+            const saved = localStorage.getItem(getPersistKey());
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    savePersistedState(quizDetail, selectedQuizMeta, currentIdx, answers, parsed.startTime);
+                } catch (e) {
+                    console.error('Failed to parse saved quiz state during auto-save', e);
+                }
+            }
+        }
+    }, [view, quizDetail, selectedQuizMeta, currentIdx, answers, getPersistKey, savePersistedState]);
 
     if (view === 'LIST') {
         return (

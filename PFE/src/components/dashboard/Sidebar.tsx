@@ -38,6 +38,7 @@ const Sidebar: React.FC<SidebarProps> = ({ role, activeItem, onItemClick, onLogo
     const { user } = useAuth();
     const { socket } = useSocket();
     const [unreadMessages, setUnreadMessages] = useState(0);
+    const [hasOngoingExam, setHasOngoingExam] = useState(false);
 
     // Make fetchUnreadCount reusable
     const fetchUnreadCount = React.useCallback(async () => {
@@ -74,6 +75,34 @@ const Sidebar: React.FC<SidebarProps> = ({ role, activeItem, onItemClick, onLogo
             socket.off('unread_count_update', handleUnreadUpdate);
         };
     }, [socket, fetchUnreadCount]);
+
+    useEffect(() => {
+        if (!user) return;
+        const checkExam = () => {
+            const saved = localStorage.getItem(`eduplus_ongoing_quiz_${user.id}`);
+            if (saved) {
+                try {
+                    const { startTime, detail } = JSON.parse(saved);
+                    const elapsed = (Date.now() - startTime) / 1000;
+                    if (elapsed < (detail.duration * 60)) {
+                        setHasOngoingExam(true);
+                        return;
+                    }
+                } catch (e) {
+                    console.error("Error parsing ongoing quiz in sidebar", e);
+                }
+            }
+            setHasOngoingExam(false);
+        };
+
+        checkExam();
+        const interval = setInterval(checkExam, 5000);
+        window.addEventListener('storage', checkExam);
+        return () => {
+            clearInterval(interval);
+            window.removeEventListener('storage', checkExam);
+        };
+    }, [user]);
 
     const hasActiveLanguagePack = user?.subscriptions?.some(
         (s) => (s.pack?.category === 'Language' || s.pack?.category === 'Langues') && s.status === 'ACTIVE'
@@ -165,6 +194,12 @@ const Sidebar: React.FC<SidebarProps> = ({ role, activeItem, onItemClick, onLogo
                                 {item.id === 'messages' && unreadMessages > 0 && (
                                     <span className="ml-2 bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
                                         {unreadMessages > 99 ? '99+' : unreadMessages}
+                                    </span>
+                                )}
+                                {(item.id === 'exams' || item.id === 'quizzes') && hasOngoingExam && (
+                                    <span className="ml-2 flex h-2 w-2 relative">
+                                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                                        <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
                                     </span>
                                 )}
                             </div>

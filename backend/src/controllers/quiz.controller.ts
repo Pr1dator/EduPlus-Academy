@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import prisma from '../lib/prisma';
 import { generateQuizFromText, extractTextFromPdf } from '../lib/aiService';
 import { AuthRequest } from '../middleware/auth.middleware';
+import { createSystemNotification } from './notification.controller';
 
 // --- TRAINER ENDPOINTS ---
 
@@ -58,11 +59,33 @@ export const createQuiz = async (req: AuthRequest, res: Response) => {
                 description,
                 duration: duration ? parseInt(duration) : 30,
                 type: type || 'COURSE',
+                isPublished: req.body.isPublished || false,
                 authorId: trainerId,
                 groupId: groupId ? parseInt(groupId) : null,
                 courseId: courseId ? parseInt(courseId) : null,
             },
         });
+
+        if (quiz.isPublished) {
+            if (quiz.type === 'COURSE' && quiz.courseId) {
+                await createSystemNotification({
+                    title: 'Nouveau Quiz de Cours',
+                    message: `Un nouveau quiz a été ajouté au cours: ${quiz.title}`,
+                    target: 'STUDENTS',
+                    type: 'COURSE',
+                    sourceId: quiz.courseId
+                });
+            } else if (quiz.type === 'GENERAL' && quiz.groupId) {
+                await createSystemNotification({
+                    title: 'Nouvel Examen',
+                    message: `Un nouvel examen est disponible: ${quiz.title}`,
+                    target: 'GROUP',
+                    type: 'SYSTEM',
+                    groupId: quiz.groupId
+                });
+            }
+        }
+
         res.status(201).json({ status: 'success', data: quiz });
     } catch (error) {
         console.error('createQuiz error:', error);
@@ -74,6 +97,9 @@ export const updateQuiz = async (req: AuthRequest, res: Response) => {
     try {
         const { id } = req.params;
         const { title, description, duration, isPublished, groupId, courseId, type } = req.body;
+
+        const oldQuiz = await prisma.quiz.findUnique({ where: { id: parseInt(id as string) } });
+        if (!oldQuiz) return res.status(404).json({ status: 'error', message: 'Quiz not found' });
 
         const quiz = await prisma.quiz.update({
             where: { id: parseInt(id as string) },
@@ -87,6 +113,28 @@ export const updateQuiz = async (req: AuthRequest, res: Response) => {
                 courseId: courseId !== undefined ? (courseId ? parseInt(courseId) : null) : undefined,
             },
         });
+
+        // Notify if published now but wasn't before
+        if (quiz.isPublished && !oldQuiz.isPublished) {
+            if (quiz.type === 'COURSE' && quiz.courseId) {
+                await createSystemNotification({
+                    title: 'Nouveau Quiz de Cours',
+                    message: `Un nouveau quiz a été ajouté au cours: ${quiz.title}`,
+                    target: 'STUDENTS',
+                    type: 'COURSE',
+                    sourceId: quiz.courseId
+                });
+            } else if (quiz.type === 'GENERAL' && quiz.groupId) {
+                await createSystemNotification({
+                    title: 'Nouvel Examen',
+                    message: `Un nouvel examen est disponible: ${quiz.title}`,
+                    target: 'GROUP',
+                    type: 'SYSTEM',
+                    groupId: quiz.groupId
+                });
+            }
+        }
+
         res.status(200).json({ status: 'success', data: quiz });
     } catch (error) {
         console.error('updateQuiz error:', error);
@@ -503,17 +551,29 @@ export const getAssignmentOptions = async (req: AuthRequest, res: Response) => {
             s.groups.map(g => ({
                 id: g.id,
                 name: g.name,
+                levelId: g.levelId,
                 levelName: g.level.name,
             }))
         );
 
         const uniqueGroups = Array.from(new Map(groups.map(g => [g.id, g])).values());
 
+        const courses = await prisma.course.findMany({
+            where: {
+                id: { in: trainer.courses.map(c => c.id) }
+            },
+            select: {
+                id: true,
+                title: true,
+                levelId: true
+            }
+        });
+
         res.status(200).json({
             status: 'success',
             data: {
                 groups: uniqueGroups,
-                courses: trainer.courses,
+                courses: courses,
             },
         });
     } catch (error) {

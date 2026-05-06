@@ -62,7 +62,7 @@ export const createCourse = async (req: Request, res: Response) => {
 
         // Resolve relevant packs for the course to target notifications
         const author = await prisma.user.findUnique({ where: { id: parsedAuthorId }, select: { fullName: true } });
-        
+
         if (parsedGroupId) {
             const group = await prisma.group.findUnique({ where: { id: parsedGroupId }, select: { packId: true } });
             createSystemNotification({
@@ -286,7 +286,15 @@ export const getCourses = async (req: any, res: Response) => {
                 },
                 _count: {
                     select: { modules: true, students: true }
-                }
+                },
+                quizzes: user?.role === 'STUDENT' ? {
+                    where: { isPublished: true, type: 'COURSE' },
+                    include: {
+                        attempts: {
+                            where: { userId: user.userId }
+                        }
+                    }
+                } : false
             },
             orderBy: { createdAt: 'desc' }
         });

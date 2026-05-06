@@ -1099,8 +1099,8 @@ const ManageLevelsModal = ({
                             onClick={() => setActiveFilterCategory('ALL')}
                             className={`px-4 py-2 rounded-xl text-xs font-bold uppercase transition-colors flex items-center gap-2 ${
                                 activeFilterCategory === 'ALL'
-                                    ? 'bg-brand-primary text-white'
-                                    : 'bg-card border border-divider text-subtle hover:text-white'
+                                    ? 'bg-brand-primary text-white shadow-lg shadow-brand-primary/20'
+                                    : 'bg-card border border-divider text-subtle hover:bg-brand-primary/10 hover:text-brand-primary'
                             }`}
                         >
                             <Filter size={14} /> TOUT
@@ -1111,8 +1111,8 @@ const ManageLevelsModal = ({
                                 onClick={() => setActiveFilterCategory(cat as string)}
                                 className={`px-4 py-2 rounded-xl text-xs font-bold uppercase transition-colors ${
                                     activeFilterCategory === (cat as string)
-                                        ? 'bg-brand-primary text-white'
-                                        : 'bg-card border border-divider text-subtle hover:text-white'
+                                        ? 'bg-brand-primary text-white shadow-lg shadow-brand-primary/20'
+                                        : 'bg-card border border-divider text-subtle hover:bg-brand-primary/10 hover:text-brand-primary'
                                 }`}
                             >
                                 {cat as string}
@@ -1302,8 +1302,8 @@ const ManagePacksModal = ({
                             onClick={() => setActiveFilterCategory('ALL')}
                             className={`px-4 py-2 rounded-xl text-xs font-bold uppercase transition-colors flex items-center gap-2 ${
                                 activeFilterCategory === 'ALL'
-                                    ? 'bg-brand-primary text-white'
-                                    : 'bg-card border border-divider text-subtle hover:text-white'
+                                    ? 'bg-brand-primary text-white shadow-lg shadow-brand-primary/20'
+                                    : 'bg-card border border-divider text-subtle hover:bg-brand-primary/10 hover:text-brand-primary'
                             }`}
                         >
                             <Filter size={14} /> TOUT
@@ -1314,8 +1314,8 @@ const ManagePacksModal = ({
                                 onClick={() => setActiveFilterCategory(cat as string)}
                                 className={`px-4 py-2 rounded-xl text-xs font-bold uppercase transition-colors ${
                                     activeFilterCategory === (cat as string)
-                                        ? 'bg-brand-primary text-white'
-                                        : 'bg-card border border-divider text-subtle hover:text-white'
+                                        ? 'bg-brand-primary text-white shadow-lg shadow-brand-primary/20'
+                                        : 'bg-card border border-divider text-subtle hover:bg-brand-primary/10 hover:text-brand-primary'
                                 }`}
                             >
                                 {cat as string}

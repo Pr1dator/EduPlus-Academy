@@ -64,6 +64,7 @@ export const createSession = async (req: AuthRequest, res: Response) => {
                 target: 'GROUP',
                 type: 'LIVE',
                 sourceId: session.id,
+                actorId: trainerId,
                 groupId: session.groupId,
                 packId: session.group?.packId || undefined
             });
@@ -75,13 +76,14 @@ export const createSession = async (req: AuthRequest, res: Response) => {
                 hour: '2-digit',
                 minute: '2-digit'
             }) : 'bientôt';
-
+            
             createSystemNotification({
                 title: '🎥 Nouvelle session programmée',
                 message: `${trainerName} a programmé "${title}" pour ${groupLabel}. Prévue pour ${timeStr}.`,
                 target: 'GROUP',
                 type: 'LIVE',
                 sourceId: session.id,
+                actorId: trainerId,
                 groupId: session.groupId,
                 packId: session.group?.packId || undefined
             });
@@ -179,6 +181,7 @@ export const startSession = async (req: AuthRequest, res: Response) => {
             target: 'GROUP',
             type: 'LIVE',
             sourceId: updated.id,
+            actorId: trainerId,
             groupId: updated.groupId,
             packId: updated.group?.packId || undefined,
         });
@@ -246,6 +249,7 @@ export const updateRecording = async (req: AuthRequest, res: Response) => {
             target: 'GROUP',
             type: 'LIVE',
             sourceId: updated.id,
+            actorId: trainerId,
             groupId: updated.groupId,
             packId: updated.group?.packId || undefined,
         });

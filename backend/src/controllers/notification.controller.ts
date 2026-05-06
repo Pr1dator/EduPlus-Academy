@@ -11,6 +11,7 @@ export const createSystemNotification = async (params: {
     target: 'ALL' | 'STUDENTS' | 'TRAINERS' | 'GROUP' | 'PACK';
     type: 'ADMIN' | 'COURSE' | 'LIVE' | 'SYSTEM';
     sourceId?: number;
+    actorId?: number;
     groupId?: number;
     packId?: number;
 }) => {
@@ -22,6 +23,7 @@ export const createSystemNotification = async (params: {
                 target: params.target,
                 type: params.type,
                 sourceId: params.sourceId || null,
+                actorId: params.actorId || null,
                 groupId: params.groupId || null,
                 packId: params.packId || null,
             },
@@ -211,10 +213,12 @@ export const getMyNotifications = async (req: AuthRequest, res: Response) => {
             userGroupIds = Array.from(new Set(specs.flatMap(s => s.groups.map(g => g.id))));
         }
 
-        const notificationWhere = {
-            target: { in: targetFilter },
+        const notificationWhere: any = {
             hidden: { none: { userId } },
-            OR: [
+            AND: [
+                { OR: [ { actorId: { not: userId } }, { actorId: null } ] },
+                {
+                    OR: [
                 { target: 'ALL' },
                 { 
                     AND: [
@@ -242,6 +246,8 @@ export const getMyNotifications = async (req: AuthRequest, res: Response) => {
                         { packId: { in: userPackIds } }
                     ]
                 }
+                    ]
+                }
             ]
         };
 
@@ -263,6 +269,7 @@ export const getMyNotifications = async (req: AuthRequest, res: Response) => {
             target: n.target,
             type: n.type,
             sourceId: n.sourceId,
+            actorId: n.actorId,
             createdAt: n.createdAt,
             isRead: n.reads.length > 0,
             readAt: n.reads[0]?.readAt || null,
@@ -270,8 +277,8 @@ export const getMyNotifications = async (req: AuthRequest, res: Response) => {
 
         res.json({ status: 'success', data });
     } catch (error) {
-        console.error('Get my active courses error:', error);
-        res.status(500).json({ status: 'error', message: 'Failed to fetch active courses' });
+        console.error('Get my notifications error:', error);
+        res.status(500).json({ status: 'error', message: 'Failed to fetch notifications' });
     }
 };
 
@@ -373,10 +380,12 @@ export const getUnreadCount = async (req: AuthRequest, res: Response) => {
             userGroupIds = Array.from(new Set(specs.flatMap(s => s.groups.map(g => g.id))));
         }
 
-        const notificationWhere = {
-            target: { in: targetFilter },
+        const notificationWhere: any = {
             hidden: { none: { userId } },
-            OR: [
+            AND: [
+                { OR: [ { actorId: { not: userId } }, { actorId: null } ] },
+                {
+                    OR: [
                 { target: 'ALL' },
                 { 
                     AND: [
@@ -404,21 +413,21 @@ export const getUnreadCount = async (req: AuthRequest, res: Response) => {
                         { packId: { in: userPackIds } }
                     ]
                 }
+                    ]
+                }
             ]
         };
 
-        const totalCount = await prisma.notification.count({
-            where: notificationWhere,
-        });
-
-        const readCount = await prisma.notificationRead.count({
+        const unreadCount = await prisma.notification.count({
             where: {
-                userId,
-                notification: notificationWhere,
-            },
+                ...notificationWhere,
+                reads: {
+                    none: { userId }
+                }
+            }
         });
 
-        res.json({ status: 'success', data: { unread: totalCount - readCount } });
+        res.json({ status: 'success', data: { unread: unreadCount } });
     } catch (error) {
         console.error('Get unread count error:', error);
         res.status(500).json({ status: 'error', message: 'Erreur' });
@@ -451,16 +460,84 @@ export const markAllAsRead = async (req: AuthRequest, res: Response) => {
         const userId = req.user!.userId;
         const role = req.user!.role;
 
-        const targetFilter = role === 'STUDENT'
-            ? ['ALL', 'STUDENTS']
-            : role === 'TRAINER'
-                ? ['ALL', 'TRAINERS']
-                : ['ALL', 'STUDENTS', 'TRAINERS'];
+        // Fetch required data for notificationWhere logic
+        let accessibleCourseIds: number[] = [];
+        let userPackIds: number[] = [];
+        let userGroupIds: number[] = [];
+
+        if (role === 'STUDENT') {
+            const subs = await prisma.userSubscription.findMany({
+                where: { userId, status: 'ACTIVE' },
+                select: { packId: true }
+            });
+            userPackIds = subs.map(s => s.packId);
+
+            const groups = await prisma.group.findMany({
+                where: { students: { some: { id: userId } } },
+                select: { id: true }
+            });
+            userGroupIds = groups.map(g => g.id);
+
+            // Use imported helper for consistent course accessibility logic
+            const studentWhere = await getStudentCourseWhereClause(userId);
+            const courses = await prisma.course.findMany({
+                where: studentWhere,
+                select: { id: true }
+            });
+            accessibleCourseIds = courses.map(c => c.id);
+
+        } else if (role === 'TRAINER') {
+            const specs = await prisma.trainerSpecialization.findMany({
+                where: { trainerId: userId },
+                include: { groups: { select: { id: true } } }
+            });
+            userGroupIds = Array.from(new Set(specs.flatMap(s => s.groups.map(g => g.id))));
+        }
+
+        const notificationWhere: any = {
+            hidden: { none: { userId } },
+            AND: [
+                { OR: [ { actorId: { not: userId } }, { actorId: null } ] },
+                {
+                    OR: [
+                        { target: 'ALL' },
+                        { 
+                            AND: [
+                                { target: 'STUDENTS' },
+                                { type: { not: 'COURSE' } }
+                            ]
+                        },
+                        {
+                            AND: [
+                                { target: 'STUDENTS' },
+                                { type: 'COURSE' },
+                                { sourceId: { in: accessibleCourseIds } }
+                            ]
+                        },
+                        { target: 'TRAINERS' },
+                        { 
+                            AND: [
+                                { target: 'GROUP' },
+                                { groupId: { in: userGroupIds } }
+                            ]
+                        },
+                        { 
+                            AND: [
+                                { target: 'PACK' },
+                                { packId: { in: userPackIds } }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        };
 
         const unreadNotifications = await prisma.notification.findMany({
             where: {
-                target: { in: targetFilter },
-                NOT: { reads: { some: { userId } } },
+                ...notificationWhere,
+                reads: {
+                    none: { userId }
+                }
             },
             select: { id: true },
         });

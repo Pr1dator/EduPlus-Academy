@@ -31,8 +31,8 @@ interface QuizAnalytics {
 }
 
 interface AssignmentOptions {
-    groups: Array<{ id: number; name: string; levelName: string }>;
-    courses: Array<{ id: number; title: string }>;
+    groups: Array<{ id: number; name: string; levelName: string; levelId: number }>;
+    courses: Array<{ id: number; title: string; levelId: number }>;
 }
 
 const TrainerQuizManagement: React.FC = () => {
@@ -59,7 +59,7 @@ const TrainerQuizManagement: React.FC = () => {
     const [aiQuestionCount, setAiQuestionCount] = useState(10);
 
     // Quiz type
-    const [newQuizType, setNewQuizType] = useState<'COURSE' | 'GENERAL'>('COURSE');
+    const [newQuizType, setNewQuizType] = useState<'COURSE' | 'GENERAL'>('GENERAL');
 
     // Analytics
     const [analyticsData, setAnalyticsData] = useState<QuizAnalytics | null>(null);
@@ -99,7 +99,7 @@ const TrainerQuizManagement: React.FC = () => {
                 courseId: newAssignType === 'course' && newCourseId ? newCourseId : undefined,
             });
             setNewTitle(''); setNewDescription(''); setNewDuration(30);
-            setNewGroupId(null); setNewCourseId(null); setNewQuizType('COURSE');
+            setNewGroupId(null); setNewCourseId(null); setNewQuizType('GENERAL');
             setIsCreating(false);
             fetchQuizzes();
             toast.success('Quiz créé !');
@@ -326,7 +326,7 @@ const TrainerQuizManagement: React.FC = () => {
                                             className="bg-elevated border border-divider rounded-xl px-3 py-2.5 text-heading text-xs font-bold appearance-none"
                                         >
                                             {[5, 10, 15, 20].map(n => (
-                                                <option key={n} value={n} className="text-white">{n} Q</option>
+                                                <option key={n} value={n}>{n} Q</option>
                                             ))}
                                         </select>
                                         <label className={`flex items-center gap-2 bg-purple-500/10 border border-purple-500/20 text-purple-400 font-black py-2.5 px-5 rounded-xl hover:bg-purple-500/20 transition-all text-xs cursor-pointer uppercase tracking-tighter ${aiLoading ? 'opacity-50 pointer-events-none' : ''}`}>
@@ -627,54 +627,61 @@ const TrainerQuizManagement: React.FC = () => {
                                         </button>
                                     </div>
                                 </div>
-                                <div>
-                                    <label className="text-xs font-black text-subtle uppercase tracking-widest block mb-2">
-                                        {newQuizType === 'GENERAL' ? 'Assigner au Groupe' : 'Assigner à'}
-                                    </label>
                                     {newQuizType === 'COURSE' && (
-                                        <div className="flex gap-3 mb-3">
-                                            <button
-                                                onClick={() => setNewAssignType('group')}
-                                                className={`flex-1 py-2.5 rounded-xl font-black text-xs uppercase border transition-all ${newAssignType === 'group'
-                                                    ? 'bg-logo-blue/10 border-logo-blue text-logo-blue'
-                                                    : 'bg-card border-divider text-subtle'
-                                                    }`}
-                                            >
-                                                <Users size={14} className="inline mr-2" /> Groupe
-                                            </button>
-                                            <button
-                                                onClick={() => setNewAssignType('course')}
-                                                className={`flex-1 py-2.5 rounded-xl font-black text-xs uppercase border transition-all ${newAssignType === 'course'
-                                                    ? 'bg-logo-yellow/10 border-logo-yellow text-logo-yellow'
-                                                    : 'bg-card border-divider text-subtle'
-                                                    }`}
-                                            >
-                                                <BookOpen size={14} className="inline mr-2" /> Cours
-                                            </button>
+                                        <div className="space-y-4">
+                                            <div>
+                                                <label className="text-[10px] font-black text-subtle uppercase tracking-widest block mb-1.5 ml-1">1. Filtrer par Groupe (Niveau)</label>
+                                                <select
+                                                    value={newGroupId || ''} 
+                                                    onChange={(e) => {
+                                                        const val = e.target.value ? parseInt(e.target.value) : null;
+                                                        setNewGroupId(val);
+                                                        // Reset course if level doesn't match
+                                                        setNewCourseId(null);
+                                                    }}
+                                                    className="w-full bg-card border border-divider rounded-xl px-4 py-3 text-heading focus:outline-none focus:border-logo-blue transition-all font-bold appearance-none"
+                                                >
+                                                    <option value="">Tous les groupes / niveaux...</option>
+                                                    {options.groups.map(g => (
+                                                        <option key={g.id} value={g.id}>{g.levelName} — {g.name}</option>
+                                                    ))}
+                                                </select>
+                                            </div>
+                                            
+                                            <div>
+                                                <label className="text-[10px] font-black text-subtle uppercase tracking-widest block mb-1.5 ml-1">2. Sélectionner le Cours</label>
+                                                <select
+                                                    value={newCourseId || ''} 
+                                                    onChange={(e) => setNewCourseId(e.target.value ? parseInt(e.target.value) : null)}
+                                                    className="w-full bg-card border border-divider rounded-xl px-4 py-3 text-heading focus:outline-none focus:border-logo-yellow transition-all font-bold appearance-none"
+                                                >
+                                                    <option value="">Choisir un cours...</option>
+                                                    {options.courses
+                                                        .filter(c => {
+                                                            if (!newGroupId) return true;
+                                                            const selectedGroup = options.groups.find(g => g.id === newGroupId);
+                                                            return selectedGroup ? c.levelId === selectedGroup.levelId : true;
+                                                        })
+                                                        .map(c => (
+                                                            <option key={c.id} value={c.id}>{c.title}</option>
+                                                        ))
+                                                    }
+                                                </select>
+                                            </div>
                                         </div>
                                     )}
-                                    {(newQuizType === 'GENERAL' || newAssignType === 'group') ? (
+
+                                    {newQuizType === 'GENERAL' && (
                                         <select
                                             value={newGroupId || ''} onChange={(e) => setNewGroupId(e.target.value ? parseInt(e.target.value) : null)}
                                             className="w-full bg-card border border-divider rounded-xl px-4 py-3 text-heading focus:outline-none focus:border-logo-yellow transition-all font-bold appearance-none"
                                         >
-                                            <option value="" className="text-white">Sélectionner un groupe...</option>
+                                            <option value="">Sélectionner un groupe...</option>
                                             {options.groups.map(g => (
-                                                <option key={g.id} value={g.id} className="text-white">{g.levelName} — {g.name}</option>
-                                            ))}
-                                        </select>
-                                    ) : (
-                                        <select
-                                            value={newCourseId || ''} onChange={(e) => setNewCourseId(e.target.value ? parseInt(e.target.value) : null)}
-                                            className="w-full bg-card border border-divider rounded-xl px-4 py-3 text-heading focus:outline-none focus:border-logo-yellow transition-all font-bold appearance-none"
-                                        >
-                                            <option value="" className="text-white">Sélectionner un cours...</option>
-                                            {options.courses.map(c => (
-                                                <option key={c.id} value={c.id} className="text-white">{c.title}</option>
+                                                <option key={g.id} value={g.id}>{g.levelName} — {g.name}</option>
                                             ))}
                                         </select>
                                     )}
-                                </div>
                                 <div className="flex gap-4 pt-4">
                                     <button onClick={() => setIsCreating(false)} className="flex-1 px-6 py-4 rounded-xl font-black bg-card text-body hover:text-heading transition-all uppercase text-xs">
                                         Annuler

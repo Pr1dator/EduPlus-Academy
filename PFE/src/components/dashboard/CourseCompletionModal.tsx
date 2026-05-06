@@ -78,7 +78,7 @@ const CourseCompletionModal: React.FC<CourseCompletionModalProps> = ({
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        className="fixed inset-0 bg-black/80 backdrop-blur-md z-[65]"
+                        className="fixed inset-0 bg-black/60 dark:bg-black/80 backdrop-blur-md z-[65]"
                         onClick={onClose}
                     />
 
@@ -89,7 +89,7 @@ const CourseCompletionModal: React.FC<CourseCompletionModalProps> = ({
                             animate={{ opacity: 1, scale: 1, y: 0 }}
                             exit={{ opacity: 0, scale: 0.9, y: 20 }}
                             transition={{ type: 'spring', damping: 20, stiffness: 300 }}
-                            className="relative w-full max-w-lg bg-[#0d1117] border border-white/10 rounded-[3rem] overflow-hidden shadow-2xl"
+                            className="relative w-full max-w-lg bg-card border border-divider rounded-[3rem] overflow-hidden shadow-2xl"
                         >
                             {/* Glow effects */}
                             <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-80 h-40 bg-logo-blue/30 blur-[80px] rounded-full pointer-events-none" />
@@ -141,7 +141,7 @@ const CourseCompletionModal: React.FC<CourseCompletionModalProps> = ({
                                         initial={{ opacity: 0, y: 15 }}
                                         animate={{ opacity: 1, y: 0 }}
                                         transition={{ delay: 0.4 }}
-                                        className="text-4xl md:text-5xl font-black text-white tracking-tight"
+                                        className="text-4xl md:text-5xl font-black text-heading tracking-tight"
                                     >
                                         Félicitations ! 🎉
                                     </motion.h2>
@@ -149,7 +149,7 @@ const CourseCompletionModal: React.FC<CourseCompletionModalProps> = ({
                                         initial={{ opacity: 0, y: 10 }}
                                         animate={{ opacity: 1, y: 0 }}
                                         transition={{ delay: 0.5 }}
-                                        className="text-slate-400 font-medium text-lg"
+                                        className="text-subtle font-medium text-lg"
                                     >
                                         Vous avez terminé le cours
                                     </motion.p>
@@ -157,7 +157,7 @@ const CourseCompletionModal: React.FC<CourseCompletionModalProps> = ({
                                         initial={{ opacity: 0, y: 10 }}
                                         animate={{ opacity: 1, y: 0 }}
                                         transition={{ delay: 0.55 }}
-                                        className="text-white font-black text-xl"
+                                        className="text-heading font-black text-xl"
                                     >
                                         « {courseName} »
                                     </motion.p>
@@ -169,10 +169,10 @@ const CourseCompletionModal: React.FC<CourseCompletionModalProps> = ({
                                         initial={{ opacity: 0, scale: 0.5 }}
                                         animate={{ opacity: 1, scale: 1 }}
                                         transition={{ type: 'spring', delay: 0.7 }}
-                                        className="inline-flex items-center gap-3 px-8 py-4 rounded-2xl bg-gradient-to-r from-logo-blue/20 to-logo-yellow/20 border border-white/10"
+                                        className="inline-flex items-center gap-3 px-8 py-4 rounded-2xl bg-gradient-to-r from-logo-blue/10 to-logo-yellow/10 border border-divider"
                                     >
                                         <Sparkles className="w-6 h-6 text-logo-yellow" />
-                                        <span className="text-2xl font-black text-white">+{xpEarned} XP</span>
+                                        <span className="text-2xl font-black text-heading">+{xpEarned} XP</span>
                                     </motion.div>
                                 )}
 
@@ -184,7 +184,7 @@ const CourseCompletionModal: React.FC<CourseCompletionModalProps> = ({
                                         transition={{ delay: 0.9 }}
                                         className="space-y-3"
                                     >
-                                        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-500">
+                                        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-subtle">
                                             Nouveaux badges débloqués
                                         </p>
                                         <div className="flex items-center justify-center gap-3 flex-wrap">
@@ -194,10 +194,10 @@ const CourseCompletionModal: React.FC<CourseCompletionModalProps> = ({
                                                     initial={{ opacity: 0, scale: 0, rotate: -20 }}
                                                     animate={{ opacity: 1, scale: 1, rotate: 0 }}
                                                     transition={{ type: 'spring', delay: 1 + i * 0.15 }}
-                                                    className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/[0.05] border border-white/10"
+                                                    className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-elevated border border-divider"
                                                 >
                                                     <span className="text-2xl">{a.icon}</span>
-                                                    <span className="text-xs font-bold text-white">{a.title}</span>
+                                                    <span className="text-xs font-bold text-heading">{a.title}</span>
                                                 </motion.div>
                                             ))}
                                         </div>
@@ -226,10 +226,10 @@ const CourseCompletionModal: React.FC<CourseCompletionModalProps> = ({
                                         animate={{ opacity: 1, y: 0 }}
                                         transition={{ delay: onTakeExam ? 1.25 : 1.1 }}
                                         onClick={onClose}
-                                        className={`group w-full py-5 rounded-2xl font-black text-lg hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-3 ${onTakeExam ? 'bg-white/[0.05] text-white border border-white/10 hover:bg-white/10' : 'bg-white text-black shadow-xl shadow-white/5'}`}
+                                        className={`group w-full py-5 rounded-2xl font-black text-lg hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-3 ${onTakeExam ? 'bg-elevated text-heading border border-divider hover:bg-white/5' : 'bg-heading text-card shadow-xl shadow-black/5'}`}
                                     >
                                         Continuer l'apprentissage
-                                        <div className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${onTakeExam ? 'bg-white/10 group-hover:bg-white/20' : 'bg-black/5 group-hover:bg-logo-blue group-hover:text-white'}`}>
+                                        <div className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${onTakeExam ? 'bg-black/5 dark:bg-white/10 group-hover:bg-logo-blue group-hover:text-white' : 'bg-card/20 group-hover:bg-logo-blue group-hover:text-white'}`}>
                                             <ArrowRight className="w-4 h-4" />
                                         </div>
                                     </motion.button>
