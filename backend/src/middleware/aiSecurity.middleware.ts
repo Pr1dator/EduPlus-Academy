@@ -1,5 +1,5 @@
 import { Response, NextFunction } from 'express';
-import rateLimit from 'express-rate-limit';
+import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import { AuthRequest } from './auth.middleware';
 
 // ═══════════════════════════════════════════════════════════════
@@ -14,9 +14,9 @@ import { AuthRequest } from './auth.middleware';
 export const aiChatRateLimiter = rateLimit({
     windowMs: 60 * 1000, // 1 minute
     max: 20,
-    keyGenerator: (req: any) => {
+    keyGenerator: (req: any, res: any) => {
         // Limiter par userId (pas par IP) pour plus de précision
-        return req.user?.userId?.toString() || req.ip || 'anonymous';
+        return req.user?.userId?.toString() || ipKeyGenerator(req, res) || 'anonymous';
     },
     message: {
         status: 'error',

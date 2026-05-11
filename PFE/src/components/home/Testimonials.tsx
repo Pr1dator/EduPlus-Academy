@@ -5,7 +5,7 @@ const testimonials = [
     {
         name: 'Emna Sakka',
         role: 'Data Analyst chez TechCorp',
-        content: 'EduPlus Academy a transformé ma carrière.',
+        content: 'EduPlus Academy a transformé ma carrière académique .',
     },
     {
         name: 'Rahma Zouari',

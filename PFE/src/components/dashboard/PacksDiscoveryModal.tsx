@@ -174,9 +174,15 @@ const PacksDiscoveryModal: React.FC<PacksDiscoveryModalProps> = ({ isOpen, onClo
                 onClose={() => setIsSubModalOpen(false)}
                 pack={selectedPack}
                 onSuccess={() => {
+                    const isLanguage = selectedPack?.category === 'Language' || selectedPack?.category === 'Langues';
                     setIsSubModalOpen(false);
                     onClose();
-                    window.location.reload(); // Refresh to show new subscription
+                    if (isLanguage) {
+                        localStorage.setItem('eduplus_active_tab_student', 'level_test');
+                        window.location.href = '/student-dashboard';
+                    } else {
+                        window.location.reload();
+                    }
                 }}
             />
         </>

@@ -50,16 +50,19 @@ export const createStripeSession = async (req: AuthRequest, res: Response) => {
             return res.status(401).json({ status: 'error', message: 'Non autorisé' });
         }
 
+        const { subscriptionId } = req.body;
+
         const subscriptions = await prisma.userSubscription.findMany({
             where: {
                 userId,
-                status: 'PENDING' // only pay for pending ones
+                id: subscriptionId ? parseInt(subscriptionId as string) : undefined,
+                status: 'PENDING'
             },
             include: { pack: true }
         });
 
         if (subscriptions.length === 0) {
-            return res.status(400).json({ status: 'error', message: 'Aucun abonnement en attente.' });
+            return res.status(400).json({ status: 'error', message: 'Aucun abonnement en attente trouvé.' });
         }
 
         const TND_TO_EUR_RATE = 0.30; // 1 TND ≈ 0.30 EUR

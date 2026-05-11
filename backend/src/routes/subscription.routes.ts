@@ -8,5 +8,6 @@ const router = Router();
 router.get('/', authMiddleware, adminMiddleware, subscriptionController.getAllSubscriptions);
 router.post('/', authMiddleware, subscriptionController.addSubscription);
 router.patch('/:id/status', authMiddleware, adminMiddleware, subscriptionController.updateSubscriptionStatus);
+router.patch('/:id/proof', authMiddleware, subscriptionController.updateSubscriptionProof);
 
 export default router;

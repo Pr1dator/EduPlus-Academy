@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Check, ArrowRight, ShieldCheck, Users, User, Loader2 } from 'lucide-react';
+import { X, Check, ArrowRight, ShieldCheck, Users, User, Loader2, CreditCard, Building2, ExternalLink, Upload, AlertCircle } from 'lucide-react';
 import api from '../../lib/api';
+import { toast } from 'react-hot-toast';
 
 interface SubscriptionModalProps {
     isOpen: boolean;
@@ -11,7 +12,10 @@ interface SubscriptionModalProps {
 }
 
 const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isOpen, onClose, pack, onSuccess }) => {
+    const [step, setStep] = useState<'MODE' | 'PAYMENT'>('MODE');
     const [type, setType] = useState<'GROUP' | 'INDIVIDUAL'>('GROUP');
+    const [paymentMethod, setPaymentMethod] = useState<'CC' | 'RIB' | 'PAYPAL' | null>(null);
+    const [ribFile, setRibFile] = useState<File | null>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
@@ -21,14 +25,63 @@ const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isOpen, onClose, 
         setError(null);
 
         try {
-            await api.post('/subscriptions', {
+            // First step: just move to payment
+            if (step === 'MODE') {
+                setStep('PAYMENT');
+                setLoading(false);
+                return;
+            }
+
+            if (!paymentMethod) {
+                setError('Veuillez choisir une méthode de paiement.');
+                setLoading(false);
+                return;
+            }
+
+            // Create subscription first
+            const subRes = await api.post('/subscriptions', {
                 packId: pack.id,
-                type
+                type,
+                paymentMethod
             });
-            onSuccess();
-            onClose();
+
+            const subscription = subRes.data.data;
+
+            if (paymentMethod === 'CC') {
+                const stripeRes = await api.post('/payments/create-checkout-session', {
+                    subscriptionId: subscription.id
+                });
+                if (stripeRes.data?.data?.url) {
+                    window.location.href = stripeRes.data.data.url;
+                }
+            } else if (paymentMethod === 'RIB') {
+                if (!ribFile) {
+                    setError('Veuillez téléverser votre reçu de virement.');
+                    setLoading(false);
+                    return;
+                }
+
+                const formData = new FormData();
+                formData.append('file', ribFile);
+                const uploadRes = await api.post('/upload', formData, {
+                    headers: { 'Content-Type': 'multipart/form-data' }
+                });
+
+                await api.patch(`/subscriptions/${subscription.id}/proof`, {
+                    proofUrl: uploadRes.data.data.url
+                });
+
+                toast.success('Demande d\'abonnement envoyée !');
+                onSuccess();
+                onClose();
+            } else {
+                // PayPal or other
+                toast.success('Demande d\'abonnement créée !');
+                onSuccess();
+                onClose();
+            }
         } catch (err: any) {
-            setError(err.response?.data?.message || 'Une erreur est survenue lors de l\'abonnement.');
+            setError(err.response?.data?.message || 'Une erreur est survenue.');
         } finally {
             setLoading(false);
         }
@@ -79,10 +132,12 @@ const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isOpen, onClose, 
                                         <div className="p-2 rounded-lg bg-logo-blue/10">
                                             <ShieldCheck className="w-5 h-5 text-logo-blue" />
                                         </div>
-                                        <span className="text-[10px] font-black uppercase tracking-[0.3em]">Confirmation d'Admission</span>
+                                        <span className="text-[10px] font-black uppercase tracking-[0.3em]">
+                                            {step === 'MODE' ? "Configuration du Pack" : "Finalisation du Paiement"}
+                                        </span>
                                     </div>
                                     <h2 className="text-3xl md:text-4xl font-black text-heading tracking-tight leading-tight italic">
-                                        Pack {pack?.name}
+                                        {pack?.name}
                                     </h2>
                                 </div>
                                 <button onClick={onClose} className="p-3 hover:bg-elevated rounded-full transition-colors group">
@@ -96,39 +151,117 @@ const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isOpen, onClose, 
                                     animate={{ opacity: 1, x: 0 }}
                                     className="p-4 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-500 text-sm font-medium flex items-center gap-3"
                                 >
-                                    <div className="w-1.5 h-1.5 rounded-full bg-red-500" />
+                                    <AlertCircle className="w-5 h-5" />
                                     {error}
                                 </motion.div>
                             )}
 
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                {modes.map((mode) => (
-                                    <button
-                                        key={mode.id}
-                                        onClick={() => setType(mode.id as any)}                                            className={`p-8 rounded-[2.5rem] border-2 transition-all duration-500 text-left relative flex flex-col justify-between min-h-[220px] group ${type === mode.id
-                                                ? 'bg-logo-blue text-heading border-logo-blue shadow-2xl scale-[1.02]'
-                                                : 'bg-elevated/50 backdrop-blur-md border-divider-soft hover:border-divider text-heading hover:scale-[1.01]'
-                                            }`}
+                            <AnimatePresence mode="wait">
+                                {step === 'MODE' ? (
+                                    <motion.div 
+                                        key="mode"
+                                        initial={{ opacity: 0, x: 20 }}
+                                        animate={{ opacity: 1, x: 0 }}
+                                        exit={{ opacity: 0, x: -20 }}
+                                        className="grid grid-cols-1 md:grid-cols-2 gap-6"
                                     >
-                                        <div className="flex justify-between items-start">
-                                            <div className={`p-3 rounded-2xl ${type === mode.id ? 'bg-white/20' : 'bg-card'}`}>
-                                                <mode.icon className={`w-8 h-8 ${type === mode.id ? 'text-heading' : 'text-logo-blue'}`} />
-                                            </div>
-                                            {type === mode.id && <Check className="w-6 h-6 text-heading stroke-[4]" />}
+                                        {modes.map((mode) => (
+                                            <button
+                                                key={mode.id}
+                                                onClick={() => setType(mode.id as any)}
+                                                className={`p-8 rounded-[2.5rem] border-2 transition-all duration-500 text-left relative flex flex-col justify-between min-h-[220px] group ${type === mode.id
+                                                        ? 'bg-logo-blue text-heading border-logo-blue shadow-2xl scale-[1.02]'
+                                                        : 'bg-elevated/50 backdrop-blur-md border-divider-soft hover:border-divider text-heading hover:scale-[1.01]'
+                                                    }`}
+                                            >
+                                                <div className="flex justify-between items-start">
+                                                    <div className={`p-3 rounded-2xl ${type === mode.id ? 'bg-white/20' : 'bg-card'}`}>
+                                                        <mode.icon className={`w-8 h-8 ${type === mode.id ? 'text-heading' : 'text-logo-blue'}`} />
+                                                    </div>
+                                                    {type === mode.id && <Check className="w-6 h-6 text-heading stroke-[4]" />}
+                                                </div>
+                                                <div>
+                                                    <span className="text-xl font-black block mb-2">{mode.label}</span>
+                                                    <p className={`text-xs font-medium mb-4 ${type === mode.id ? 'text-heading/80' : 'text-body opacity-70'}`}>
+                                                        {mode.desc}
+                                                    </p>
+                                                    <div className="flex items-baseline gap-1">
+                                                        <span className="text-2xl font-black">{mode.price}</span>
+                                                        <span className="text-[10px] uppercase font-black opacity-60">DT</span>
+                                                    </div>
+                                                </div>
+                                            </button>
+                                        ))}
+                                    </motion.div>
+                                ) : (
+                                    <motion.div 
+                                        key="payment"
+                                        initial={{ opacity: 0, x: 20 }}
+                                        animate={{ opacity: 1, x: 0 }}
+                                        exit={{ opacity: 0, x: -20 }}
+                                        className="space-y-6"
+                                    >
+                                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                            <button
+                                                onClick={() => setPaymentMethod('CC')}
+                                                className={`p-6 rounded-3xl border transition-all flex flex-col items-center gap-3 ${paymentMethod === 'CC' ? 'bg-logo-blue/20 border-logo-blue' : 'bg-elevated/50 border-divider-soft hover:border-divider'}`}
+                                            >
+                                                <CreditCard className={paymentMethod === 'CC' ? 'text-logo-blue' : 'text-body'} />
+                                                <span className="text-[10px] font-black uppercase tracking-widest text-heading">Carte</span>
+                                            </button>
+                                            <button
+                                                onClick={() => setPaymentMethod('RIB')}
+                                                className={`p-6 rounded-3xl border transition-all flex flex-col items-center gap-3 ${paymentMethod === 'RIB' ? 'bg-logo-blue/20 border-logo-blue' : 'bg-elevated/50 border-divider-soft hover:border-divider'}`}
+                                            >
+                                                <Building2 className={paymentMethod === 'RIB' ? 'text-logo-blue' : 'text-body'} />
+                                                <span className="text-[10px] font-black uppercase tracking-widest text-heading">Virement</span>
+                                            </button>
+                                            <button
+                                                onClick={() => setPaymentMethod('PAYPAL')}
+                                                className={`p-6 rounded-3xl border transition-all flex flex-col items-center gap-3 ${paymentMethod === 'PAYPAL' ? 'bg-logo-blue/20 border-logo-blue' : 'bg-elevated/50 border-divider-soft hover:border-divider'}`}
+                                            >
+                                                <ExternalLink className={paymentMethod === 'PAYPAL' ? 'text-logo-blue' : 'text-body'} />
+                                                <span className="text-[10px] font-black uppercase tracking-widest text-heading">PayPal</span>
+                                            </button>
                                         </div>
-                                        <div>
-                                            <span className="text-xl font-black block mb-2">{mode.label}</span>
-                                            <p className={`text-xs font-medium mb-4 ${type === mode.id ? 'text-heading/80' : 'text-body opacity-70'}`}>
-                                                {mode.desc}
+
+                                        {paymentMethod === 'RIB' && (
+                                            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
+                                                <div className="p-6 rounded-2xl bg-card border border-divider space-y-3">
+                                                    <div className="flex justify-between text-xs">
+                                                        <span className="text-subtle">Banque</span>
+                                                        <span className="text-heading font-bold italic">BIAT Tunisia</span>
+                                                    </div>
+                                                    <div className="flex justify-between text-xs">
+                                                        <span className="text-subtle">RIB</span>
+                                                        <span className="text-heading font-bold font-mono tracking-tighter">08 001 000123456789 45</span>
+                                                    </div>
+                                                </div>
+                                                <div className="relative group">
+                                                    <input
+                                                        type="file"
+                                                        accept="image/*,.pdf"
+                                                        onChange={(e) => setRibFile(e.target.files?.[0] || null)}
+                                                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                                                    />
+                                                    <div className={`w-full py-6 border-2 border-dashed ${ribFile ? 'border-logo-blue bg-logo-blue/5' : 'border-divider-soft'} rounded-2xl flex flex-col items-center justify-center transition-all group-hover:border-logo-blue/50`}>
+                                                        <Upload className={`w-6 h-6 mb-2 ${ribFile ? 'text-logo-blue' : 'text-subtle'}`} />
+                                                        <span className="text-[10px] font-black uppercase tracking-widest text-subtle">
+                                                            {ribFile ? ribFile.name : "Cliquez pour téléverser votre reçu"}
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            </motion.div>
+                                        )}
+
+                                        {paymentMethod === 'CC' && (
+                                            <p className="text-xs text-subtle text-center italic">
+                                                Vous serez redirigé vers l'interface sécurisée de Stripe.
                                             </p>
-                                            <div className="flex items-baseline gap-1">
-                                                <span className="text-2xl font-black">{mode.price}</span>
-                                                <span className="text-[10px] uppercase font-black opacity-60">DT</span>
-                                            </div>
-                                        </div>
-                                    </button>
-                                ))}
-                            </div>
+                                        )}
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
 
                             <div className="space-y-4">
                                 <motion.button
@@ -143,14 +276,25 @@ const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isOpen, onClose, 
                                         <Loader2 className="w-6 h-6 animate-spin" />
                                     ) : (
                                         <>
-                                            Confirmer & Payer
+                                            {step === 'MODE' ? "Continuer" : "Confirmer & Payer"}
                                             <ArrowRight className="w-6 h-6 group-hover:translate-x-1 transition-transform" />
                                         </>
                                     )}
                                 </motion.button>
 
+                                {step === 'PAYMENT' && (
+                                    <button 
+                                        onClick={() => setStep('MODE')}
+                                        className="w-full text-[10px] font-black uppercase tracking-widest text-subtle hover:text-heading transition-colors"
+                                    >
+                                        Retour au choix du mode
+                                    </button>
+                                )}
+
                                 <p className="text-center text-subtle text-[10px] font-black uppercase tracking-widest leading-relaxed opacity-60">
-                                    En confirmant, vous serez redirigé vers la passerelle de paiement.<br />Votre accès sera activé après vérification par l'admin.
+                                    {step === 'MODE' 
+                                        ? "Étape 1 sur 2 : Choisissez votre mode d'apprentissage"
+                                        : "Étape 2 sur 2 : Finalisez votre paiement sécurisé"}
                                 </p>
                             </div>
                         </div>

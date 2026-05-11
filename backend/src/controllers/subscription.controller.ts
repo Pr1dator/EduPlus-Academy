@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import prisma from '../lib/prisma';
 import { assignUserToGroupForPack } from '../lib/groupAssignment';
+import { AuthRequest } from '../middleware/auth.middleware';
 
 export const getAllSubscriptions = async (req: Request, res: Response) => {
     try {
@@ -81,10 +82,10 @@ export const updateSubscriptionStatus = async (req: Request, res: Response) => {
     }
 };
 
-export const addSubscription = async (req: any, res: Response) => {
+export const addSubscription = async (req: AuthRequest, res: Response) => {
     try {
         const userId = req.user?.userId;
-        const { packId, type } = req.body;
+        const { packId, type, paymentMethod } = req.body;
         const parsedPackId = parseInt(packId);
 
         if (!userId) {
@@ -117,7 +118,8 @@ export const addSubscription = async (req: any, res: Response) => {
                 packId: parsedPackId,
                 type: type || 'GROUP',
                 price,
-                status: 'PENDING'
+                status: 'PENDING',
+                paymentMethod: paymentMethod || null
             },
             include: {
                 pack: true
@@ -134,5 +136,34 @@ export const addSubscription = async (req: any, res: Response) => {
     } catch (error) {
         console.error('Add subscription error:', error);
         res.status(500).json({ status: 'error', message: 'Failed to add subscription' });
+    }
+};
+
+export const updateSubscriptionProof = async (req: AuthRequest, res: Response) => {
+    try {
+        const userId = req.user?.userId;
+        const { id } = req.params;
+        const { proofUrl } = req.body;
+
+        if (!userId) {
+            return res.status(401).json({ status: 'error', message: 'Unauthorized' });
+        }
+
+        const subscription = await prisma.userSubscription.update({
+            where: { 
+                id: parseInt(id as string),
+                userId: userId // Security: only update if owned by user
+            },
+            data: { proofUrl }
+        });
+
+        res.status(200).json({
+            status: 'success',
+            message: 'Preuve de paiement mise à jour',
+            data: subscription
+        });
+    } catch (error) {
+        console.error('Update subscription proof error:', error);
+        res.status(500).json({ status: 'error', message: 'Failed to update proof' });
     }
 };

@@ -32,7 +32,7 @@ interface QuizListItem {
     author: { fullName: string };
     group?: { name: string; level: { name: string } } | null;
     course?: { title: string } | null;
-    attempts: Array<{ score: number | null; totalQuestions: number; completedAt: string | null }>;
+    attempts: Array<{ score: number | null; finalScore: number | null; totalQuestions: number; completedAt: string | null; status?: string; reviewerComments?: string }>;
 }
 
 interface QuizDetail {
@@ -86,7 +86,7 @@ const QuizPage: React.FC = () => {
         localStorage.removeItem(getPersistKey());
     }, [getPersistKey]);
 
-    const savePersistedState = useCallback((detail: QuizDetail, meta: QuizListItem, currentIdx: number, answers: Record<number, number>, startTime: number) => {
+    const savePersistedState = useCallback((detail: QuizDetail, meta: QuizListItem, currentIdx: number, answers: Record<number, number | string>, startTime: number) => {
         localStorage.setItem(getPersistKey(), JSON.stringify({
             detail,
             meta,
@@ -285,9 +285,15 @@ const QuizPage: React.FC = () => {
                         {quizzes.map((quiz) => {
                             const attempt = quiz.attempts?.[0];
                             const isCompleted = attempt?.completedAt != null;
-                            const scorePercent = isCompleted && attempt.score !== null
-                                ? Math.round((attempt.score / attempt.totalQuestions) * 100)
-                                : null;
+                            const isPending = attempt?.status === 'PENDING_REVIEW';
+                            
+                            let scorePercent: number | null = null;
+                            if (attempt && isCompleted && !isPending) {
+                                const currentScore = attempt.finalScore ?? attempt.score;
+                                if (currentScore !== null) {
+                                    scorePercent = Math.round((currentScore / attempt.totalQuestions) * 100);
+                                }
+                            }
 
                             return (
                                 <motion.div
@@ -322,16 +328,23 @@ const QuizPage: React.FC = () => {
                                                 </span>
                                             </div>
                                             {isCompleted ? (
-                                                <div className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border ${
-                                                    scorePercent !== null && scorePercent >= 70
-                                                        ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
-                                                        : scorePercent !== null && scorePercent >= 50
-                                                            ? 'bg-logo-yellow/10 text-logo-yellow border-logo-yellow/20'
-                                                            : 'bg-red-500/10 text-red-400 border-red-500/20'
-                                                }`}>
-                                                    <CheckCircle2 size={10} className="inline mr-1" />
-                                                    {scorePercent}%
-                                                </div>
+                                                isPending ? (
+                                                    <div className="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border bg-logo-blue/10 text-logo-blue border-logo-blue/20">
+                                                        <Hourglass size={10} className="inline mr-1 animate-pulse" />
+                                                        En attente
+                                                    </div>
+                                                ) : (
+                                                    <div className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border ${
+                                                        scorePercent !== null && scorePercent >= 70
+                                                            ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
+                                                            : scorePercent !== null && scorePercent >= 50
+                                                                ? 'bg-logo-yellow/10 text-logo-yellow border-logo-yellow/20'
+                                                                : 'bg-red-500/10 text-red-400 border-red-500/20'
+                                                    }`}>
+                                                        <CheckCircle2 size={10} className="inline mr-1" />
+                                                        {scorePercent}%
+                                                    </div>
+                                                )
                                             ) : (
                                                 <div className="px-3 py-1 rounded-full bg-logo-blue/10 text-logo-blue text-[10px] font-black uppercase tracking-widest border border-logo-blue/20">
                                                     À passer
@@ -371,12 +384,34 @@ const QuizPage: React.FC = () => {
                                         )}
 
                                         {/* Score display for completed */}
-                                        {isCompleted && attempt.score !== null && (
+                                        {isCompleted && attempt && (attempt.finalScore ?? attempt.score) !== null && !isPending && (
                                             <div className="pt-2 border-t border-divider-soft flex items-center justify-between">
-                                                <span className="text-subtle text-xs font-bold">Score: {attempt.score}/{attempt.totalQuestions}</span>
+                                                <span className="text-subtle text-xs font-bold">Score: {attempt.finalScore ?? attempt.score}/{attempt.totalQuestions}</span>
                                                 <span className="text-subtle text-[10px] font-medium">
-                                                    {new Date(attempt.completedAt!).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })}
+                                                    {attempt.completedAt && new Date(attempt.completedAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })}
                                                 </span>
+                                            </div>
+                                        )}
+                                        {isCompleted && isPending && attempt && (
+                                            <div className="pt-2 border-t border-divider-soft flex items-center justify-between">
+                                                <span className="text-subtle text-xs font-bold text-logo-blue flex items-center gap-1">
+                                                    <Hourglass size={12} className="animate-pulse" />
+                                                    Correction en cours...
+                                                </span>
+                                                <span className="text-subtle text-[10px] font-medium">
+                                                    {attempt.completedAt && new Date(attempt.completedAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })}
+                                                </span>
+                                            </div>
+                                        )}
+
+                                        {/* Trainer Comments */}
+                                        {isCompleted && !isPending && attempt.reviewerComments && (
+                                            <div className="mt-3 p-4 rounded-2xl bg-logo-blue/5 border border-logo-blue/10">
+                                                <div className="flex items-center gap-2 mb-2">
+                                                    <MessageSquare size={12} className="text-logo-blue" />
+                                                    <span className="text-[10px] font-black uppercase text-logo-blue tracking-widest">Feedback du formateur</span>
+                                                </div>
+                                                <p className="text-xs text-body font-medium italic">"{attempt.reviewerComments}"</p>
                                             </div>
                                         )}
 

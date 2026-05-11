@@ -36,8 +36,15 @@ export const getImageUrl = (path: string | null | undefined) => {
     if (path.startsWith('http') || path.startsWith('blob:') || path.startsWith('data:')) {
         return path;
     }
+    
     // Prepend server base URL for relative paths (uploads)
-    return `http://localhost:5000${path}`;
+    const baseUrl = import.meta.env.VITE_API_URL?.replace('/api', '') || 'http://localhost:5000';
+    
+    // Ensure the path starts with a slash and the baseUrl doesn't end with one
+    const cleanBase = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
+    const cleanPath = path.startsWith('/') ? path : `/${path}`;
+    
+    return `${cleanBase}${cleanPath}`;
 };
 
 export const timeAgo = (date: string) => {

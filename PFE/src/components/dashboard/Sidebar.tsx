@@ -106,7 +106,7 @@ const Sidebar: React.FC<SidebarProps> = ({ role, activeItem, onItemClick, onLogo
     }, [user]);
 
     const hasActiveLanguagePack = user?.subscriptions?.some(
-        (s) => (s.pack?.category === 'Language' || s.pack?.category === 'Langues') && s.status === 'ACTIVE'
+        (s) => (s.pack?.category === 'Language' || s.pack?.category === 'Langues') && (s.status === 'ACTIVE' || s.status === 'PENDING')
     );
 
     const studentItems: SidebarItem[] = [

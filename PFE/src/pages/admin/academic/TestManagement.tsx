@@ -122,12 +122,12 @@ const TestManagement: React.FC = () => {
         }
     };
 
-    const handleAddQuestion = async () => {
+    const handleAddQuestion = async (type: 'QCM' | 'OPEN_ENDED' = 'QCM') => {
         if (!selectedTest) return;
         const newQuestion = {
-            questionText: 'Nouvelle Question ?',
-            questionType: 'QCM',
-            options: ['Option 1', 'Option 2', 'Option 3', 'Option 4'],
+            questionText: type === 'QCM' ? 'Nouvelle Question QCM ?' : 'Nouvelle Question Ouverte ?',
+            questionType: type,
+            options: type === 'QCM' ? ['Option 1', 'Option 2', 'Option 3', 'Option 4'] : [],
             correctOption: 0,
             order: (selectedTest.questions?.length || 0) + 1
         };
@@ -391,12 +391,20 @@ const TestManagement: React.FC = () => {
                                         <div className={`w-1.5 h-1.5 rounded-full ${selectedTest.isPublished ? 'bg-emerald-500' : 'bg-riot-red'}`} />
                                         {selectedTest.isPublished ? 'Dépublier' : 'Publier le Test'}
                                     </button>
-                                    <button
-                                        onClick={handleAddQuestion}
-                                        className="flex items-center gap-2 bg-card border border-divider text-heading font-black py-2.5 px-6 rounded-xl hover:bg-elevated transition-all text-xs uppercase tracking-tighter"
-                                    >
-                                        <Plus size={14} /> Question
-                                    </button>
+                                    <div className="flex gap-2">
+                                        <button
+                                            onClick={() => handleAddQuestion('QCM')}
+                                            className="flex items-center gap-2 bg-card border border-divider text-heading font-black py-2.5 px-4 rounded-xl hover:bg-elevated transition-all text-[10px] uppercase tracking-tighter"
+                                        >
+                                            <Plus size={12} /> QCM
+                                        </button>
+                                        <button
+                                            onClick={() => handleAddQuestion('OPEN_ENDED')}
+                                            className="flex items-center gap-2 bg-card border border-divider text-heading font-black py-2.5 px-4 rounded-xl hover:bg-elevated transition-all text-[10px] uppercase tracking-tighter"
+                                        >
+                                            <Plus size={12} /> Ouverte
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
 

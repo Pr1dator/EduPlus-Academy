@@ -71,13 +71,14 @@ export const deleteTest = async (req: Request, res: Response) => {
 export const addQuestion = async (req: Request, res: Response) => {
     try {
         const { testId } = req.params;
-        const { questionText, options, correctOption, order } = req.body;
+        const { questionText, questionType, options, correctOption, order } = req.body;
         const question = await prisma.placementTestQuestion.create({
             data: {
                 testId: parseInt(testId as string),
                 questionText,
-                options,
-                correctOption,
+                questionType: questionType || 'QCM',
+                options: questionType === 'OPEN_ENDED' ? [] : options,
+                correctOption: questionType === 'OPEN_ENDED' ? 0 : correctOption,
                 order: order || 0
             }
         });
@@ -100,13 +101,14 @@ export const deleteQuestion = async (req: Request, res: Response) => {
 export const updateQuestion = async (req: Request, res: Response) => {
     try {
         const { id } = req.params;
-        const { questionText, options, correctOption, order } = req.body;
+        const { questionText, questionType, options, correctOption, order } = req.body;
         const question = await prisma.placementTestQuestion.update({
             where: { id: parseInt(id as string) },
             data: {
                 questionText,
-                options,
-                correctOption,
+                questionType: questionType || undefined,
+                options: questionType === 'OPEN_ENDED' ? [] : options,
+                correctOption: questionType === 'OPEN_ENDED' ? 0 : correctOption,
                 order: order !== undefined ? order : undefined
             }
         });
@@ -412,7 +414,7 @@ export const reviewPlacementTest = async (req: Request, res: Response) => {
 
         const updated = await prisma.languageTestResult.update({
             where: { id: parseInt(resultId as string) },
-            data: { status: 'REVIEWED', finalScore: parseInt(finalScore), assignedLevel, reviewedById: reviewerId, reviewedAt: new Date(), reviewerComments }
+            data: { status: 'REVIEWED', finalScore: parseFloat(finalScore), assignedLevel, reviewedById: reviewerId, reviewedAt: new Date(), reviewerComments }
         });
 
         // Now auto-assign to group based on admin's chosen level

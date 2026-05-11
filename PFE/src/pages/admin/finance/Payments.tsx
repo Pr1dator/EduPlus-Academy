@@ -8,10 +8,12 @@ import {
     Banknote,
     ChevronDown,
     CheckCircle2,
-    AlertCircle
+    AlertCircle,
+    Maximize2
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { adminService } from '../../../services/adminService';
+import { getImageUrl } from '../../../lib/utils';
 
 // Modal component for Facture
 const FactureModal = ({ isOpen, onClose, sub }: { isOpen: boolean, onClose: () => void, sub: any }) => {
@@ -49,12 +51,21 @@ const FactureModal = ({ isOpen, onClose, sub }: { isOpen: boolean, onClose: () =
                         </div>
                     ) : sub.paymentMethod === 'RIB' && sub.proofUrl ? (
                         <div className="space-y-4">
-                            <h4 className="text-sm font-bold text-heading">Preuve de virement envoyée</h4>
+                            <div className="flex items-center justify-between">
+                                <h4 className="text-sm font-bold text-heading">Preuve de virement envoyée</h4>
+                                <button
+                                    onClick={() => window.open(getImageUrl(sub.proofUrl), '_blank')}
+                                    className="flex items-center gap-2 px-4 py-2 rounded-xl bg-riot-teal/10 text-riot-teal hover:bg-riot-teal hover:text-riot-obsidian transition-all font-black text-[10px] uppercase tracking-widest border border-riot-teal/20"
+                                >
+                                    <Maximize2 size={14} />
+                                    Plein écran
+                                </button>
+                            </div>
                             <div className="rounded-xl overflow-hidden border border-divider">
                                 {sub.proofUrl.endsWith('.pdf') ? (
-                                    <iframe src={`http://localhost:3000${sub.proofUrl}`} className="w-full h-64" />
+                                    <iframe src={getImageUrl(sub.proofUrl)} className="w-full h-96" title="Facture PDF" />
                                 ) : (
-                                    <img src={`http://localhost:3000${sub.proofUrl}`} alt="Preuve" className="w-full max-h-[60vh] object-contain bg-black/20" />
+                                    <img src={getImageUrl(sub.proofUrl)} alt="Preuve" className="w-full max-h-[60vh] object-contain bg-black/20" />
                                 )}
                             </div>
                         </div>

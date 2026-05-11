@@ -174,8 +174,8 @@ const VerifyPage: React.FC = () => {
         setLoading(true);
         try {
             const formData = new FormData();
-            formData.append('image', ribFile);
-            const uploadRes = await api.post('/upload/image', formData, {
+            formData.append('file', ribFile);
+            const uploadRes = await api.post('/upload', formData, {
                 headers: { 'Content-Type': 'multipart/form-data' }
             });
 

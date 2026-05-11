@@ -13,6 +13,7 @@ import {
     X
 } from 'lucide-react';
 import { testService } from '../../../services/testService';
+import { getImageUrl } from '../../../lib/utils';
 import { toast } from 'react-hot-toast';
 
 interface PendingAttempt {
@@ -139,7 +140,7 @@ const AdminPendingReviews: React.FC = () => {
                     </div>
                     {selectedAttempt.pdfUrl && (
                         <a
-                            href={`${import.meta.env.VITE_API_URL?.replace('/api', '')}/${selectedAttempt.pdfUrl}`}
+                            href={getImageUrl(selectedAttempt.pdfUrl)}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="px-6 py-3 rounded-2xl bg-card border border-divider text-body font-bold text-xs uppercase tracking-widest hover:text-heading hover:border-logo-blue transition-all flex items-center gap-2"

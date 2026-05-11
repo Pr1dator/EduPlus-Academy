@@ -19,6 +19,8 @@ import {
     getStudentQuizDetail,
     submitQuiz,
     getAssignmentOptions,
+    getPendingQuizReviews,
+    reviewQuizAttempt,
 } from '../controllers/quiz.controller';
 
 const router = Router();
@@ -52,6 +54,10 @@ router.get('/student/list', authMiddleware, getStudentQuizzes);
 router.get('/student/course/:courseId', authMiddleware, getStudentCourseQuizzes);
 router.get('/student/:id', authMiddleware, getStudentQuizDetail);
 router.post('/student/submit', authMiddleware, submitQuiz);
+
+// Review endpoints (must be before /:id to avoid route conflicts)
+router.get('/reviews/pending', authMiddleware, getPendingQuizReviews);
+router.post('/reviews/:attemptId', authMiddleware, reviewQuizAttempt);
 
 // Trainer endpoints
 router.get('/options', authMiddleware, getAssignmentOptions);

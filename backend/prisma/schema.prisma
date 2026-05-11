@@ -192,7 +192,7 @@ model LanguageTestResult {
   id               Int       @id @default(autoincrement())
   userId           Int
   language         String
-  score            Int?
+  score            Float?
   assignedLevel    String?
   status           String    @default("COMPLETED")
   answers          String?
@@ -200,7 +200,7 @@ model LanguageTestResult {
   reviewedById     Int?
   reviewedAt       DateTime?
   reviewerComments String?
-  finalScore       Int?
+  finalScore       Float?
   verifiedAt       DateTime?
   user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   reviewedBy       User?     @relation("TestReviewer", fields: [reviewedById], references: [id])
@@ -263,7 +263,7 @@ model QuizAttempt {
   id               Int       @id @default(autoincrement())
   userId           Int
   quizId           Int
-  score            Int?
+  score            Float?
   totalQuestions   Int
   answers          String?
   status           String    @default("COMPLETED")
@@ -271,7 +271,7 @@ model QuizAttempt {
   reviewedById     Int?
   reviewedAt       DateTime?
   reviewerComments String?
-  finalScore       Int?
+  finalScore       Float?
   openEndedScores  String?
   startedAt        DateTime  @default(now())
   completedAt      DateTime?

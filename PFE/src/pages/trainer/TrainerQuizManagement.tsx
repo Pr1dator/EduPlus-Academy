@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     Plus, Trash2, Edit3, X, Save, FileText, Sparkles,
-    Clock, Users, BookOpen, Loader2, Eye, EyeOff, Bot, BarChart3
+    Clock, Users, BookOpen, Loader2, Eye, EyeOff, Bot, BarChart3, Hourglass
 } from 'lucide-react';
 import { quizService } from '../../services/quizService';
 import { toast } from 'react-hot-toast';
@@ -57,6 +57,7 @@ const TrainerQuizManagement: React.FC = () => {
     // AI generation
     const [aiLoading, setAiLoading] = useState(false);
     const [aiQuestionCount, setAiQuestionCount] = useState(10);
+    const [aiOpenEndedCount, setAiOpenEndedCount] = useState(0);
 
     // Quiz type
     const [newQuizType, setNewQuizType] = useState<'COURSE' | 'GENERAL'>('GENERAL');
@@ -135,12 +136,13 @@ const TrainerQuizManagement: React.FC = () => {
         } catch { toast.error('Erreur de suppression'); }
     };
 
-    const handleAddQuestion = async () => {
+    const handleAddQuestion = async (type: 'QCM' | 'OPEN_ENDED' = 'QCM') => {
         if (!selectedQuiz) return;
         try {
             const res = await quizService.addQuestion(selectedQuiz.id, {
-                questionText: 'Nouvelle Question ?',
-                options: ['Option A', 'Option B', 'Option C', 'Option D'],
+                questionText: type === 'OPEN_ENDED' ? 'Nouvelle Question Ouverte ?' : 'Nouvelle Question ?',
+                questionType: type,
+                options: type === 'OPEN_ENDED' ? [] : ['Option A', 'Option B', 'Option C', 'Option D'],
                 correctOption: 0,
                 order: (selectedQuiz.questions?.length || 0) + 1,
             });
@@ -182,7 +184,7 @@ const TrainerQuizManagement: React.FC = () => {
         if (!file || !selectedQuiz) return;
         try {
             setAiLoading(true);
-            const res = await quizService.generateFromPdf(selectedQuiz.id, file, aiQuestionCount, 'fr');
+            const res = await quizService.generateFromPdf(selectedQuiz.id, file, aiQuestionCount, aiOpenEndedCount, 'fr');
             toast.success(res.message || 'Questions générées par IA !');
             handleSelectQuiz(selectedQuiz);
         } catch (err: any) {
@@ -324,9 +326,20 @@ const TrainerQuizManagement: React.FC = () => {
                                             value={aiQuestionCount}
                                             onChange={(e) => setAiQuestionCount(parseInt(e.target.value))}
                                             className="bg-elevated border border-divider rounded-xl px-3 py-2.5 text-heading text-xs font-bold appearance-none"
+                                            title="Nombre de QCM"
                                         >
                                             {[5, 10, 15, 20].map(n => (
-                                                <option key={n} value={n}>{n} Q</option>
+                                                <option key={n} value={n}>{n} QCM</option>
+                                            ))}
+                                        </select>
+                                        <select
+                                            value={aiOpenEndedCount}
+                                            onChange={(e) => setAiOpenEndedCount(parseInt(e.target.value))}
+                                            className="bg-elevated border border-divider rounded-xl px-3 py-2.5 text-heading text-xs font-bold appearance-none"
+                                            title="Nombre de questions ouvertes"
+                                        >
+                                            {[0, 2, 3, 5, 8].map(n => (
+                                                <option key={n} value={n}>{n} Ouv.</option>
                                             ))}
                                         </select>
                                         <label className={`flex items-center gap-2 bg-purple-500/10 border border-purple-500/20 text-purple-400 font-black py-2.5 px-5 rounded-xl hover:bg-purple-500/20 transition-all text-xs cursor-pointer uppercase tracking-tighter ${aiLoading ? 'opacity-50 pointer-events-none' : ''}`}>
@@ -348,13 +361,21 @@ const TrainerQuizManagement: React.FC = () => {
                                         {selectedQuiz.isPublished ? 'Dépublier' : 'Publier'}
                                     </button>
 
-                                    {/* Add Question */}
-                                    <button
-                                        onClick={handleAddQuestion}
-                                        className="flex items-center gap-2 bg-card border border-divider text-heading font-black py-2.5 px-5 rounded-xl hover:bg-elevated transition-all text-xs uppercase tracking-tighter"
-                                    >
-                                        <Plus size={14} /> Question
-                                    </button>
+                                    {/* Add Question Buttons */}
+                                    <div className="flex items-center gap-2">
+                                        <button
+                                            onClick={() => handleAddQuestion('QCM')}
+                                            className="flex items-center gap-2 bg-card border border-divider text-heading font-black py-2.5 px-5 rounded-xl hover:bg-elevated transition-all text-xs uppercase tracking-tighter"
+                                        >
+                                            <Plus size={14} /> QCM
+                                        </button>
+                                        <button
+                                            onClick={() => handleAddQuestion('OPEN_ENDED')}
+                                            className="flex items-center gap-2 bg-purple-500/10 border border-purple-500/20 text-purple-400 font-black py-2.5 px-5 rounded-xl hover:bg-purple-500/20 transition-all text-xs uppercase tracking-tighter"
+                                        >
+                                            <Plus size={14} /> Ouverte
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
 
@@ -435,11 +456,15 @@ const TrainerQuizManagement: React.FC = () => {
                                         {selectedQuiz.attempts.map((a: any) => (
                                             <div key={a.user.id} className="flex items-center justify-between text-sm">
                                                 <span className="font-bold text-heading">{a.user.fullName}</span>
-                                                <span className={`font-black ${a.score !== null
-                                                    ? (a.score / a.totalQuestions >= 0.7 ? 'text-emerald-500' : a.score / a.totalQuestions >= 0.5 ? 'text-logo-yellow' : 'text-red-400')
+                                                <span className={`font-black ${ (a.finalScore ?? a.score) !== null
+                                                    ? ((a.finalScore ?? a.score) / a.totalQuestions >= 0.7 ? 'text-emerald-500' : (a.finalScore ?? a.score) / a.totalQuestions >= 0.5 ? 'text-logo-yellow' : 'text-red-400')
                                                     : 'text-subtle'
                                                     }`}>
-                                                    {a.score !== null ? `${a.score}/${a.totalQuestions}` : 'En cours'}
+                                                    {a.status === 'PENDING_REVIEW' ? (
+                                                        <span className="flex items-center gap-1 text-logo-blue">
+                                                            <Hourglass size={10} className="animate-pulse" /> Correction
+                                                        </span>
+                                                    ) : (a.finalScore ?? a.score) !== null ? `${a.finalScore ?? a.score}/${a.totalQuestions}` : 'En cours'}
                                                 </span>
                                             </div>
                                         ))}
@@ -459,7 +484,15 @@ const TrainerQuizManagement: React.FC = () => {
                                             }`}
                                     >
                                         <div className="flex justify-between items-center mb-4">
-                                            <span className="text-xs font-black text-logo-yellow uppercase tracking-[0.3em]"># {idx + 1}</span>
+                                            <div className="flex items-center gap-2">
+                                                <span className="text-xs font-black text-logo-yellow uppercase tracking-[0.3em]"># {idx + 1}</span>
+                                                <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase ${q.questionType === 'OPEN_ENDED'
+                                                    ? 'bg-purple-500/15 text-purple-400 border border-purple-500/20'
+                                                    : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                                                    }`}>
+                                                    {q.questionType === 'OPEN_ENDED' ? 'Question Ouverte' : 'QCM'}
+                                                </span>
+                                            </div>
                                             <div className="flex items-center gap-2">
                                                 {editingQuestionId === q.id ? (
                                                     <>
@@ -485,51 +518,60 @@ const TrainerQuizManagement: React.FC = () => {
                                                         className="w-full bg-elevated border border-divider rounded-xl px-4 py-3 text-heading focus:border-logo-yellow transition-all text-sm font-bold min-h-[80px]"
                                                     />
                                                 </div>
-                                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                                    {editBuffer.options.map((opt: string, optIdx: number) => (
-                                                        <div key={optIdx} className="space-y-2">
-                                                            <div className="flex items-center justify-between">
-                                                                <label className="text-xs font-black text-subtle uppercase tracking-widest">Option {optIdx + 1}</label>
-                                                                <button
-                                                                    onClick={() => setEditBuffer({ ...editBuffer, correctOption: optIdx })}
-                                                                    className={`text-[11px] font-black px-2 py-0.5 rounded-full border transition-all ${editBuffer.correctOption === optIdx
-                                                                        ? 'bg-emerald-500/20 border-emerald-500 text-emerald-500'
-                                                                        : 'bg-card border-divider text-slate-600'
-                                                                        }`}
-                                                                >
-                                                                    CORRECTE
-                                                                </button>
+                                                {(editBuffer.questionType || 'QCM') === 'QCM' ? (
+                                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                                        {editBuffer.options.map((opt: string, optIdx: number) => (
+                                                            <div key={optIdx} className="space-y-2">
+                                                                <div className="flex items-center justify-between">
+                                                                    <label className="text-xs font-black text-subtle uppercase tracking-widest">Option {optIdx + 1}</label>
+                                                                    <button
+                                                                        onClick={() => setEditBuffer({ ...editBuffer, correctOption: optIdx })}
+                                                                        className={`text-[11px] font-black px-2 py-0.5 rounded-full border transition-all ${editBuffer.correctOption === optIdx
+                                                                            ? 'bg-emerald-500/20 border-emerald-500 text-emerald-500'
+                                                                            : 'bg-card border-divider text-slate-600'
+                                                                            }`}
+                                                                    >
+                                                                        CORRECTE
+                                                                    </button>
+                                                                </div>
+                                                                <input
+                                                                    type="text"
+                                                                    value={opt}
+                                                                    onChange={(e) => {
+                                                                        const newOpts = [...editBuffer.options];
+                                                                        newOpts[optIdx] = e.target.value;
+                                                                        setEditBuffer({ ...editBuffer, options: newOpts });
+                                                                    }}
+                                                                    className="w-full bg-riot-obsidian border border-divider-soft rounded-xl px-4 py-3 text-heading focus:border-logo-yellow transition-all text-xs"
+                                                                />
                                                             </div>
-                                                            <input
-                                                                type="text"
-                                                                value={opt}
-                                                                onChange={(e) => {
-                                                                    const newOpts = [...editBuffer.options];
-                                                                    newOpts[optIdx] = e.target.value;
-                                                                    setEditBuffer({ ...editBuffer, options: newOpts });
-                                                                }}
-                                                                className="w-full bg-riot-obsidian border border-divider-soft rounded-xl px-4 py-3 text-heading focus:border-logo-yellow transition-all text-xs"
-                                                            />
-                                                        </div>
-                                                    ))}
-                                                </div>
+                                                        ))}
+                                                    </div>
+                                                ) : (<div></div>)}
                                             </div>
                                         ) : (
                                             <div>
                                                 <p className="text-heading font-black mb-4 text-lg italic tracking-tight">{q.questionText}</p>
-                                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                                    {q.options.map((opt: string, optIdx: number) => (
-                                                        <div
-                                                            key={optIdx}
-                                                            className={`p-3 rounded-xl border text-sm font-bold transition-all ${optIdx === q.correctOption
-                                                                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-500'
-                                                                : 'bg-card border-divider-soft text-subtle'
-                                                                }`}
-                                                        >
-                                                            <span className="opacity-30 mr-2">{String.fromCharCode(65 + optIdx)}.</span> {opt}
-                                                        </div>
-                                                    ))}
-                                                </div>
+                                                {q.questionType === 'OPEN_ENDED' ? (
+                                                    <div className="p-4 rounded-xl bg-purple-500/5 border border-purple-500/15">
+                                                        <p className="text-purple-400 text-xs font-black uppercase tracking-widest">Réponse libre attendue</p>
+                                                        <p className="text-subtle text-sm font-medium mt-1">L'étudiant répondra par texte. Correction manuelle requise.</p>
+                                                    </div>
+                                                ) : (
+                                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                                        {q.options.map((opt: string, optIdx: number) => (
+                                                            <div
+                                                                key={optIdx}
+                                                                className={`p-3 rounded-xl border text-sm font-bold transition-all ${optIdx === q.correctOption
+                                                                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-500'
+                                                                    : 'bg-card border-divider-soft text-subtle'
+                                                                    }`}
+                                                            >
+                                                                <span className="opacity-30 mr-2">{String.fromCharCode(65 + optIdx)}.</span> {opt}
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                )}
                                             </div>
                                         )}
                                     </motion.div>
@@ -540,8 +582,11 @@ const TrainerQuizManagement: React.FC = () => {
                                         <p className="text-subtle font-bold text-lg mb-2">Aucune question</p>
                                         <p className="text-slate-600 text-sm mb-6">Ajoutez manuellement ou importez un PDF pour générer avec l'IA</p>
                                         <div className="flex items-center justify-center gap-4">
-                                            <button onClick={handleAddQuestion} className="px-6 py-3 bg-card border border-divider rounded-xl font-black text-xs uppercase tracking-tighter hover:bg-elevated transition-all">
-                                                <Plus size={14} className="inline mr-2" /> Manuelle
+                                            <button onClick={() => handleAddQuestion('QCM')} className="px-6 py-3 bg-card border border-divider rounded-xl font-black text-xs uppercase tracking-tighter hover:bg-elevated transition-all">
+                                                <Plus size={14} className="inline mr-2" /> QCM Manuelle
+                                            </button>
+                                            <button onClick={() => handleAddQuestion('OPEN_ENDED')} className="px-6 py-3 bg-purple-500/10 border border-purple-500/20 text-purple-400 rounded-xl font-black text-xs uppercase tracking-tighter hover:bg-purple-500/20 transition-all">
+                                                <Plus size={14} className="inline mr-2" /> Question Ouverte
                                             </button>
                                             <label className="px-6 py-3 bg-purple-500/10 border border-purple-500/20 text-purple-400 rounded-xl font-black text-xs uppercase tracking-tighter cursor-pointer hover:bg-purple-500/20 transition-all">
                                                 <Sparkles size={14} className="inline mr-2" /> IA depuis PDF

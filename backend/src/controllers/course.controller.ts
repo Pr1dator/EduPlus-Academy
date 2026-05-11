@@ -183,7 +183,7 @@ export const getStudentCourseWhereClause = async (userId: number) => {
     };
 };
 
-export const getCourses = async (req: any, res: Response) => {
+export const getCourses = async (req: AuthRequest, res: Response) => {
     try {
         const { levelId, groupId, subject, type, languageLevel, category, language, authorId, title } = req.query;
         const user = req.user; // From authMiddleware
@@ -291,7 +291,16 @@ export const getCourses = async (req: any, res: Response) => {
                     where: { isPublished: true, type: 'COURSE' },
                     include: {
                         attempts: {
-                            where: { userId: user.userId }
+                            where: { userId: user.userId },
+                            select: {
+                                id: true,
+                                score: true,
+                                finalScore: true,
+                                totalQuestions: true,
+                                status: true,
+                                completedAt: true,
+                                reviewerComments: true
+                            }
                         }
                     }
                 } : false
@@ -306,7 +315,7 @@ export const getCourses = async (req: any, res: Response) => {
     }
 };
 
-export const getCourseById = async (req: Request, res: Response) => {
+export const getCourseById = async (req: AuthRequest, res: Response) => {
     try {
         const { id } = req.params;
         const parsedId = parseInt(id as string);
@@ -329,7 +338,25 @@ export const getCourseById = async (req: Request, res: Response) => {
                         }
                     }
                 },
-                level: true
+                level: true,
+                quizzes: {
+                    where: { isPublished: true, type: 'COURSE' },
+                    include: {
+                        attempts: {
+                            where: req.user?.role === 'STUDENT' ? { userId: req.user.userId } : undefined,
+                            select: {
+                                id: true,
+                                userId: true,
+                                score: true,
+                                finalScore: true,
+                                totalQuestions: true,
+                                status: true,
+                                completedAt: true,
+                                reviewerComments: true
+                            }
+                        }
+                    }
+                }
             }
         });
 

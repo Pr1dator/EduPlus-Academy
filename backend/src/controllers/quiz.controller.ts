@@ -158,14 +158,15 @@ export const deleteQuiz = async (req: AuthRequest, res: Response) => {
 export const addQuestion = async (req: AuthRequest, res: Response) => {
     try {
         const { quizId } = req.params;
-        const { questionText, options, correctOption, order } = req.body;
+        const { questionText, questionType, options, correctOption, order } = req.body;
 
         const question = await prisma.quizQuestion.create({
             data: {
                 quizId: parseInt(quizId as string),
                 questionText,
-                options,
-                correctOption,
+                questionType: questionType || 'QCM',
+                options: questionType === 'OPEN_ENDED' ? [] : options,
+                correctOption: questionType === 'OPEN_ENDED' ? 0 : correctOption,
                 order: order || 0,
             },
         });
@@ -179,14 +180,15 @@ export const addQuestion = async (req: AuthRequest, res: Response) => {
 export const updateQuestion = async (req: AuthRequest, res: Response) => {
     try {
         const { id } = req.params;
-        const { questionText, options, correctOption, order } = req.body;
+        const { questionText, questionType, options, correctOption, order } = req.body;
 
         const question = await prisma.quizQuestion.update({
             where: { id: parseInt(id as string) },
             data: {
                 questionText,
-                options,
-                correctOption,
+                questionType: questionType || undefined,
+                options: questionType === 'OPEN_ENDED' ? [] : options,
+                correctOption: questionType === 'OPEN_ENDED' ? 0 : correctOption,
                 order: order !== undefined ? order : undefined,
             },
         });
@@ -214,7 +216,7 @@ export const generateFromPdf = async (req: AuthRequest, res: Response) => {
     try {
         const { quizId } = req.params;
         const file = req.file;
-        const { numberOfQuestions, language } = req.body;
+        const { qcmCount, openEndedCount, numberOfQuestions, language } = req.body;
 
         if (!file) {
             return res.status(400).json({ status: 'error', message: 'No file uploaded' });
@@ -232,9 +234,13 @@ export const generateFromPdf = async (req: AuthRequest, res: Response) => {
             });
         }
 
+        const resolvedQcmCount = parseInt(qcmCount) || parseInt(numberOfQuestions) || 10;
+        const resolvedOpenEndedCount = parseInt(openEndedCount) || 0;
+
         const questions = await generateQuizFromText(
             textContent,
-            parseInt(numberOfQuestions) || 10,
+            resolvedQcmCount,
+            resolvedOpenEndedCount,
             language || 'fr'
         );
 
@@ -246,6 +252,7 @@ export const generateFromPdf = async (req: AuthRequest, res: Response) => {
                     data: {
                         quizId: parseInt(quizId as string),
                         questionText: q.questionText,
+                        questionType: q.questionType || 'QCM',
                         options: q.options,
                         correctOption: q.correctOption,
                         order: existingCount + idx + 1,
@@ -301,10 +308,10 @@ export const getQuizAnalytics = async (req: AuthRequest, res: Response) => {
         const totalAttempts = completedAttempts.length;
         const totalQuestionsCount = quiz.questions.length || 1;
 
-        const totalScore = completedAttempts.reduce((sum, a) => sum + (a.score || 0), 0);
+        const totalScore = completedAttempts.reduce((sum, a) => sum + ((a.finalScore ?? a.score) || 0), 0);
         const avgScore = totalAttempts > 0 ? Math.round((totalScore / totalAttempts) * 10) / 10 : 0;
         const avgPercentage = totalAttempts > 0 ? Math.round((totalScore / (totalAttempts * totalQuestionsCount)) * 100) : 0;
-        const passCount = completedAttempts.filter(a => (a.score || 0) / a.totalQuestions >= 0.7).length;
+        const passCount = completedAttempts.filter(a => ((a.finalScore ?? a.score) || 0) / a.totalQuestions >= 0.7).length;
         const passRate = totalAttempts > 0 ? Math.round((passCount / totalAttempts) * 100) : 0;
 
         const questionStats = quiz.questions.map(q => {
@@ -328,7 +335,8 @@ export const getQuizAnalytics = async (req: AuthRequest, res: Response) => {
 
         const distribution = { excellent: 0, good: 0, average: 0, poor: 0 };
         completedAttempts.forEach(a => {
-            const pct = ((a.score || 0) / a.totalQuestions) * 100;
+            const currentScore = a.finalScore ?? a.score ?? 0;
+            const pct = (currentScore / a.totalQuestions) * 100;
             if (pct >= 80) distribution.excellent++;
             else if (pct >= 60) distribution.good++;
             else if (pct >= 40) distribution.average++;
@@ -382,7 +390,7 @@ export const getStudentQuizzes = async (req: AuthRequest, res: Response) => {
                 course: { select: { title: true } },
                 attempts: {
                     where: { userId },
-                    select: { score: true, totalQuestions: true, completedAt: true },
+                    select: { score: true, finalScore: true, reviewerComments: true, totalQuestions: true, completedAt: true, status: true },
                 },
             },
             orderBy: { createdAt: 'desc' },
@@ -412,7 +420,7 @@ export const getStudentCourseQuizzes = async (req: AuthRequest, res: Response) =
                 course: { select: { title: true } },
                 attempts: {
                     where: { userId },
-                    select: { score: true, totalQuestions: true, completedAt: true },
+                    select: { score: true, finalScore: true, reviewerComments: true, totalQuestions: true, completedAt: true, status: true },
                 },
             },
             orderBy: { createdAt: 'desc' },
@@ -435,7 +443,7 @@ export const getStudentQuizDetail = async (req: AuthRequest, res: Response) => {
             include: {
                 questions: {
                     orderBy: { order: 'asc' },
-                    select: { id: true, questionText: true, options: true, order: true },
+                    select: { id: true, questionText: true, options: true, order: true, questionType: true },
                 },
                 author: { select: { fullName: true } },
                 _count: { select: { questions: true } },
@@ -483,12 +491,19 @@ export const submitQuiz = async (req: AuthRequest, res: Response) => {
             return res.status(400).json({ status: 'error', message: 'Quiz déjà soumis' });
         }
 
+        // Only auto-score QCM questions
         let score = 0;
-        quiz.questions.forEach(q => {
+        const qcmQuestions = quiz.questions.filter(q => q.questionType === 'QCM');
+        const openEndedQuestions = quiz.questions.filter(q => q.questionType === 'OPEN_ENDED');
+
+        qcmQuestions.forEach(q => {
             if (answers[q.id] === q.correctOption) {
                 score++;
             }
         });
+
+        const hasOpenEnded = openEndedQuestions.length > 0;
+        const status = hasOpenEnded ? 'PENDING_REVIEW' : 'COMPLETED';
 
         const attempt = await prisma.quizAttempt.upsert({
             where: { userId_quizId: { userId, quizId } },
@@ -496,6 +511,7 @@ export const submitQuiz = async (req: AuthRequest, res: Response) => {
                 score,
                 totalQuestions: quiz.questions.length,
                 answers: JSON.stringify(answers),
+                status,
                 completedAt: new Date(),
             },
             create: {
@@ -504,6 +520,7 @@ export const submitQuiz = async (req: AuthRequest, res: Response) => {
                 score,
                 totalQuestions: quiz.questions.length,
                 answers: JSON.stringify(answers),
+                status,
                 completedAt: new Date(),
             },
         });
@@ -514,11 +531,83 @@ export const submitQuiz = async (req: AuthRequest, res: Response) => {
                 score,
                 totalQuestions: quiz.questions.length,
                 percentage: Math.round((score / quiz.questions.length) * 100),
+                reviewStatus: status,
+                qcmQuestions: qcmQuestions.length,
+                openEndedQuestions: openEndedQuestions.length,
             },
         });
     } catch (error) {
         console.error('submitQuiz error:', error);
         res.status(500).json({ status: 'error', message: 'Failed to submit quiz' });
+    }
+};
+
+// --- QUIZ REVIEW (Trainer) ---
+
+export const getPendingQuizReviews = async (req: AuthRequest, res: Response) => {
+    try {
+        const trainerId = req.user!.userId;
+
+        const attempts = await prisma.quizAttempt.findMany({
+            where: {
+                status: 'PENDING_REVIEW',
+                quiz: { authorId: trainerId },
+            },
+            include: {
+                user: { select: { id: true, fullName: true, email: true } },
+                quiz: {
+                    include: {
+                        questions: { orderBy: { order: 'asc' } },
+                    },
+                },
+            },
+            orderBy: { completedAt: 'desc' },
+        });
+
+        // Parse answers from JSON string
+        const parsed = attempts.map(a => ({
+            ...a,
+            answers: typeof a.answers === 'string' ? JSON.parse(a.answers) : (a.answers || {}),
+        }));
+
+        res.status(200).json({ status: 'success', data: parsed });
+    } catch (error) {
+        console.error('getPendingQuizReviews error:', error);
+        res.status(500).json({ status: 'error', message: 'Failed to fetch pending reviews' });
+    }
+};
+
+export const reviewQuizAttempt = async (req: AuthRequest, res: Response) => {
+    try {
+        const { attemptId } = req.params;
+        const reviewerId = req.user!.userId;
+        const { openEndedScores, reviewerComments, finalScore } = req.body;
+
+        const attempt = await prisma.quizAttempt.findUnique({
+            where: { id: parseInt(attemptId as string) },
+            include: { quiz: true },
+        });
+
+        if (!attempt) return res.status(404).json({ status: 'error', message: 'Attempt not found' });
+        if (attempt.quiz.authorId !== reviewerId) return res.status(403).json({ status: 'error', message: 'Non autorisé' });
+        if (attempt.status !== 'PENDING_REVIEW') return res.status(400).json({ status: 'error', message: 'Déjà corrigé' });
+
+        await prisma.quizAttempt.update({
+            where: { id: parseInt(attemptId as string) },
+            data: {
+                status: 'REVIEWED',
+                finalScore: finalScore !== undefined ? finalScore : undefined,
+                openEndedScores: openEndedScores ? JSON.stringify(openEndedScores) : undefined,
+                reviewerComments: reviewerComments || undefined,
+                reviewedById: reviewerId,
+                reviewedAt: new Date(),
+            },
+        });
+
+        res.status(200).json({ status: 'success', message: 'Correction soumise' });
+    } catch (error) {
+        console.error('reviewQuizAttempt error:', error);
+        res.status(500).json({ status: 'error', message: 'Failed to submit review' });
     }
 };
 

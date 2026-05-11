@@ -735,20 +735,27 @@ export const getRecommendations = async (req: AuthRequest, res: Response) => {
         const enrolledCourses = allCoursesProgress.filter(c => c.completedLessons > 0);
         const startedCourseIds = new Set(enrolledCourses.map(c => c.id));
 
-        // 4. Get quiz results
+        // 4. Get quiz results (exclude pending reviews from score calculation for accuracy)
         const quizAttempts = await prisma.quizAttempt.findMany({
-            where: { userId, completedAt: { not: null } },
+            where: {
+                userId,
+                completedAt: { not: null },
+                status: { in: ['COMPLETED', 'REVIEWED'] }
+            },
             include: {
                 quiz: { select: { title: true, course: { select: { subject: true, language: true, category: true } } } }
             }
         });
 
-        const quizResults = quizAttempts.map(a => ({
-            quizTitle: a.quiz.title,
-            score: a.score || 0,
-            total: a.totalQuestions,
-            subject: a.quiz.course?.subject || a.quiz.course?.language || a.quiz.course?.category || 'Général'
-        }));
+        const quizResults = quizAttempts.map(a => {
+            const currentScore = a.finalScore !== null ? a.finalScore : (a.score || 0);
+            return {
+                quizTitle: a.quiz.title,
+                score: currentScore,
+                total: a.totalQuestions,
+                subject: a.quiz.course?.subject || a.quiz.course?.language || a.quiz.course?.category || 'Général'
+            };
+        });
 
         // 5. Identify weak/strong areas
         const subjectScores: Record<string, { total: number; scored: number; count: number }> = {};

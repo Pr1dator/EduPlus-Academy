@@ -19,6 +19,7 @@ import CourseConsultation from '../student/CourseConsultation';
 import CourseManagementLanding from './CourseManagementLanding';
 import TrainerLiveSessions from './TrainerLiveSessions';
 import TrainerQuizManagement from './TrainerQuizManagement';
+import PendingReviews from './PendingReviews';
 import NotificationCenter from '../shared/NotificationCenter';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../lib/api';
@@ -369,6 +370,8 @@ const TrainerDashboard: React.FC = () => {
                 );
             case 'quizzes':
                 return <TrainerQuizManagement />;
+            case 'pending_reviews':
+                return <PendingReviews />;
             case 'live_sessions':
                 return (
                     <TrainerLiveSessions

@@ -113,7 +113,7 @@ const StudentDashboard: React.FC = () => {
             .filter((sub: any) => {
                 const cat = sub.pack?.category;
                 const isLanguage = cat === 'Language' || cat === 'Langues';
-                const isAccepted = sub.status === 'ACTIVE';
+                const isAccepted = sub.status === 'ACTIVE' || sub.status === 'PENDING';
                 return isLanguage && isAccepted;
             })
             .map((sub: any) => {
@@ -131,7 +131,6 @@ const StudentDashboard: React.FC = () => {
     // Filter out languages already tested (exclude PENDING_REVIEW from "completed")
     const remainingLanguages = React.useMemo(() => {
         const testedLanguages = user?.testResults
-            ?.filter((r: any) => r.status !== 'PENDING_REVIEW')
             ?.map((r: any) => r.language) || [];
         return Array.from(new Set(requiredLanguages.filter(lang => !testedLanguages.includes(lang as any))));
     }, [requiredLanguages, user?.testResults]);

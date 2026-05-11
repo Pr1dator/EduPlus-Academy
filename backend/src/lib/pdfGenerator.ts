@@ -101,7 +101,7 @@ export const generateSubmissionPdf = async (params: GeneratePdfParams): Promise<
 
         const openEndedCount = questions.filter(q => q.questionType === 'OPEN_ENDED').length;
         if (openEndedCount > 0) {
-            doc.font('Helvetica-Bold').fillColor('#CC6600').text(`⏳ ${openEndedCount} question(s) ouverte(s) en attente de correction manuelle`);
+            doc.font('Helvetica-Bold').fillColor('#CC6600').text(`${openEndedCount} question(s) ouverte(s) en attente de correction manuelle`);
         }
         doc.fillColor('#000000').moveDown(1);
 
@@ -138,25 +138,32 @@ export const generateSubmissionPdf = async (params: GeneratePdfParams): Promise<
                 q.options.forEach((opt, optIdx) => {
                     const isSelected = answer === optIdx;
                     const isCorrect = optIdx === q.correctOption;
-                    let prefix = '○';
-                    let color = '#444444';
+                    let marker = '[ ]';
+                    let statusText = '';
+                    let color = '#64748b'; // text-subtle
 
                     if (isSelected && isCorrect) {
-                        prefix = '✓';
-                        color = '#22AA44';
+                        marker = '[X]';
+                        statusText = '  (Correct)';
+                        color = '#10b981'; // emerald-500
                     } else if (isSelected && !isCorrect) {
-                        prefix = '✗';
-                        color = '#CC3333';
+                        marker = '[X]';
+                        statusText = '  (Incorrect)';
+                        color = '#ef4444'; // red-500
                     } else if (isCorrect) {
-                        prefix = '●';
-                        color = '#22AA44';
+                        marker = '[ ]';
+                        statusText = '  (Réponse attendue)';
+                        color = '#10b981'; // emerald-500
+                    } else if (isSelected) {
+                        marker = '[X]';
+                        color = '#3b82f6'; // blue-500
                     }
 
                     doc
-                        .fontSize(10)
+                        .fontSize(9)
                         .fillColor(color)
                         .font(isSelected ? 'Helvetica-Bold' : 'Helvetica')
-                        .text(`  ${prefix}  ${opt}`);
+                        .text(`    ${marker} ${opt}${statusText}`);
                 });
             } else {
                 // Open-ended: show student's text response
