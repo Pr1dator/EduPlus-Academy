@@ -12,8 +12,8 @@ import {
     Calendar
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useLiveSession } from '../../context/LiveSessionContext';
 import api from '../../lib/api';
-import JitsiRoom from '../../components/live/JitsiRoom';
 import { getImageUrl, formatSessionDate } from '../../lib/utils';
 
 interface LiveSessionData {
@@ -39,10 +39,11 @@ interface LiveSessionData {
 
 const StudentLiveSessions: React.FC = () => {
     const { user } = useAuth();
+    const { activeSession, joinSession, setMinimized, setIsLiveViewActive } = useLiveSession();
     const [sessions, setSessions] = useState<LiveSessionData[]>([]);
     const [loading, setLoading] = useState(true);
     const [view, setView] = useState<'list' | 'live' | 'recording'>('list');
-    const [activeSession, setActiveSession] = useState<LiveSessionData | null>(null);
+    const [recordingSession, setRecordingSession] = useState<LiveSessionData | null>(null);
     const [activeTab, setActiveTab] = useState<'active' | 'history'>('active');
 
     useEffect(() => {
@@ -58,10 +59,33 @@ const StudentLiveSessions: React.FC = () => {
         };
         fetchSessions();
 
+        const handleRefresh = () => fetchSessions();
+        window.addEventListener('eduplus:refresh-sessions', handleRefresh);
+
         // Poll for live sessions every 15s
         const interval = setInterval(fetchSessions, 15000);
-        return () => clearInterval(interval);
+        return () => {
+            clearInterval(interval);
+            window.removeEventListener('eduplus:refresh-sessions', handleRefresh);
+        };
     }, []);
+
+    // Sync context with view state
+    useEffect(() => {
+        if (view === 'live') {
+            setIsLiveViewActive(true);
+            setMinimized(false);
+        } else {
+            setIsLiveViewActive(false);
+        }
+    }, [view, setIsLiveViewActive, setMinimized]);
+
+    // Auto-return to list when session ends
+    useEffect(() => {
+        if (!activeSession && view === 'live') {
+            setView('list');
+        }
+    }, [activeSession, view]);
 
     const liveSessions = sessions.filter(s => s.status === 'LIVE');
     const scheduledSessions = sessions.filter(s => s.status === 'SCHEDULED');
@@ -77,14 +101,18 @@ const StudentLiveSessions: React.FC = () => {
         );
     }
 
-    // Watching live
+    // Watching live (The actual room is rendered in App.tsx via PersistentLiveRoom)
     if (view === 'live' && activeSession) {
         return (
             <div className="space-y-6">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-4">
                         <button
-                            onClick={() => { setView('list'); setActiveSession(null); }}
+                            onClick={() => { 
+                                setView('list'); 
+                                setMinimized(true); 
+                                setIsLiveViewActive(false);
+                            }}
                             className="p-2.5 rounded-xl bg-card border border-divider text-body hover:text-heading transition-colors"
                         >
                             <ArrowLeft className="w-4 h-4" />
@@ -102,35 +130,36 @@ const StudentLiveSessions: React.FC = () => {
                     </div>
                 </div>
 
-                <JitsiRoom
-                    roomName={activeSession.roomName}
-                    userName={user?.fullName || 'Étudiant'}
-                    isTrainer={false}
-                    onLeave={() => { setView('list'); setActiveSession(null); }}
-                />
+                {/* Placeholder for Jitsi - The PersistentLiveRoom will overlay this when maximized */}
+                <div className="w-full rounded-3xl bg-black/40 border border-divider-soft flex flex-col items-center justify-center gap-4 animate-pulse" style={{ height: '70vh' }}>
+                     <div className="w-16 h-16 rounded-full bg-logo-blue/10 flex items-center justify-center">
+                        <Video className="w-8 h-8 text-logo-blue" />
+                     </div>
+                     <p className="text-subtle font-black text-sm uppercase tracking-widest">Connexion au direct...</p>
+                </div>
             </div>
         );
     }
 
     // Watching recording
-    if (view === 'recording' && activeSession?.recordingUrl) {
-        const isExternalLink = activeSession.recordingUrl.startsWith('http');
-        const isVideoFile = /\.(mp4|webm|ogg|mov)$/i.test(activeSession.recordingUrl) || !isExternalLink;
+    if (view === 'recording' && recordingSession?.recordingUrl) {
+        const isExternalLink = recordingSession.recordingUrl.startsWith('http');
+        const isVideoFile = /\.(mp4|webm|ogg|mov)$/i.test(recordingSession.recordingUrl) || !isExternalLink;
 
         return (
             <div className="space-y-6">
                 <div className="flex items-center gap-4">
                     <button
-                        onClick={() => { setView('list'); setActiveSession(null); }}
+                        onClick={() => { setView('list'); setRecordingSession(null); }}
                         className="p-2.5 rounded-xl bg-card border border-divider text-body hover:text-heading transition-colors"
                     >
                         <ArrowLeft className="w-4 h-4" />
                     </button>
                     <div>
-                        <h2 className="text-2xl font-black text-heading">{activeSession.title}</h2>
+                        <h2 className="text-2xl font-black text-heading">{recordingSession.title}</h2>
                         <p className="text-subtle text-sm font-medium">
-                            Par {activeSession.trainer.fullName} · {activeSession.group.level.name} · {activeSession.group.pack?.name}
-                            {activeSession.endedAt && ` · ${new Date(activeSession.endedAt).toLocaleDateString()}`}
+                            Par {recordingSession.trainer.fullName} · {recordingSession.group.level.name} · {recordingSession.group.pack?.name}
+                            {recordingSession.endedAt && ` · ${new Date(recordingSession.endedAt).toLocaleDateString()}`}
                         </p>
                     </div>
                 </div>
@@ -138,7 +167,7 @@ const StudentLiveSessions: React.FC = () => {
                 {isVideoFile ? (
                     <div className="rounded-2xl border border-divider overflow-hidden bg-black">
                         <video
-                            src={isExternalLink ? activeSession.recordingUrl : getImageUrl(activeSession.recordingUrl)}
+                            src={isExternalLink ? recordingSession.recordingUrl : getImageUrl(recordingSession.recordingUrl)}
                             controls
                             className="w-full"
                             style={{ maxHeight: '70vh' }}
@@ -156,7 +185,7 @@ const StudentLiveSessions: React.FC = () => {
                             </p>
                         </div>
                         <a
-                            href={activeSession.recordingUrl}
+                            href={recordingSession.recordingUrl}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="px-8 py-4 rounded-2xl bg-logo-blue text-heading font-black text-sm hover:scale-[1.02] transition-all shadow-lg shadow-logo-blue/20 flex items-center gap-2"
@@ -242,7 +271,10 @@ const StudentLiveSessions: React.FC = () => {
                                         </div>
                                     </div>
                                     <button
-                                        onClick={() => { setActiveSession(session); setView('live'); }}
+                                        onClick={() => { 
+                                            joinSession(session); 
+                                            setView('live'); 
+                                        }}
                                         className="px-8 py-3.5 rounded-2xl bg-red-500 text-heading font-black text-sm hover:bg-red-600 transition-colors flex items-center gap-2 shadow-xl shadow-red-500/20 hover:scale-105 active:scale-95"
                                     >
                                         <Play className="w-5 h-5" /> Rejoindre le Direct
@@ -299,7 +331,7 @@ const StudentLiveSessions: React.FC = () => {
                                     whileHover={{ scale: 1.01 }}
                                     onClick={() => {
                                         if (session.recordingUrl) {
-                                            setActiveSession(session);
+                                            setRecordingSession(session);
                                             setView('recording');
                                         }
                                     }}

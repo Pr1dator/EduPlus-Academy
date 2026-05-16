@@ -12,8 +12,9 @@ import {
     Mail,
     User,
     Lock,
-    AlertTriangle,
-    RotateCcw
+    RotateCcw,
+    Ban,
+    AlertTriangle
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { adminService } from '../../../services/adminService';
@@ -912,14 +913,25 @@ const UserManagement = () => {
         }
     };
 
+    const handleToggleSuspension = async (user: any) => {
+        try {
+            const newStatus = !user.isSuspended;
+            await adminService.advancedUpdateUser(user.id, { isSuspended: newStatus });
+            setUsers(users.map(u => u.id === user.id ? { ...u, isSuspended: newStatus } : u));
+            toast.success(newStatus ? 'Compte suspendu' : 'Compte réactivé');
+        } catch (error) {
+            toast.error('Erreur lors du changement de statut');
+        }
+    };
+
     const handleToggleStatus = async (user: any) => {
         try {
             const newStatus = !user.isVerified;
-            await adminService.updateUser(user.id, { isVerified: newStatus });
+            await adminService.advancedUpdateUser(user.id, { isVerified: newStatus });
             setUsers(users.map(u => u.id === user.id ? { ...u, isVerified: newStatus } : u));
-            toast.success(newStatus ? 'Compte vérifié' : 'Compte suspendu');
+            toast.success(newStatus ? 'Profil vérifié et accepté' : 'Vérification annulée');
         } catch (error) {
-            toast.error('Erreur lors de la mise à jour du statut');
+            toast.error('Erreur lors du changement de statut');
         }
     };
 
@@ -1340,6 +1352,12 @@ const UserManagement = () => {
                                                 <div className={`w-1.5 h-1.5 rounded-full mr-2 ${user.isVerified ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.6)]' : 'bg-riot-red shadow-[0_0_8px_rgba(239,68,68,0.6)]'}`} />
                                                 <span className="text-xs font-bold text-heading/50 uppercase tracking-tighter">{user.isVerified ? 'Vérifié' : 'Non Vérifié'}</span>
                                             </div>
+                                            {user.isSuspended && (
+                                                <div className="flex items-center mt-1">
+                                                    <Ban size={10} className="text-riot-red mr-1" />
+                                                    <span className="text-[10px] font-black text-riot-red uppercase tracking-tighter">SUSPENDU</span>
+                                                </div>
+                                            )}
                                         </div>
                                     </td>
                                     <td className="py-7 px-8">
@@ -1356,7 +1374,13 @@ const UserManagement = () => {
                                                     action: () => handleToggleStatus(user)
                                                 },
                                                 { icon: Edit2, color: 'hover:text-riot-teal', label: 'Modifier', show: true, action: () => setEditingUser(user) },
-                                                { icon: user.isVerified ? ShieldCheck : ShieldAlert, color: user.isVerified ? 'hover:text-emerald-500' : 'hover:text-riot-red', show: user.role !== 'STUDENT' || user.isVerified, label: 'Statut', action: () => handleToggleStatus(user) },
+                                                { 
+                                                    icon: Ban, 
+                                                    color: user.isSuspended ? 'text-riot-red scale-110 bg-riot-red/10' : 'hover:text-riot-red', 
+                                                    label: user.isSuspended ? 'Réactiver' : 'Suspendre', 
+                                                    show: true, 
+                                                    action: () => handleToggleSuspension(user) 
+                                                },
                                                 { icon: Trash2, color: 'hover:text-riot-red', label: 'Supprimer', show: true, action: () => handleDeleteUser(user.id) }
                                             ].filter(b => b.show).map((btn, idx) => (
                                                 <button

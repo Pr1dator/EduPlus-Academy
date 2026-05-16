@@ -23,6 +23,7 @@ model User {
   hasPassedPlacementTest Boolean                   @default(false)
   verificationCode       String?
   codeExpiresAt          DateTime?
+  isSuspended            Boolean                   @default(false)
   studentGoal            String?
   selectedLevelId        Int?
   aiChatMessages         AiChatMessage[]           @relation("AiChatMessages")
@@ -96,6 +97,7 @@ model Pack {
   category      String             @default("GENERAL")
   hours         Int                @default(40)
   price         Float              @default(150.0)
+  originalPrice Float?
   icon          String?
   courses       Course[]
   groups        Group[]

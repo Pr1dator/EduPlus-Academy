@@ -1127,6 +1127,14 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
                                             {/* ACTIVE: Quiz in progress */}
                                             {courseQuizView === 'ACTIVE' && activeQuizDetail && (() => {
                                                 const question = activeQuizDetail.questions[quizCurrentIdx];
+                                                if (!question) {
+                                                    return (
+                                                        <div className="text-center py-20">
+                                                            <p className="text-subtle font-bold">Cet examen ne contient pas de questions.</p>
+                                                            <button onClick={closeCourseQuiz} className="mt-4 px-6 py-2 bg-logo-blue text-white rounded-xl">Fermer</button>
+                                                        </div>
+                                                    );
+                                                }
                                                 const isLast = quizCurrentIdx === activeQuizDetail.questions.length - 1;
                                                 const progress = ((quizCurrentIdx + 1) / activeQuizDetail.questions.length) * 100;
                                                 const isLowTime = quizTimeLeft <= 60;

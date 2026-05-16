@@ -22,8 +22,8 @@ import {
     Eye
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useLiveSession } from '../../context/LiveSessionContext';
 import api from '../../lib/api';
-import JitsiRoom from '../../components/live/JitsiRoom';
 import { getImageUrl } from '../../lib/utils';
 
 interface GroupData {
@@ -74,13 +74,13 @@ const TrainerLiveSessions: React.FC<TrainerLiveSessionsProps> = ({
     onDownloadRecording
 }) => {
     const { user } = useAuth();
+    const { activeSession, joinSession, leaveSession, setMinimized, setIsLiveViewActive } = useLiveSession();
     const [groups, setGroups] = useState<GroupData[]>([]);
     const [sessions, setSessions] = useState<LiveSessionData[]>([]);
     const [loading, setLoading] = useState(true);
     const [actionLoading, setActionLoading] = useState(false);
 
     const [view, setView] = useState<'list' | 'live'>('list');
-    const [activeSession, setActiveSession] = useState<LiveSessionData | null>(null);
 
     const [showCreateModal, setShowCreateModal] = useState(false);
     const [newTitle, setNewTitle] = useState('');
@@ -114,12 +114,39 @@ const TrainerLiveSessions: React.FC<TrainerLiveSessionsProps> = ({
 
     useEffect(() => {
         fetchData();
+
+        const handleRefresh = () => fetchData();
+        window.addEventListener('eduplus:refresh-sessions', handleRefresh);
+        return () => window.removeEventListener('eduplus:refresh-sessions', handleRefresh);
     }, []);
+
+    // Sync context with view state
+    useEffect(() => {
+        if (view === 'live') {
+            setIsLiveViewActive(true);
+            setMinimized(false);
+        } else {
+            setIsLiveViewActive(false);
+        }
+    }, [view, setIsLiveViewActive, setMinimized]);
+
+    
+    // Auto-return to list when session ends
+    useEffect(() => {
+        if (!activeSession && view === 'live') {
+            setView('list');
+        }
+    }, [activeSession, view]);
 
     const handleCreate = async () => {
         if (!selectedGroupId || !newTitle.trim()) return;
         if (!startInstantly && !scheduledAt) return;
         
+        if (activeSession && startInstantly) {
+            alert(`Vous avez déjà une session en direct en cours ("${activeSession.title}"). Terminez-la avant d'en lancer une nouvelle.`);
+            return;
+        }
+
         setActionLoading(true);
         try {
             const res = await api.post('/live/sessions', {
@@ -139,27 +166,36 @@ const TrainerLiveSessions: React.FC<TrainerLiveSessionsProps> = ({
             if (startInstantly) {
                 handleJoin(newSession);
             }
-        } catch (error) {
+        } catch (error: any) {
             console.error('Failed to create session', error);
+            const message = error.response?.data?.message || 'Échec de la création de la session';
+            alert(message);
         } finally {
             setActionLoading(false);
         }
     };
 
     const handleJoin = (session: LiveSessionData) => {
-        setActiveSession(session);
+        joinSession(session);
         setView('live');
     };
 
     const handleStart = async (session: LiveSessionData) => {
+        if (activeSession) {
+            alert(`Vous avez déjà une session en direct en cours ("${activeSession.title}"). Terminez-la avant d'en lancer une nouvelle.`);
+            return;
+        }
+
         setActionLoading(true);
         try {
             const res = await api.patch(`/live/sessions/${session.id}/start`);
             const updated = res.data.data;
             setSessions(prev => prev.map(s => s.id === updated.id ? updated : s));
             handleJoin(updated);
-        } catch (error) {
+        } catch (error: any) {
             console.error('Failed to start session', error);
+            const message = error.response?.data?.message || 'Échec du démarrage';
+            alert(message);
         } finally {
             setActionLoading(false);
         }
@@ -176,7 +212,7 @@ const TrainerLiveSessions: React.FC<TrainerLiveSessionsProps> = ({
             setSessions(prev => prev.map(s => s.id === updated.id ? updated : s));
             
             if (activeSession?.id === session.id) {
-                setActiveSession(null);
+                leaveSession();
                 setView('list');
             }
         } catch (error) {
@@ -184,7 +220,7 @@ const TrainerLiveSessions: React.FC<TrainerLiveSessionsProps> = ({
         } finally {
             setActionLoading(false);
         }
-    }, [activeSession]);
+    }, [activeSession, leaveSession]);
 
     const handleDelete = async (id: number) => {
         if (!window.confirm('Supprimer cette session ?')) return;
@@ -236,6 +272,7 @@ const TrainerLiveSessions: React.FC<TrainerLiveSessionsProps> = ({
         setRecordingLink('');
         setUploadFile(null);
     };
+    
 
     const liveSessions = sessions.filter(s => s.status === 'LIVE');
     const scheduledSessions = sessions.filter(s => s.status === 'SCHEDULED');
@@ -260,6 +297,8 @@ const TrainerLiveSessions: React.FC<TrainerLiveSessionsProps> = ({
                                 if (isRecording && !window.confirm('L\'enregistrement en cours sera arrêté. Quitter ?')) return;
                                 if (isRecording) onStopRecording();
                                 setView('list');
+                                setMinimized(true);
+                                setIsLiveViewActive(false);
                             }}
                             className="p-2.5 rounded-xl bg-card border border-divider text-body hover:text-heading transition-colors"
                         >
@@ -324,12 +363,13 @@ const TrainerLiveSessions: React.FC<TrainerLiveSessionsProps> = ({
                     </div>
                 </div>
 
-                <JitsiRoom
-                    roomName={activeSession.roomName}
-                    userName={user?.fullName || 'Formateur'}
-                    isTrainer={true}
-                    onLeave={() => handleEnd()}
-                />
+                {/* Placeholder for Jitsi - The PersistentLiveRoom will overlay this when maximized */}
+                <div className="w-full rounded-3xl bg-black/40 border border-divider-soft flex flex-col items-center justify-center gap-4 animate-pulse" style={{ height: '70vh' }}>
+                     <div className="w-16 h-16 rounded-full bg-logo-yellow/10 flex items-center justify-center">
+                        <Video className="w-8 h-8 text-logo-yellow" />
+                     </div>
+                     <p className="text-subtle font-black text-sm uppercase tracking-widest">Initialisation du direct...</p>
+                </div>
 
             </div>
         );
