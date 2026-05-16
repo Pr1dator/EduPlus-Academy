@@ -452,12 +452,12 @@ const TrainerDashboard: React.FC = () => {
                             className="relative w-full max-w-md bg-card border border-divider rounded-[2rem] p-8 shadow-2xl overflow-hidden"
                         >
                             <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-emerald-500 to-teal-500" />
-                            
+
                             <div className="flex flex-col items-center text-center gap-6">
                                 <div className="w-20 h-20 rounded-2xl bg-emerald-500/10 flex items-center justify-center text-emerald-500">
                                     <Film size={40} />
                                 </div>
-                                
+
                                 <div className="space-y-2">
                                     <h3 className="text-2xl font-black text-heading">Enregistrement Prêt !</h3>
                                     <p className="text-subtle text-sm font-medium leading-relaxed">
@@ -472,7 +472,7 @@ const TrainerDashboard: React.FC = () => {
                                     >
                                         <Download className="w-5 h-5" /> Télécharger maintenant
                                     </button>
-                                    
+
                                     <button
                                         onClick={() => {
                                             if (window.confirm('Voulez-vous vraiment fermer ? L\'enregistrement local sera perdu.')) {
@@ -494,7 +494,7 @@ const TrainerDashboard: React.FC = () => {
             {/* Recording Status Indicator (Floating) */}
             <AnimatePresence>
                 {isRecording && (
-                    <motion.div 
+                    <motion.div
                         initial={{ x: 100, opacity: 0 }}
                         animate={{ x: 0, opacity: 1 }}
                         exit={{ x: 100, opacity: 0 }}
@@ -503,7 +503,7 @@ const TrainerDashboard: React.FC = () => {
                         <div className="w-3 h-3 rounded-full bg-heading animate-pulse" />
                         <span className="text-sm tracking-tight">ENREGISTREMENT EN COURS</span>
                         <div className="w-[1px] h-6 bg-heading/20 mx-2" />
-                        <button 
+                        <button
                             onClick={stopRecording}
                             className="p-2 rounded-xl bg-white/20 hover:bg-white/30 transition-colors"
                         >

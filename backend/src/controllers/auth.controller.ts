@@ -128,6 +128,10 @@ export const login = async (req: Request, res: Response) => {
             return res.status(401).json({ status: 'error', message: 'Invalid credentials' });
         }
 
+        if (user.isSuspended) {
+            return res.status(403).json({ status: 'error', message: 'Compte suspendu. Veuillez contacter l\'administration.' });
+        }
+
         // Check password
         const isPasswordValid = await bcrypt.compare(password, user.password);
 

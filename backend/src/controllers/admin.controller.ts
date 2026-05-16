@@ -85,7 +85,7 @@ export const getDashboardStats = async (req: Request, res: Response) => {
 
 export const createUser = async (req: Request, res: Response) => {
     try {
-        const { fullName, email, password, role, isVerified, phone, groupIds, specializations } = req.body;
+        const { fullName, email, password, role, isVerified, isSuspended, phone, groupIds, specializations } = req.body;
 
         const existing = await prisma.user.findUnique({ where: { email } });
         if (existing) {
@@ -102,6 +102,7 @@ export const createUser = async (req: Request, res: Response) => {
                 role: role as any,
                 phone: phone || null,
                 isVerified: isVerified || false,
+                isSuspended: isSuspended || false,
                 isPaymentVerified: isVerified || false,
                 groups: groupIds?.length > 0 ? {
                     connect: groupIds.map((id: number) => ({ id }))
@@ -401,7 +402,7 @@ export const getBIStats = async (req: Request, res: Response) => {
 export const advancedUpdateUser = async (req: Request, res: Response) => {
     try {
         const { id } = req.params;
-        const { fullName, email, role, isVerified, phone, groupIds, specializations } = req.body;
+        const { fullName, email, role, isVerified, isSuspended, phone, groupIds, specializations } = req.body;
         const userId = parseInt(id as string);
 
         await prisma.$transaction(async (tx) => {
@@ -413,6 +414,7 @@ export const advancedUpdateUser = async (req: Request, res: Response) => {
                     email,
                     role: role as any,
                     isVerified,
+                    isSuspended: isSuspended !== undefined ? isSuspended : undefined,
                     phone: phone !== undefined ? phone : undefined,
                     // Handle groups (mainly for students or global assignment)
                     groups: groupIds ? {

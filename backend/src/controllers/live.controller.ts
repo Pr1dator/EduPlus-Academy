@@ -34,6 +34,20 @@ export const createSession = async (req: AuthRequest, res: Response) => {
             return res.status(403).json({ status: 'error', message: 'Vous n\'avez pas accès à ce groupe' });
         }
 
+        // ── CONSTRAINT: trainer can only have one LIVE session at a time ──
+        if (startInstantly) {
+            const existingLive = await prisma.liveSession.findFirst({
+                where: { trainerId, status: 'LIVE' },
+                include: { group: { select: { name: true } } }
+            });
+            if (existingLive) {
+                return res.status(409).json({
+                    status: 'error',
+                    message: `Vous avez déjà une session en direct en cours ("${existingLive.title}"). Terminez-la avant d'en lancer une nouvelle.`
+                });
+            }
+        }
+
         const suffix = crypto.randomBytes(4).toString('hex');
         const roomName = `eduplus-g${parsedGroupId}-${suffix}`;
 
@@ -162,6 +176,17 @@ export const startSession = async (req: AuthRequest, res: Response) => {
         const session = await prisma.liveSession.findUnique({ where: { id: sessionId } });
         if (!session || session.trainerId !== trainerId) {
             return res.status(403).json({ status: 'error', message: 'Accès refusé' });
+        }
+
+        // ── CONSTRAINT: only one LIVE session at a time ──
+        const existingLive = await prisma.liveSession.findFirst({
+            where: { trainerId, status: 'LIVE', id: { not: sessionId } }
+        });
+        if (existingLive) {
+            return res.status(409).json({
+                status: 'error',
+                message: 'Vous avez deja une session en direct en cours. Terminez-la avant d en lancer une nouvelle.'
+            });
         }
 
         const updated = await prisma.liveSession.update({

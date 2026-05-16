@@ -4,8 +4,10 @@ import { JitsiMeeting } from '@jitsi/react-sdk';
 interface JitsiRoomProps {
     roomName: string;
     userName: string;
-    isTrainer: boolean;
-    onLeave: () => void;
+    isTrainer?: boolean;
+    onLeave?: () => void;
+    height?: string;
+    onApiReady?: (api: any) => void;
 }
 
 const TRAINER_TOOLBAR = [
@@ -33,11 +35,11 @@ const STUDENT_TOOLBAR = [
     'hangup',
 ];
 
-const JitsiRoom: React.FC<JitsiRoomProps> = ({ roomName, userName, isTrainer, onLeave }) => {
+const JitsiRoom: React.FC<JitsiRoomProps> = ({ roomName, userName, isTrainer, onLeave, height = '70vh', onApiReady }) => {
     const apiRef = useRef<any>(null);
 
     return (
-        <div className="w-full rounded-2xl border border-divider overflow-hidden bg-black" style={{ minHeight: '70vh' }}>
+        <div className="w-full rounded-2xl overflow-hidden bg-black" style={{ height: height }}>
             <JitsiMeeting
                 domain="meet.jit.si"
                 roomName={roomName}
@@ -62,13 +64,17 @@ const JitsiRoom: React.FC<JitsiRoomProps> = ({ roomName, userName, isTrainer, on
                 }}
                 onApiReady={(externalApi) => {
                     apiRef.current = externalApi;
-                    externalApi.addListener('readyToClose', () => {
-                        onLeave();
+                    if (onApiReady) onApiReady(externalApi);
+                    
+                    externalApi.addEventListeners({
+                        readyToClose: () => {
+                            if (onLeave) onLeave();
+                        },
                     });
                 }}
                 getIFrameRef={(iframeRef) => {
                     iframeRef.style.width = '100%';
-                    iframeRef.style.height = '70vh';
+                    iframeRef.style.height = '100%';
                     iframeRef.style.border = 'none';
                 }}
             />

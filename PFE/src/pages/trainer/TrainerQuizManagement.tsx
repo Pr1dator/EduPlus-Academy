@@ -118,6 +118,16 @@ const TrainerQuizManagement: React.FC = () => {
     };
 
     const handleTogglePublish = async (quizId: number, currentStatus: boolean) => {
+        // ── CONSTRAINT: Cannot publish an exam with no questions ──
+        if (!currentStatus) { // Trying to publish
+            const quizToCheck = selectedQuiz?.id === quizId ? selectedQuiz : quizzes.find(q => q.id === quizId);
+            const questionCount = quizToCheck?.questions?.length ?? quizToCheck?._count?.questions ?? 0;
+            
+            if (questionCount === 0) {
+                return toast.error("Vous ne pouvez pas publier un examen vide. Ajoutez au moins une question.");
+            }
+        }
+
         try {
             await quizService.updateQuiz(quizId, { isPublished: !currentStatus });
             if (selectedQuiz?.id === quizId) setSelectedQuiz({ ...selectedQuiz, isPublished: !currentStatus });

@@ -25,6 +25,8 @@ import PacksPage from './pages/PacksPage';
 import AboutPage from './pages/AboutPage';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import SupportHelper from './components/dashboard/SupportHelper';
+import { LiveSessionProvider } from './context/LiveSessionContext';
+import PersistentLiveRoom from './components/live/PersistentLiveRoom';
 
 const LandingPage = () => (
   <main>
@@ -165,6 +167,13 @@ function AppContent() {
        !location.pathname.startsWith('/admin') && (
         <SupportHelper />
       )}
+      
+      {/* Persistent Live Session Layer */}
+      <div className="fixed bottom-0 right-0 z-[9999] pointer-events-none">
+        <div className="pointer-events-auto">
+          <PersistentLiveRoom />
+        </div>
+      </div>
     </div>
   );
 }
@@ -173,9 +182,11 @@ function App() {
   return (
     <AuthProvider>
       <SocketProvider>
-        <Router>
-          <AppContent />
-        </Router>
+        <LiveSessionProvider>
+          <Router>
+            <AppContent />
+          </Router>
+        </LiveSessionProvider>
       </SocketProvider>
     </AuthProvider>
   );

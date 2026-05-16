@@ -495,6 +495,20 @@ const QuizPage: React.FC = () => {
     // --- ACTIVE VIEW ---
     if (view === 'ACTIVE' && quizDetail) {
         const question = quizDetail.questions[currentIdx];
+        if (!question) {
+            return (
+                <div className="max-w-4xl mx-auto py-20 text-center bg-card border border-divider rounded-[3rem]">
+                    <h2 className="text-2xl font-black text-heading mb-4">Oups ! 😕</h2>
+                    <p className="text-subtle font-bold mb-8">Cet examen ne contient pas de questions ou une erreur est survenue lors du chargement.</p>
+                    <button 
+                        onClick={backToList} 
+                        className="px-8 py-3 bg-logo-blue text-white font-black rounded-2xl hover:scale-105 transition-all uppercase tracking-tighter"
+                    >
+                        Retour aux examens
+                    </button>
+                </div>
+            );
+        }
         const isLast = currentIdx === quizDetail.questions.length - 1;
         const progress = ((currentIdx + 1) / quizDetail.questions.length) * 100;
         const isLowTime = timeLeft <= 60;

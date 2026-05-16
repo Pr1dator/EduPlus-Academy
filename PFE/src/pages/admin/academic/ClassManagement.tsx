@@ -15,7 +15,9 @@ import {
     Package,
     Filter,
     ChevronDown,
-    BookOpen
+    BookOpen,
+    Edit2,
+    ShieldCheck
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import api from '../../../lib/api';
@@ -37,7 +39,19 @@ interface PackData {
     name: string;
     category: string;
     price: number;
+    originalPrice?: number | null;
     hours: number;
+}
+
+interface TrainerData {
+    id: number;
+    fullName: string;
+    role: 'TRAINER';
+    specializations: {
+        id: number;
+        packId: number;
+        pack?: { name: string };
+    }[];
 }
 
 interface SubscriptionData {
@@ -73,6 +87,7 @@ interface GroupData {
     pack?: { id: number; name: string } | null;
     students: StudentData[];
     specializations: SpecializationData[];
+    trainer?: { id: number; fullName: string } | null;
 }
 
 interface LevelData {
@@ -145,6 +160,7 @@ const StudentDetailModal = ({
 }) => {
     const [levelDetail, setLevelDetail] = useState<LevelData | null>(null);
     const [allStudents, setAllStudents] = useState<StudentData[]>([]);
+    const [allTrainers, setAllTrainers] = useState<TrainerData[]>([]);
     const [loading, setLoading] = useState(true);
     const [showUnassigned, setShowUnassigned] = useState(true);
     /** Group id → student list expanded (default: collapsed) */
@@ -162,7 +178,9 @@ const StudentDetailModal = ({
                 api.get('/users')
             ]);
             setLevelDetail(levelRes.data.data);
-            setAllStudents((usersRes.data.data || []).filter((u: StudentData) => u.role === 'STUDENT'));
+            const allUsers = usersRes.data.data || [];
+            setAllStudents(allUsers.filter((u: any) => u.role === 'STUDENT'));
+            setAllTrainers(allUsers.filter((u: any) => u.role === 'TRAINER'));
         } catch (e) {
             console.error(e);
         }
@@ -233,6 +251,28 @@ const StudentDetailModal = ({
             console.error(e);
         } finally {
             setActionLoading(null);
+        }
+    };
+
+    const handleAssignTrainer = async (groupId: number, trainerId: number) => {
+        try {
+            await api.post('/classes/assign-trainer', { groupId, trainerId });
+            toast.success('Formateur affecté');
+            await refreshData();
+        } catch (e) {
+            console.error(e);
+            toast.error('Erreur d\'affectation');
+        }
+    };
+
+    const handleRemoveTrainer = async (groupId: number) => {
+        try {
+            await api.delete(`/classes/remove-trainer/${groupId}`);
+            toast.success('Formateur retiré');
+            await refreshData();
+        } catch (e) {
+            console.error(e);
+            toast.error('Erreur de retrait');
         }
     };
 
@@ -535,15 +575,33 @@ const getLanguageLevelInfo = (lvlName: string) => {
                                         </div>
                                     </button>
                                     <div className="flex items-center gap-2 pr-4 py-3 shrink-0">
-                                        {group.specializations?.length > 0 && (
-                                            <div className="flex gap-1.5 flex-wrap justify-end max-w-[min(100%,14rem)] sm:max-w-xs">
-                                                {group.specializations.map((spec: SpecializationData) => (
-                                                    <span key={spec.id} className="text-xs font-bold px-2.5 py-1 rounded-lg bg-riot-teal/10 border border-riot-teal/20 text-riot-teal">
-                                                        👨‍🏫 {spec.trainer?.fullName}
-                                                    </span>
-                                                ))}
-                                            </div>
-                                        )}
+                                        <div className="flex flex-wrap justify-end gap-1 max-w-[min(100%,18rem)] sm:max-w-sm">
+                                            {group.trainer ? (
+                                                <div className="flex items-center gap-1 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-2 py-1 pr-1 group/tr">
+                                                    <span className="text-[10px] font-bold text-emerald-400">👨‍🏫 {group.trainer.fullName}</span>
+                                                    <button 
+                                                        onClick={(e) => { e.stopPropagation(); handleRemoveTrainer(group.id); }}
+                                                        className="p-1 hover:bg-red-500/20 rounded-md text-red-400 opacity-0 group-hover/tr:opacity-100 transition-opacity"
+                                                    >
+                                                        <X size={10} />
+                                                    </button>
+                                                </div>
+                                            ) : (
+                                                <div className="flex flex-wrap gap-1">
+                                                    {allTrainers
+                                                        .filter(t => t.specializations.some(s => s.packId === group.packId))
+                                                        .map(t => (
+                                                            <button
+                                                                key={t.id}
+                                                                onClick={(e) => { e.stopPropagation(); handleAssignTrainer(group.id, t.id); }}
+                                                                className="text-[10px] font-bold px-2 py-1 rounded-lg bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/20 text-indigo-400 transition-all flex items-center gap-1"
+                                                            >
+                                                                <UserPlus size={10} /> {t.fullName.split(' ')[0]}
+                                                            </button>
+                                                        ))}
+                                                </div>
+                                            )}
+                                        </div>
                                         {headCount === 0 && (
                                             <button
                                                 type="button"
@@ -989,6 +1047,8 @@ const ManageLevelsModal = ({
     const [filterText, setFilterText] = useState('');
     const [activeFilterCategory, setActiveFilterCategory] = useState<string>('ALL');
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [editingLevelId, setEditingLevelId] = useState<number | null>(null);
+    const [editLevelName, setEditLevelName] = useState('');
     const [showSuggestions, setShowSuggestions] = useState(false);
 
     const existingCategories = Array.from(new Set(levels.map(l => l.category)));
@@ -1009,6 +1069,17 @@ const ManageLevelsModal = ({
             toast.error(err.response?.data?.message || "Erreur lors de l'ajout du niveau");
         } finally {
             setIsSubmitting(false);
+        }
+    };
+
+    const handleUpdateLevel = async (id: number) => {
+        try {
+            await api.patch(`/classes/${id}`, { name: editLevelName });
+            toast.success("Niveau mis à jour");
+            setEditingLevelId(null);
+            onRefresh();
+        } catch (e: unknown) {
+            toast.error("Erreur de mise à jour");
         }
     };
 
@@ -1135,18 +1206,44 @@ const ManageLevelsModal = ({
                         const matchesSearch = l.name.toLowerCase().includes(filterText.toLowerCase()) || l.category.toLowerCase().includes(filterText.toLowerCase());
                         const matchesCat = activeFilterCategory === 'ALL' || l.category === activeFilterCategory;
                         return matchesSearch && matchesCat;
-                    }).map(l => (
+                        }).map(l => (
                         <div key={l.id} className="flex justify-between items-center p-4 rounded-xl bg-card border border-divider hover:border-brand-primary/30 transition-colors">
-                            <div>
-                                <p className="font-bold text-heading text-lg">{l.name}</p>
-                                <p className="text-[10px] uppercase font-black text-subtle tracking-widest mt-1">{l.category}</p>
+                            <div className="flex-1 mr-4">
+                                {editingLevelId === l.id ? (
+                                    <input
+                                        autoFocus
+                                        type="text"
+                                        value={editLevelName}
+                                        onChange={e => setEditLevelName(e.target.value)}
+                                        onKeyDown={e => e.key === 'Enter' && handleUpdateLevel(l.id)}
+                                        onBlur={() => setEditingLevelId(null)}
+                                        className="bg-divider-soft border border-riot-teal/30 rounded-lg px-3 py-1.5 text-heading outline-none w-full"
+                                    />
+                                ) : (
+                                    <>
+                                        <p className="font-bold text-heading text-lg">{l.name}</p>
+                                        <p className="text-[10px] uppercase font-black text-subtle tracking-widest mt-1">{l.category}</p>
+                                    </>
+                                )}
                             </div>
-                            <button
-                                onClick={() => handleDeleteLevel(l.id)}
-                                className="p-2 text-red-500 hover:bg-red-500/10 rounded-lg transition-colors border border-transparent hover:border-red-500/30"
-                            >
-                                <Trash2 size={16} />
-                            </button>
+                            <div className="flex items-center gap-2">
+                                <button
+                                    onClick={() => {
+                                        setEditingLevelId(l.id);
+                                        setEditLevelName(l.name);
+                                    }}
+                                    className="flex items-center gap-2 px-3 py-2 text-riot-teal hover:bg-riot-teal/10 rounded-lg transition-all border border-transparent hover:border-riot-teal/30 group/btn"
+                                >
+                                    <Edit2 size={14} />
+                                    <span className="text-[10px] font-black uppercase tracking-widest">Modifier</span>
+                                </button>
+                                <button
+                                    onClick={() => handleDeleteLevel(l.id)}
+                                    className="p-2 text-red-500 hover:bg-red-500/10 rounded-lg transition-colors border border-transparent hover:border-red-500/30"
+                                >
+                                    <Trash2 size={16} />
+                                </button>
+                            </div>
                         </div>
                     ))}
                 </div>
@@ -1172,10 +1269,13 @@ const ManagePacksModal = ({
     const [category, setCategory] = useState('');
     const [name, setName] = useState('');
     const [price, setPrice] = useState<number>(150);
+    const [originalPrice, setOriginalPrice] = useState<number | string>('');
     const [hours, setHours] = useState<number>(40);
     const [filterText, setFilterText] = useState('');
     const [activeFilterCategory, setActiveFilterCategory] = useState<string>('ALL');
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [editingPackId, setEditingPackId] = useState<number | null>(null);
+    const [editPackData, setEditPackData] = useState({ price: 0, originalPrice: 0 as number | null });
     const [showSuggestions, setShowSuggestions] = useState(false);
 
     const existingCategories = Array.from(new Set(levels.map(l => l.category)));
@@ -1187,7 +1287,7 @@ const ManagePacksModal = ({
         }
         try {
             setIsSubmitting(true);
-            await api.post('/packs', { name, category, price, hours });
+            await api.post('/packs', { name, category, price, originalPrice: originalPrice || null, hours });
             toast.success("Pack ajouté avec succès");
             setName('');
             onRefresh();
@@ -1196,6 +1296,20 @@ const ManagePacksModal = ({
             toast.error(err.response?.data?.message || "Erreur lors de l'ajout du pack");
         } finally {
             setIsSubmitting(false);
+        }
+    };
+
+    const handleUpdatePack = async (id: number) => {
+        try {
+            await api.patch(`/packs/${id}`, { 
+                price: editPackData.price,
+                originalPrice: editPackData.originalPrice || null
+            });
+            toast.success("Pack mis à jour");
+            setEditingPackId(null);
+            onRefresh();
+        } catch (e: unknown) {
+            toast.error("Erreur de mise à jour");
         }
     };
 
@@ -1276,6 +1390,13 @@ const ManagePacksModal = ({
                         <div className="flex gap-2">
                             <input
                                 type="number"
+                                placeholder="Prix Original (Promo)"
+                                value={originalPrice}
+                                onChange={e => setOriginalPrice(e.target.value)}
+                                className="bg-card w-full border border-divider rounded-xl px-4 py-2 text-sm text-heading outline-none focus:border-brand-primary"
+                            />
+                            <input
+                                type="number"
                                 placeholder="Heures"
                                 value={hours}
                                 onChange={e => setHours(parseInt(e.target.value) || 0)}
@@ -1340,17 +1461,73 @@ const ManagePacksModal = ({
                         const matchesCat = activeFilterCategory === 'ALL' || p.category === activeFilterCategory;
                         return matchesSearch && matchesCat;
                     }).map(p => (
-                        <div key={p.id} className="flex justify-between items-center p-4 rounded-xl bg-card border border-divider hover:border-brand-primary/30 transition-colors">
-                            <div>
-                                <p className="font-bold text-heading truncate text-lg">{p.name}</p>
-                                <p className="text-[10px] uppercase font-black text-subtle tracking-widest mt-1">{p.category} • {p.hours}H • {p.price} DT</p>
+                        <div key={p.id} className="flex justify-between items-center p-4 rounded-xl bg-card border border-divider hover:border-brand-primary/30 transition-colors group">
+                            <div className="flex-1 mr-4">
+                                <p className="font-bold text-heading truncate text-lg flex items-center gap-2">
+                                    {p.name}
+                                    {p.originalPrice && p.originalPrice > p.price && (
+                                        <span className="bg-red-500 text-white text-[10px] font-black px-1.5 py-0.5 rounded-md animate-pulse">PROMO</span>
+                                    )}
+                                </p>
+                                
+                                {editingPackId === p.id ? (
+                                    <div className="flex items-center gap-3 mt-3 bg-white/5 p-3 rounded-xl border border-riot-teal/20">
+                                        <div className="flex-1">
+                                            <p className="text-[10px] font-black text-riot-teal uppercase tracking-widest mb-1">Prix Promo</p>
+                                            <input
+                                                autoFocus
+                                                type="number"
+                                                value={editPackData.price}
+                                                onChange={e => setEditPackData({ ...editPackData, price: parseFloat(e.target.value) || 0 })}
+                                                className="bg-card border border-divider rounded-lg px-3 py-2 text-sm text-heading outline-none w-full focus:border-riot-teal"
+                                            />
+                                        </div>
+                                        <div className="flex-1">
+                                            <p className="text-[10px] font-black text-subtle uppercase tracking-widest mb-1">Prix Réel (Barré)</p>
+                                            <input
+                                                type="number"
+                                                value={editPackData.originalPrice || ''}
+                                                onChange={e => setEditPackData({ ...editPackData, originalPrice: e.target.value ? parseFloat(e.target.value) : null })}
+                                                placeholder="Sans promo"
+                                                className="bg-card border border-divider rounded-lg px-3 py-2 text-sm text-heading outline-none w-full"
+                                            />
+                                        </div>
+                                        <button 
+                                            onClick={() => handleUpdatePack(p.id)}
+                                            className="self-end mb-1 p-2.5 bg-riot-teal text-black rounded-xl hover:scale-105 active:scale-95 transition-all shadow-lg shadow-riot-teal/20"
+                                            title="Enregistrer"
+                                        >
+                                            <ShieldCheck size={18} />
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <div className="flex items-center gap-3 mt-1 cursor-pointer group/price" onClick={() => {
+                                        setEditingPackId(p.id);
+                                        setEditPackData({ price: p.price, originalPrice: p.originalPrice ?? null });
+                                    }}>
+                                        <p className="text-[10px] uppercase font-black text-subtle tracking-widest">{p.category} • {p.hours}H</p>
+                                        <div className="h-4 w-px bg-divider mx-1" />
+                                        <div className="flex items-center gap-2">
+                                            {p.originalPrice && p.originalPrice > p.price && (
+                                                <span className="text-xs line-through text-heading/30 font-bold">{p.originalPrice} TND</span>
+                                            )}
+                                            <span className={`text-sm font-black tracking-tighter ${p.originalPrice && p.originalPrice > p.price ? 'text-emerald-400' : 'text-heading'}`}>
+                                                {p.price} TND
+                                            </span>
+                                            <Edit2 size={10} className="text-subtle opacity-0 group-hover/price:opacity-100 transition-opacity" />
+                                        </div>
+                                    </div>
+                                )}
                             </div>
-                            <button
-                                onClick={() => handleDeletePack(p.id)}
-                                className="p-2 text-red-500 hover:bg-red-500/10 rounded-lg transition-colors border border-transparent hover:border-red-500/30"
-                            >
-                                <Trash2 size={16} />
-                            </button>
+                            <div className="flex items-center gap-2">
+                                <button
+                                    onClick={() => handleDeletePack(p.id)}
+                                    className="p-2 text-red-500 hover:bg-red-500/10 rounded-lg transition-colors border border-transparent hover:border-red-500/30"
+                                    title="Supprimer"
+                                >
+                                    <Trash2 size={16} />
+                                </button>
+                            </div>
                         </div>
                     ))}
                 </div>

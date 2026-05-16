@@ -828,6 +828,7 @@ export const getAllUsers = async (req: AuthRequest, res: Response) => {
                 role: true,
                 createdAt: true,
                 isVerified: true,
+                isSuspended: true,
                 phone: true,
                 studentGoal: true,
                 selectedLevelId: true,
@@ -857,9 +858,14 @@ export const getAllUsers = async (req: AuthRequest, res: Response) => {
 export const adminUpdateUser = async (req: AuthRequest, res: Response) => {
     try {
         const { id } = req.params;
-        const { role, fullName, email, groupIds } = req.body;
+        const { role, fullName, email, isSuspended, groupIds } = req.body;
 
-        const data: any = { role: role as any, fullName, email };
+        const data: any = { 
+            role: role as any, 
+            fullName, 
+            email,
+            isSuspended: isSuspended !== undefined ? isSuspended : undefined
+        };
 
         if (groupIds) {
             data.groups = {

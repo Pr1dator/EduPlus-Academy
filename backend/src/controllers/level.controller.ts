@@ -246,6 +246,49 @@ export const deleteLevel = async (req: Request, res: Response) => {
     }
 };
 
+export const assignTrainerToGroup = async (req: Request, res: Response) => {
+    try {
+        const { groupId, trainerId } = req.body;
+        if (!groupId || !trainerId) {
+            return res.status(400).json({ status: 'error', message: 'Group ID and Trainer ID are required' });
+        }
+
+        const group = await prisma.group.update({
+            where: { id: parseInt(groupId) },
+            data: {
+                trainer: { connect: { id: parseInt(trainerId) } }
+            },
+            include: { trainer: true }
+        });
+
+        res.status(200).json({ status: 'success', data: group });
+    } catch (error) {
+        console.error('Assign trainer error:', error);
+        res.status(500).json({ status: 'error', message: 'Failed to assign trainer' });
+    }
+};
+
+export const removeTrainerFromGroup = async (req: Request, res: Response) => {
+    try {
+        const { groupId } = req.params;
+        if (!groupId) {
+            return res.status(400).json({ status: 'error', message: 'Group ID is required' });
+        }
+
+        const group = await prisma.group.update({
+            where: { id: parseInt(groupId) },
+            data: {
+                trainer: { disconnect: true }
+            }
+        });
+
+        res.status(200).json({ status: 'success', data: group });
+    } catch (error) {
+        console.error('Remove trainer error:', error);
+        res.status(500).json({ status: 'error', message: 'Failed to remove trainer' });
+    }
+};
+
 // Compatibility wrapper (if needed by frontend still pointing to /classes)
 export const getAllClasses = getAllLevels;
 export const getClassById = getLevelById;
