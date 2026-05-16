@@ -71,6 +71,7 @@ export const createCourse = async (req: Request, res: Response) => {
                 target: 'GROUP',
                 type: 'COURSE',
                 sourceId: course.id,
+                actorId: parsedAuthorId,
                 groupId: parsedGroupId,
                 packId: group?.packId || undefined,
             });
@@ -83,6 +84,7 @@ export const createCourse = async (req: Request, res: Response) => {
                 target: 'STUDENTS',
                 type: 'COURSE',
                 sourceId: course.id,
+                actorId: parsedAuthorId,
             });
         }
 

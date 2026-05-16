@@ -73,7 +73,8 @@ export const createQuiz = async (req: AuthRequest, res: Response) => {
                     message: `Un nouveau quiz a été ajouté au cours: ${quiz.title}`,
                     target: 'STUDENTS',
                     type: 'COURSE',
-                    sourceId: quiz.courseId
+                    sourceId: quiz.courseId,
+                    actorId: trainerId
                 });
             } else if (quiz.type === 'GENERAL' && quiz.groupId) {
                 await createSystemNotification({
@@ -81,7 +82,8 @@ export const createQuiz = async (req: AuthRequest, res: Response) => {
                     message: `Un nouvel examen est disponible: ${quiz.title}`,
                     target: 'GROUP',
                     type: 'SYSTEM',
-                    groupId: quiz.groupId
+                    groupId: quiz.groupId,
+                    actorId: trainerId
                 });
             }
         }
@@ -122,7 +124,8 @@ export const updateQuiz = async (req: AuthRequest, res: Response) => {
                     message: `Un nouveau quiz a été ajouté au cours: ${quiz.title}`,
                     target: 'STUDENTS',
                     type: 'COURSE',
-                    sourceId: quiz.courseId
+                    sourceId: quiz.courseId,
+                    actorId: req.user!.userId
                 });
             } else if (quiz.type === 'GENERAL' && quiz.groupId) {
                 await createSystemNotification({
@@ -130,7 +133,8 @@ export const updateQuiz = async (req: AuthRequest, res: Response) => {
                     message: `Un nouvel examen est disponible: ${quiz.title}`,
                     target: 'GROUP',
                     type: 'SYSTEM',
-                    groupId: quiz.groupId
+                    groupId: quiz.groupId,
+                    actorId: req.user!.userId
                 });
             }
         }

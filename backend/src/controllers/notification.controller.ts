@@ -215,10 +215,7 @@ export const getMyNotifications = async (req: AuthRequest, res: Response) => {
 
         const notificationWhere: any = {
             hidden: { none: { userId } },
-            AND: [
-                { OR: [ { actorId: { not: userId } }, { actorId: null } ] },
-                {
-                    OR: [
+            OR: [
                 { target: 'ALL' },
                 { 
                     AND: [
@@ -244,8 +241,6 @@ export const getMyNotifications = async (req: AuthRequest, res: Response) => {
                     AND: [
                         { target: 'PACK' },
                         { packId: { in: userPackIds } }
-                    ]
-                }
                     ]
                 }
             ]
@@ -382,10 +377,7 @@ export const getUnreadCount = async (req: AuthRequest, res: Response) => {
 
         const notificationWhere: any = {
             hidden: { none: { userId } },
-            AND: [
-                { OR: [ { actorId: { not: userId } }, { actorId: null } ] },
-                {
-                    OR: [
+            OR: [
                 { target: 'ALL' },
                 { 
                     AND: [
@@ -411,8 +403,6 @@ export const getUnreadCount = async (req: AuthRequest, res: Response) => {
                     AND: [
                         { target: 'PACK' },
                         { packId: { in: userPackIds } }
-                    ]
-                }
                     ]
                 }
             ]
@@ -496,37 +486,32 @@ export const markAllAsRead = async (req: AuthRequest, res: Response) => {
 
         const notificationWhere: any = {
             hidden: { none: { userId } },
-            AND: [
-                { OR: [ { actorId: { not: userId } }, { actorId: null } ] },
+            OR: [
+                { target: 'ALL' },
+                { 
+                    AND: [
+                        { target: 'STUDENTS' },
+                        { type: { not: 'COURSE' } }
+                    ]
+                },
                 {
-                    OR: [
-                        { target: 'ALL' },
-                        { 
-                            AND: [
-                                { target: 'STUDENTS' },
-                                { type: { not: 'COURSE' } }
-                            ]
-                        },
-                        {
-                            AND: [
-                                { target: 'STUDENTS' },
-                                { type: 'COURSE' },
-                                { sourceId: { in: accessibleCourseIds } }
-                            ]
-                        },
-                        { target: 'TRAINERS' },
-                        { 
-                            AND: [
-                                { target: 'GROUP' },
-                                { groupId: { in: userGroupIds } }
-                            ]
-                        },
-                        { 
-                            AND: [
-                                { target: 'PACK' },
-                                { packId: { in: userPackIds } }
-                            ]
-                        }
+                    AND: [
+                        { target: 'STUDENTS' },
+                        { type: 'COURSE' },
+                        { sourceId: { in: accessibleCourseIds } }
+                    ]
+                },
+                { target: 'TRAINERS' },
+                { 
+                    AND: [
+                        { target: 'GROUP' },
+                        { groupId: { in: userGroupIds } }
+                    ]
+                },
+                { 
+                    AND: [
+                        { target: 'PACK' },
+                        { packId: { in: userPackIds } }
                     ]
                 }
             ]

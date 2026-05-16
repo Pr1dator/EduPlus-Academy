@@ -300,6 +300,14 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activ
                                             ) : (
                                                 quickNotifs.map((n) => {
                                                     const { Icon: NIcon, color: nColor, bg: nBg } = notifTypeIcon(n.type);
+                                                    const isSelf = !!user && n.actorId === user.id;
+                                                    let displayMsg = n.message;
+                                                    if (isSelf && user?.fullName) {
+                                                        const esc = user.fullName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                                                        displayMsg = displayMsg.replace(new RegExp(`par ${esc}`, 'gi'), 'par vous');
+                                                        displayMsg = displayMsg.replace(new RegExp(`${esc} vient de`, 'gi'), 'Vous venez de');
+                                                        displayMsg = displayMsg.replace(new RegExp(`${esc} a `, 'gi'), 'Vous avez ');
+                                                    }
                                                     return (
                                                         <div
                                                             key={n.id}
@@ -319,7 +327,7 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activ
                                                                             <Circle size={6} className="text-logo-blue fill-logo-blue flex-shrink-0" />
                                                                         )}
                                                                     </div>
-                                                                    <p className="text-xs text-subtle mt-0.5 line-clamp-1">{n.message}</p>
+                                                                    <p className="text-xs text-subtle mt-0.5 line-clamp-1">{displayMsg}</p>
                                                                     <span className="text-[10px] text-subtle flex items-center gap-1 mt-1">
                                                                         <Clock size={9} /> {timeAgoShort(n.createdAt)}
                                                                     </span>

@@ -51,12 +51,34 @@ const NotificationCenter = ({ initialNotificationId }: { initialNotificationId?:
     const [markingAll, setMarkingAll] = useState(false);
     const [selectedNotification, setSelectedNotification] = useState<UserNotification | null>(null);
 
+    // Personalize notification message when the current user is the actor
+    const personalizeMessage = useCallback((notif: UserNotification): string => {
+        if (!user || notif.actorId !== user.id) return notif.message;
+        const fullName = user.fullName || '';
+        if (!fullName) return notif.message;
+        // Replace "par <fullName>" with "par vous"
+        let msg = notif.message;
+        msg = msg.replace(new RegExp(`par ${fullName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'gi'), 'par vous');
+        // Replace "<fullName> vient de" with "Vous venez de"
+        msg = msg.replace(new RegExp(`${fullName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} vient de`, 'gi'), 'Vous venez de');
+        msg = msg.replace(new RegExp(`${fullName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} a `, 'gi'), 'Vous avez ');
+        return msg;
+    }, [user]);
+
+    const personalizeTitle = useCallback((notif: UserNotification): string => {
+        if (!user || notif.actorId !== user.id) return notif.title;
+        return notif.title;
+    }, [user]);
+
+    const isSelfNotification = useCallback((notif: UserNotification): boolean => {
+        return !!user && notif.actorId === user.id;
+    }, [user]);
+
     const fetchNotifications = useCallback(async () => {
         try {
             const res = await api.get('/notifications/mine');
             if (res.data.status === 'success') {
-                const filtered = res.data.data.filter((n: any) => n.actorId !== user?.id);
-                setNotifications(filtered);
+                setNotifications(res.data.data);
             }
         } catch {
             console.error('Failed to fetch notifications');
@@ -182,7 +204,7 @@ const NotificationCenter = ({ initialNotificationId }: { initialNotificationId?:
                                 <Icon size={24} />
                             </div>
                             <div>
-                                <h2 className="text-2xl font-black text-heading mb-1">{selectedNotification.title}</h2>
+                                <h2 className="text-2xl font-black text-heading mb-1">{personalizeTitle(selectedNotification)}</h2>
                                 <div className="flex items-center gap-3">
                                     <span className={`text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md border ${cfg.bgColor} ${cfg.color} ${cfg.borderColor}`}>
                                         {cfg.label}
@@ -208,8 +230,13 @@ const NotificationCenter = ({ initialNotificationId }: { initialNotificationId?:
 
                     <div className="prose prose-invert max-w-none">
                         <p className="text-body text-lg leading-relaxed whitespace-pre-wrap">
-                            {selectedNotification.message}
+                            {personalizeMessage(selectedNotification)}
                         </p>
+                        {isSelfNotification(selectedNotification) && (
+                            <span className="inline-flex items-center gap-1 mt-3 text-[11px] font-bold text-logo-blue bg-logo-blue/10 border border-logo-blue/20 px-3 py-1 rounded-lg">
+                                ✓ Publié par vous
+                            </span>
+                        )}
                     </div>
                 </div>
             </div>
@@ -309,7 +336,7 @@ const NotificationCenter = ({ initialNotificationId }: { initialNotificationId?:
                                             <div className="flex items-center gap-3 mb-1">
                                                 <h4 className={`font-bold text-base truncate ${notif.isRead ? 'text-body' : 'text-heading'
                                                     }`}>
-                                                    {notif.title}
+                                                    {personalizeTitle(notif)}
                                                 </h4>
                                                 {!notif.isRead && (
                                                     <Circle size={8} className="text-logo-blue fill-logo-blue flex-shrink-0" />
@@ -317,7 +344,7 @@ const NotificationCenter = ({ initialNotificationId }: { initialNotificationId?:
                                             </div>
                                             <p className={`text-sm leading-relaxed truncate ${notif.isRead ? 'text-subtle' : 'text-body'
                                                 }`}>
-                                                {notif.message}
+                                                {personalizeMessage(notif)}
                                             </p>
                                             <div className="flex items-center gap-3 mt-3 flex-wrap">
                                                 <span className={`text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md border ${cfg.bgColor} ${cfg.color} ${cfg.borderColor}`}>
@@ -331,6 +358,11 @@ const NotificationCenter = ({ initialNotificationId }: { initialNotificationId?:
                                                     <span className="text-[10px] text-emerald-600 font-bold flex items-center gap-1">
                                                         <CheckCheck size={10} />
                                                         Lu
+                                                    </span>
+                                                )}
+                                                {isSelfNotification(notif) && (
+                                                    <span className="text-[10px] text-logo-blue font-bold flex items-center gap-1">
+                                                        ✓ Par vous
                                                     </span>
                                                 )}
                                             </div>
