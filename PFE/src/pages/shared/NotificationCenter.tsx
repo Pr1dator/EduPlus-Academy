@@ -279,8 +279,8 @@ const NotificationCenter = ({ initialNotificationId }: { initialNotificationId?:
                         key={tab.id}
                         onClick={() => setFilter(tab.id)}
                         className={`px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all border ${filter === tab.id
-                                ? 'bg-elevated border-divider text-heading'
-                                : 'bg-card border-divider-soft text-subtle hover:bg-elevated hover:text-body'
+                            ? 'bg-elevated border-divider text-heading'
+                            : 'bg-card border-divider-soft text-subtle hover:bg-elevated hover:text-body'
                             }`}
                     >
                         {tab.label}
@@ -318,15 +318,15 @@ const NotificationCenter = ({ initialNotificationId }: { initialNotificationId?:
                                     exit={{ opacity: 0, height: 0 }}
                                     onClick={() => handleSelectNotification(notif)}
                                     className={`group relative p-6 rounded-[2rem] border transition-all cursor-pointer ${notif.isRead
-                                            ? 'bg-card border-divider-soft hover:bg-card-hover'
-                                            : 'bg-elevated border-divider hover:bg-card-hover'
+                                        ? 'bg-card border-divider-soft hover:bg-card-hover'
+                                        : 'bg-elevated border-divider hover:bg-card-hover'
                                         }`}
                                 >
                                     <div className="flex items-start gap-5">
                                         {/* Type Icon */}
                                         <div className={`w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 ${notif.isRead
-                                                ? 'bg-elevated text-subtle'
-                                                : `${cfg.bgColor} ${cfg.color}`
+                                            ? 'bg-elevated text-subtle'
+                                            : `${cfg.bgColor} ${cfg.color}`
                                             }`}>
                                             <Icon size={20} />
                                         </div>
