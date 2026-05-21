@@ -28,7 +28,7 @@ interface Pack {
     name: string;
     description: string;
     category: string;
-    hours: number;
+    durationMonths: number;
     subjects: Subject[];
 }
 
@@ -552,7 +552,7 @@ const PackSelection: React.FC<PackSelectionProps> = ({ onComplete, onBack }) => 
 
                                             <div className="flex justify-center mb-10 relative z-10">
                                                 <div className="bg-card text-subtle px-8 py-3 rounded-2xl text-[11px] font-black uppercase tracking-[0.2em] border border-divider backdrop-blur-md">
-                                                    {pack.hours} Heures d'apprentissage
+                                                    {pack.durationMonths} Mois d'apprentissage
                                                 </div>
                                             </div>
 

@@ -3,10 +3,7 @@ import prisma from '../lib/prisma';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { sendVerificationEmail } from '../lib/emailService';
-
-interface AuthRequest extends Request {
-    user?: { userId: number; email: string; role: string };
-}
+import { AuthRequest } from '../middleware/auth.middleware';
 
 const JWT_SECRET = process.env.JWT_SECRET;
 if (!JWT_SECRET) {

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Check, ArrowRight, ShieldCheck, Users, User, Loader2, CreditCard, Building2, ExternalLink, Upload, AlertCircle } from 'lucide-react';
 import api from '../../lib/api';
@@ -14,10 +14,20 @@ interface SubscriptionModalProps {
 const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isOpen, onClose, pack, onSuccess }) => {
     const [step, setStep] = useState<'MODE' | 'PAYMENT'>('MODE');
     const [type, setType] = useState<'GROUP' | 'INDIVIDUAL'>('GROUP');
-    const [paymentMethod, setPaymentMethod] = useState<'CC' | 'RIB' | 'PAYPAL' | null>(null);
+    const [paymentMethod, setPaymentMethod] = useState<'CC' | 'RIB' | null>(null);
     const [ribFile, setRibFile] = useState<File | null>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (isOpen) {
+            setStep('MODE');
+            setType('GROUP');
+            setPaymentMethod(null);
+            setRibFile(null);
+            setError(null);
+        }
+    }, [isOpen]);
 
     const handleSubscribe = async () => {
         if (!pack) return;
@@ -34,6 +44,12 @@ const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isOpen, onClose, 
 
             if (!paymentMethod) {
                 setError('Veuillez choisir une méthode de paiement.');
+                setLoading(false);
+                return;
+            }
+
+            if (paymentMethod === 'RIB' && !ribFile) {
+                setError('Veuillez téléverser votre reçu de virement.');
                 setLoading(false);
                 return;
             }
@@ -55,20 +71,14 @@ const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isOpen, onClose, 
                     window.location.href = stripeRes.data.data.url;
                 }
             } else if (paymentMethod === 'RIB') {
-                if (!ribFile) {
-                    setError('Veuillez téléverser votre reçu de virement.');
-                    setLoading(false);
-                    return;
-                }
-
                 const formData = new FormData();
-                formData.append('file', ribFile);
+                formData.append('file', ribFile as File);
                 const uploadRes = await api.post('/upload', formData, {
                     headers: { 'Content-Type': 'multipart/form-data' }
                 });
 
                 await api.patch(`/subscriptions/${subscription.id}/proof`, {
-                    proofUrl: uploadRes.data.data.url
+                    paymentProof: uploadRes.data.data.url
                 });
 
                 toast.success('Demande d\'abonnement envoyée !');
@@ -201,7 +211,7 @@ const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isOpen, onClose, 
                                         exit={{ opacity: 0, x: -20 }}
                                         className="space-y-6"
                                     >
-                                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                             <button
                                                 onClick={() => setPaymentMethod('CC')}
                                                 className={`p-6 rounded-3xl border transition-all flex flex-col items-center gap-3 ${paymentMethod === 'CC' ? 'bg-logo-blue/20 border-logo-blue' : 'bg-elevated/50 border-divider-soft hover:border-divider'}`}
@@ -215,13 +225,6 @@ const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isOpen, onClose, 
                                             >
                                                 <Building2 className={paymentMethod === 'RIB' ? 'text-logo-blue' : 'text-body'} />
                                                 <span className="text-[10px] font-black uppercase tracking-widest text-heading">Virement</span>
-                                            </button>
-                                            <button
-                                                onClick={() => setPaymentMethod('PAYPAL')}
-                                                className={`p-6 rounded-3xl border transition-all flex flex-col items-center gap-3 ${paymentMethod === 'PAYPAL' ? 'bg-logo-blue/20 border-logo-blue' : 'bg-elevated/50 border-divider-soft hover:border-divider'}`}
-                                            >
-                                                <ExternalLink className={paymentMethod === 'PAYPAL' ? 'text-logo-blue' : 'text-body'} />
-                                                <span className="text-[10px] font-black uppercase tracking-widest text-heading">PayPal</span>
                                             </button>
                                         </div>
 

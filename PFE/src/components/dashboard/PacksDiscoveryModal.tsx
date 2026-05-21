@@ -11,7 +11,7 @@ interface PacksDiscoveryModalProps {
 }
 
 const PacksDiscoveryModal: React.FC<PacksDiscoveryModalProps> = ({ isOpen, onClose }) => {
-    const { user } = useAuth();
+    const { user, refreshUser } = useAuth();
     const [packs, setPacks] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [selectedPack, setSelectedPack] = useState<any>(null);
@@ -143,7 +143,7 @@ const PacksDiscoveryModal: React.FC<PacksDiscoveryModalProps> = ({ isOpen, onClo
                                                                                 pack.name.includes('Physique') ? <Zap className="w-8 h-8 relative z-10" /> :
                                                                                     <Rocket className="w-8 h-8 relative z-10" />}
                                                                     </div>
-                                                                    <span className="text-[10px] font-black uppercase text-subtle tracking-widest">{pack.hours}H</span>
+                                                                    <span className="text-[10px] font-black uppercase text-subtle tracking-widest">{pack.durationMonths} Mois</span>
                                                                 </div>
                                                                 <div>
                                                                     <h3 className="text-2xl font-black text-heading mb-2">{pack.name}</h3>
@@ -173,16 +173,17 @@ const PacksDiscoveryModal: React.FC<PacksDiscoveryModalProps> = ({ isOpen, onClo
                 isOpen={isSubModalOpen}
                 onClose={() => setIsSubModalOpen(false)}
                 pack={selectedPack}
-                onSuccess={() => {
+                onSuccess={async () => {
                     const isLanguage = selectedPack?.category === 'Language' || selectedPack?.category === 'Langues';
                     setIsSubModalOpen(false);
                     onClose();
-                    window.location.reload(); // Refresh to show new subscription
+                    
+                    // Fetch updated user state
+                    await refreshUser();
+                    
                     if (isLanguage) {
                         localStorage.setItem('eduplus_active_tab_student', 'level_test');
                         window.location.href = '/student-dashboard';
-                    } else {
-                        window.location.reload();
                     }
                 }}
             />

@@ -51,7 +51,7 @@ export const getPackById = async (req: Request, res: Response) => {
 
 export const createPack = async (req: Request, res: Response) => {
     try {
-        const { name, description, category, hours, price, originalPrice, icon } = req.body;
+        const { name, description, category, durationMonths, price, originalPrice, icon } = req.body;
         if (!name || !category) {
             return res.status(400).json({ status: 'error', message: 'Nom et catégorie requis' });
         }
@@ -60,7 +60,7 @@ export const createPack = async (req: Request, res: Response) => {
                 name, 
                 description, 
                 category, 
-                hours: hours || 40, 
+                durationMonths: durationMonths || 1, 
                 price: price || 150.0, 
                 originalPrice: originalPrice ? parseFloat(originalPrice) : null,
                 icon 
@@ -76,14 +76,14 @@ export const createPack = async (req: Request, res: Response) => {
 export const updatePack = async (req: Request, res: Response) => {
     try {
         const { id } = req.params;
-        const { name, description, category, hours, price, originalPrice, icon } = req.body;
+        const { name, description, category, durationMonths, price, originalPrice, icon } = req.body;
         const updatedPack = await prisma.pack.update({
             where: { id: parseInt(id as string) },
             data: { 
                 name, 
                 description, 
                 category, 
-                hours: hours !== undefined ? parseInt(hours as string) : undefined, 
+                durationMonths: durationMonths !== undefined ? parseInt(durationMonths as string) : undefined, 
                 price: price !== undefined ? parseFloat(price as string) : undefined,
                 originalPrice: originalPrice !== undefined ? (originalPrice ? parseFloat(originalPrice) : null) : undefined,
                 icon 

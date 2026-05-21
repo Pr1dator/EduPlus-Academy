@@ -14,7 +14,8 @@ import {
     Lock,
     RotateCcw,
     Ban,
-    AlertTriangle
+    AlertTriangle,
+    XCircle
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { adminService } from '../../../services/adminService';
@@ -924,6 +925,22 @@ const UserManagement = () => {
         }
     };
 
+    const handleDeleteSubscription = async (subId: number, userId: number) => {
+        if (window.confirm('Voulez-vous vraiment supprimer cet abonnement ?')) {
+            try {
+                await adminService.deleteSubscription(subId);
+                setUsers(users.map(u => 
+                    u.id === userId 
+                        ? { ...u, subscriptions: u.subscriptions.filter((s: any) => s.id !== subId) } 
+                        : u
+                ));
+                toast.success('Abonnement supprimé');
+            } catch (error) {
+                toast.error('Erreur lors de la suppression de l\'abonnement');
+            }
+        }
+    };
+
     const handleToggleStatus = async (user: any) => {
         try {
             const newStatus = !user.isVerified;
@@ -1334,6 +1351,13 @@ const UserManagement = () => {
                                                             {sub.status === 'ACTIVE' ? 'Actif' : 'En attente'}
                                                         </span>
                                                         <span className="text-[11px] font-bold text-heading/30">{sub.price} DT</span>
+                                                        <button
+                                                            onClick={() => handleDeleteSubscription(sub.id, user.id)}
+                                                            className="p-1 hover:bg-red-500/10 text-heading/20 hover:text-red-500 rounded-md transition-colors"
+                                                            title="Supprimer l'abonnement"
+                                                        >
+                                                            <XCircle size={14} />
+                                                        </button>
                                                     </div>
                                                 ))}
                                             </div>

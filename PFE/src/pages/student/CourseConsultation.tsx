@@ -327,7 +327,7 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
         if (quizTimerRef.current) clearInterval(quizTimerRef.current);
         // Refresh quizzes to show updated attempt status
         if (selectedCourse?.id && user?.role === 'STUDENT') {
-            quizService.getStudentCourseQuizzes(selectedCourse.id).then(res => setCourseQuizzes(res.data || [])).catch(() => {});
+            quizService.getStudentCourseQuizzes(selectedCourse.id).then(res => setCourseQuizzes(res.data || [])).catch(() => { });
         }
     };
 
@@ -676,19 +676,19 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
                                 onClick={() => handleCourseClick(course)}
                                 className="group relative bg-card border border-divider rounded-2xl cursor-pointer overflow-hidden hover:border-logo-blue/30 transition-all duration-300 hover:bg-elevated"
                             >
-                                 {/* Thumbnail */}
-                                 <div className="relative h-44 overflow-hidden">
-                                     {/* Alert Dot */}
-                                     {hasAlert && (
-                                         <div className="absolute bottom-4 left-4 z-30 flex items-center gap-2 px-2 py-1 rounded-lg bg-orange-500/90 backdrop-blur-md border border-orange-400/50 shadow-xl shadow-orange-500/20">
-                                             <motion.div 
-                                                 animate={{ scale: [1, 1.4, 1], opacity: [1, 0.5, 1] }}
-                                                 transition={{ duration: 2, repeat: Infinity }}
-                                                 className="w-2 h-2 rounded-full bg-white"
-                                             />
-                                             <span className="text-[9px] font-black text-white uppercase tracking-tighter">Examen Requis</span>
-                                         </div>
-                                     )}
+                                {/* Thumbnail */}
+                                <div className="relative h-44 overflow-hidden">
+                                    {/* Alert Dot */}
+                                    {hasAlert && (
+                                        <div className="absolute bottom-4 left-4 z-30 flex items-center gap-2 px-2 py-1 rounded-lg bg-orange-500/90 backdrop-blur-md border border-orange-400/50 shadow-xl shadow-orange-500/20">
+                                            <motion.div
+                                                animate={{ scale: [1, 1.4, 1], opacity: [1, 0.5, 1] }}
+                                                transition={{ duration: 2, repeat: Infinity }}
+                                                className="w-2 h-2 rounded-full bg-white"
+                                            />
+                                            <span className="text-[9px] font-black text-white uppercase tracking-tighter">Examen Requis</span>
+                                        </div>
+                                    )}
                                     {course.thumbnailUrl ? (
                                         <img
                                             src={getImageUrl(course.thumbnailUrl)}
@@ -883,7 +883,7 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
                                         className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${completedLessonIds.has(activeLesson.id)
                                             ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
                                             : 'bg-white/[0.03] text-body hover:text-heading hover:bg-card border border-divider-soft'
-                                        }`}
+                                            }`}
                                     >
                                         <CheckCircle2 className="w-4 h-4" />
                                         {completedLessonIds.has(activeLesson.id) ? 'Complétée ✓' : 'Marquer terminée'}
@@ -959,18 +959,17 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
                                                     initial={{ opacity: 0, y: 10 }}
                                                     animate={{ opacity: 1, y: 0 }}
                                                     whileHover={{ scale: isCompleted ? 1 : 1.005 }}
-                                                    className={`relative p-6 rounded-2xl border overflow-hidden transition-all ${
-                                                        isCompleted
+                                                    className={`relative p-6 rounded-2xl border overflow-hidden transition-all ${isCompleted
                                                             ? passed
                                                                 ? 'bg-emerald-500/5 border-emerald-500/20'
                                                                 : 'bg-orange-400/5 border-orange-400/20'
                                                             : 'bg-gradient-to-r from-logo-blue/10 to-logo-blue/5 border-logo-blue/20 cursor-pointer hover:border-logo-blue/40'
-                                                    }`}
+                                                        }`}
                                                     onClick={() => !isCompleted && startCourseQuiz(quiz)}
                                                 >
                                                     {!isCompleted && (
                                                         <div className="absolute top-4 right-4 flex items-center gap-2">
-                                                            <motion.span 
+                                                            <motion.span
                                                                 animate={{ scale: [1, 1.2, 1] }}
                                                                 transition={{ repeat: Infinity, duration: 2 }}
                                                                 className="w-2 h-2 rounded-full bg-logo-blue shadow-[0_0_8px_rgba(0,102,255,0.8)]"
@@ -980,11 +979,10 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
                                                     )}
                                                     <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                                                         <div className="flex items-center gap-4">
-                                                            <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${
-                                                                isCompleted
+                                                            <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${isCompleted
                                                                     ? passed ? 'bg-emerald-500/20' : 'bg-orange-400/20'
                                                                     : 'bg-logo-blue/20'
-                                                            }`}>
+                                                                }`}>
                                                                 {isCompleted ? (
                                                                     passed ? <CheckCircle2 className="w-6 h-6 text-emerald-400" /> : <Target className="w-6 h-6 text-orange-400" />
                                                                 ) : (
@@ -1000,9 +998,8 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
                                                                         </div>
                                                                     )}
                                                                 </div>
-                                                                <h4 className={`font-bold text-lg ${
-                                                                    isCompleted ? 'text-subtle' : 'text-heading'
-                                                                }`}>{quiz.title}</h4>
+                                                                <h4 className={`font-bold text-lg ${isCompleted ? 'text-subtle' : 'text-heading'
+                                                                    }`}>{quiz.title}</h4>
                                                                 <div className="flex items-center gap-3 text-[10px] text-subtle font-bold uppercase tracking-widest mt-1">
                                                                     <span className="flex items-center gap-1"><Clock size={10} /> {quiz.duration} min</span>
                                                                     <span>{quiz._count.questions} Questions</span>
@@ -1011,11 +1008,10 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
                                                             </div>
                                                         </div>
                                                         {isCompleted ? (
-                                                            <div className={`px-4 py-2 rounded-xl text-sm font-black border ${
-                                                                passed
+                                                            <div className={`px-4 py-2 rounded-xl text-sm font-black border ${passed
                                                                     ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
                                                                     : 'bg-orange-400/10 text-orange-400 border-orange-400/20'
-                                                            }`}>
+                                                                }`}>
                                                                 <CheckCircle2 size={14} className="inline mr-1.5" />
                                                                 Score: {scorePercent}% ({attempt.score}/{attempt.totalQuestions})
                                                             </div>
@@ -1044,7 +1040,7 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
                                 className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-8"
                             >
                                 <div className="absolute inset-0 bg-black/90 backdrop-blur-md" onClick={() => courseQuizView !== 'ACTIVE' && closeCourseQuiz()} />
-                                
+
                                 <motion.div
                                     initial={{ opacity: 0, scale: 0.9, y: 20 }}
                                     animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -1052,7 +1048,7 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
                                     className="relative w-full max-w-4xl bg-card border border-white/10 rounded-[2.5rem] shadow-2xl shadow-black/50 overflow-hidden flex flex-col max-h-[90vh]"
                                 >
                                     <div className="absolute top-8 right-8 z-20">
-                                        <button 
+                                        <button
                                             onClick={closeCourseQuiz}
                                             disabled={courseQuizView === 'ACTIVE'}
                                             className="p-3 rounded-2xl bg-white/5 border border-white/10 text-subtle hover:text-heading hover:bg-white/10 transition-all disabled:opacity-0"
@@ -1087,7 +1083,7 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
                                                             <p className="text-subtle text-sm font-black uppercase tracking-widest">Par {activeQuizDetail.author.fullName}</p>
                                                         </div>
                                                     </div>
-                                                    
+
                                                     <div className="grid grid-cols-2 gap-4 max-w-md mx-auto">
                                                         <div className="p-8 rounded-3xl bg-white/[0.03] border border-white/5 flex flex-col items-center">
                                                             <div className="w-12 h-12 rounded-2xl bg-logo-blue/10 flex items-center justify-center text-logo-blue mb-4">
@@ -1166,9 +1162,8 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
                                                                 <div className="flex-1 md:w-40 h-2 bg-white/5 rounded-full overflow-hidden">
                                                                     <motion.div className="h-full bg-logo-blue shadow-[0_0_10px_rgba(0,102,255,0.5)]" initial={{ width: 0 }} animate={{ width: `${progress}%` }} transition={{ duration: 0.5 }} />
                                                                 </div>
-                                                                <div className={`flex items-center gap-3 px-6 py-3 rounded-2xl font-black border-2 transition-all ${
-                                                                    isLowTime ? 'bg-red-500/10 border-red-500/30 text-red-400 animate-pulse' : 'bg-white/5 border-white/5 text-heading'
-                                                                }`}>
+                                                                <div className={`flex items-center gap-3 px-6 py-3 rounded-2xl font-black border-2 transition-all ${isLowTime ? 'bg-red-500/10 border-red-500/30 text-red-400 animate-pulse' : 'bg-white/5 border-white/5 text-heading'
+                                                                    }`}>
                                                                     <Clock size={18} className={isLowTime ? 'text-red-400' : 'text-logo-blue'} />
                                                                     <span className="text-xl tabular-nums">{formatQuizTime(quizTimeLeft)}</span>
                                                                 </div>
@@ -1190,24 +1185,22 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
                                                                         <button
                                                                             key={idx}
                                                                             onClick={() => setQuizAnswers(prev => ({ ...prev, [question.id]: idx }))}
-                                                                            className={`group p-6 rounded-3xl border-2 text-left transition-all relative overflow-hidden ${
-                                                                                quizAnswers[question.id] === idx
+                                                                            className={`group p-6 rounded-3xl border-2 text-left transition-all relative overflow-hidden ${quizAnswers[question.id] === idx
                                                                                     ? 'bg-logo-blue/10 border-logo-blue text-heading'
                                                                                     : 'bg-white/[0.02] border-white/5 text-body hover:bg-white/[0.04] hover:border-white/10'
-                                                                            }`}
+                                                                                }`}
                                                                         >
                                                                             <div className="flex items-center gap-5 relative z-10">
-                                                                                <div className={`w-12 h-12 rounded-xl flex items-center justify-center font-black text-lg transition-all ${
-                                                                                    quizAnswers[question.id] === idx ? 'bg-logo-blue text-white' : 'bg-white/5 text-subtle group-hover:bg-white/10'
-                                                                                }`}>
+                                                                                <div className={`w-12 h-12 rounded-xl flex items-center justify-center font-black text-lg transition-all ${quizAnswers[question.id] === idx ? 'bg-logo-blue text-white' : 'bg-white/5 text-subtle group-hover:bg-white/10'
+                                                                                    }`}>
                                                                                     {String.fromCharCode(65 + idx)}
                                                                                 </div>
                                                                                 <span className="font-bold text-lg">{option}</span>
                                                                             </div>
                                                                             {quizAnswers[question.id] === idx && (
-                                                                                <motion.div 
-                                                                                    layoutId="active-bg" 
-                                                                                    className="absolute inset-0 bg-gradient-to-r from-logo-blue/5 to-transparent pointer-events-none" 
+                                                                                <motion.div
+                                                                                    layoutId="active-bg"
+                                                                                    className="absolute inset-0 bg-gradient-to-r from-logo-blue/5 to-transparent pointer-events-none"
                                                                                 />
                                                                             )}
                                                                         </button>
@@ -1226,16 +1219,15 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
                                                                 <ChevronRight className="w-4 h-4 rotate-180" />
                                                                 Précédent
                                                             </button>
-                                                            
+
                                                             <div className="hidden lg:flex items-center gap-2">
                                                                 {activeQuizDetail.questions.map((q: any, i: number) => (
                                                                     <button
                                                                         key={q.id}
                                                                         onClick={() => setQuizCurrentIdx(i)}
-                                                                        className={`w-3 h-3 rounded-full transition-all ${
-                                                                            i === quizCurrentIdx ? 'bg-logo-blue scale-150 ring-4 ring-logo-blue/20'
+                                                                        className={`w-3 h-3 rounded-full transition-all ${i === quizCurrentIdx ? 'bg-logo-blue scale-150 ring-4 ring-logo-blue/20'
                                                                                 : quizAnswers[q.id] !== undefined ? 'bg-logo-blue/40 hover:bg-logo-blue/60' : 'bg-white/10 hover:bg-white/20'
-                                                                        }`}
+                                                                            }`}
                                                                         title={`Question ${i + 1}`}
                                                                     />
                                                                 ))}
@@ -1279,9 +1271,8 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
                                                         className="text-center space-y-10 py-8"
                                                     >
                                                         <div className="relative">
-                                                            <div className={`w-32 h-32 rounded-[2.5rem] flex items-center justify-center mx-auto relative z-10 transition-transform hover:rotate-3 ${
-                                                                passed ? 'bg-emerald-500/20 text-emerald-500 shadow-[0_0_50px_rgba(16,185,129,0.3)]' : 'bg-orange-400/20 text-orange-400 shadow-[0_0_50px_rgba(251,146,60,0.3)]'
-                                                            }`}>
+                                                            <div className={`w-32 h-32 rounded-[2.5rem] flex items-center justify-center mx-auto relative z-10 transition-transform hover:rotate-3 ${passed ? 'bg-emerald-500/20 text-emerald-500 shadow-[0_0_50px_rgba(16,185,129,0.3)]' : 'bg-orange-400/20 text-orange-400 shadow-[0_0_50px_rgba(251,146,60,0.3)]'
+                                                                }`}>
                                                                 {passed ? (
                                                                     <CheckCircle2 className="w-16 h-16" />
                                                                 ) : (
@@ -1289,7 +1280,7 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
                                                                 )}
                                                             </div>
                                                             {passed && (
-                                                                <motion.div 
+                                                                <motion.div
                                                                     initial={{ opacity: 0, scale: 0 }}
                                                                     animate={{ opacity: 1, scale: 1.5 }}
                                                                     className="absolute inset-0 bg-emerald-500/10 blur-3xl rounded-full"
@@ -1312,9 +1303,8 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
                                                         <div className="flex flex-col md:flex-row items-center justify-center gap-6">
                                                             <div className="px-10 py-8 rounded-[2rem] bg-elevated border border-divider shadow-inner">
                                                                 <p className="text-[10px] font-black uppercase tracking-[0.2em] text-subtle mb-3">Taux de réussite</p>
-                                                                <h3 className={`text-6xl font-black tabular-nums ${
-                                                                    passed ? 'text-emerald-500 dark:text-emerald-400' : 'text-orange-500 dark:text-orange-400'
-                                                                }`}>
+                                                                <h3 className={`text-6xl font-black tabular-nums ${passed ? 'text-emerald-500 dark:text-emerald-400' : 'text-orange-500 dark:text-orange-400'
+                                                                    }`}>
                                                                     {quizResult.percentage}%
                                                                 </h3>
                                                             </div>
@@ -1336,7 +1326,7 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
 
                                                         <div className="pt-6 space-y-4">
                                                             {courseQuizzes.filter(q => q.id !== activeQuiz?.id && q.attempts?.length === 0).length > 0 && passed && (
-                                                                <motion.div 
+                                                                <motion.div
                                                                     initial={{ opacity: 0, y: 10 }}
                                                                     animate={{ opacity: 1, y: 0 }}
                                                                     className="flex items-center justify-center gap-2 text-logo-blue mb-4"
@@ -1407,8 +1397,8 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
                                                     key={lesson.id}
                                                     onClick={() => setActiveLesson(lesson)}
                                                     className={`w-full text-left px-3 py-3 rounded-xl flex items-center gap-3 transition-all ${isActive
-                                                            ? `${theme.bg} ${theme.border} border`
-                                                            : 'hover:bg-white/[0.03] border border-transparent'
+                                                        ? `${theme.bg} ${theme.border} border`
+                                                        : 'hover:bg-white/[0.03] border border-transparent'
                                                         }`}
                                                 >
                                                     <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${isActive ? `${theme.bg} ${theme.border} border` : 'bg-white/[0.03] border border-divider-soft'

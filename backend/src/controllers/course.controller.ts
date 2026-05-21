@@ -4,6 +4,7 @@ import { createSystemNotification } from './notification.controller';
 import { AuthRequest } from '../middleware/auth.middleware';
 import { isLanguageCategory, LANGUAGE_CATEGORIES } from '../lib/categoryUtils';
 import { onLessonCompleted, onCourseCompleted, AchievementData } from '../lib/gamificationService';
+import { getSubjectAliases, buildStudentCourseFilter } from '../lib/courseFilterUtils';
 
 export const createCourse = async (req: Request, res: Response) => {
     try {
@@ -93,95 +94,8 @@ export const createCourse = async (req: Request, res: Response) => {
     }
 };
 
-export const getSubjectAliases = (sub: string) => {
-    const results = [sub, sub.toLowerCase(), sub.toUpperCase(), sub.charAt(0).toUpperCase() + sub.slice(1)];
-    const s = sub.toLowerCase();
-    if (s.includes('math')) results.push('Mathématiques', 'Math', 'math', 'Maths', 'maths');
-    if (s.includes('phys') || s.includes('chimie')) results.push('Physique-Chimie', 'Physique', 'physique', 'Chimie', 'chimie');
-    if (s.includes('svt')) results.push('SVT', 'svt', 'Svt', 'Science', 'Sciences');
-
-    // Language mappings
-    if (s.includes('angl') || s.includes('engl')) results.push('Anglais', 'ANGLAIS', 'ENGLISH', 'English', 'engl');
-    if (s.includes('fran') || s.includes('fren')) results.push('Français', 'FRANCAIS', 'FRENCH', 'French', 'fren');
-    if (s.includes('esp') || s.includes('span')) results.push('Espagnol', 'ESPAGNOL', 'SPANISH', 'Spanish', 'span');
-    if (s.includes('ital')) results.push('Italien', 'ITALIEN', 'ITALIAN', 'Italian');
-    if (s.includes('alle') || s.includes('germ')) results.push('Allemand', 'ALLEMAND', 'GERMAN', 'German');
-
-    return [...new Set(results)]; // Unique
-};
-
-export const getStudentCourseWhereClause = async (userId: number) => {
-    const activeSubscriptions = await prisma.userSubscription.findMany({
-        where: {
-            userId: userId,
-            status: 'ACTIVE'
-        },
-        include: { pack: true }
-    });
-
-    // Academic subjects the student has paid for
-    const subscribedAcademicSubjects = activeSubscriptions
-        .filter(s => s.pack.category !== 'Language')
-        .map(s => s.pack.name);
-
-    const subjectFilters = subscribedAcademicSubjects.flatMap(getSubjectAliases);
-
-    // Languages the student has paid for
-    const subscribedLanguages = activeSubscriptions
-        .filter(s => s.pack.category === 'Language' || s.pack.category === 'Langues')
-        .map(s => s.pack.name.replace('Pack ', '').trim());
-    const subscribedLanguageAliases = subscribedLanguages.flatMap(getSubjectAliases);
-
-    // Get language test results
-    const testResults = await prisma.languageTestResult.findMany({
-        where: { userId: userId }
-    });
-
-    // Build language filters (Subscription + Test result required)
-    const levelHierarchy = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
-    const languageConditions = testResults
-        .filter(tr => subscribedLanguageAliases.includes(tr.language))
-        .map(tr => {
-            const accessibleLevels = tr.assignedLevel ? [tr.assignedLevel] : levelHierarchy;
-
-            return {
-                category: { in: LANGUAGE_CATEGORIES },
-                language: { in: getSubjectAliases(tr.language) },
-                languageLevel: { in: accessibleLevels as any }
-            };
-        });
-
-    // Get student level/group context
-    const activePackIds = activeSubscriptions.map(s => s.packId);
-    const studentGroupsWithLevel = await prisma.group.findMany({
-        where: {
-            students: { some: { id: userId } },
-            OR: [
-                { packId: { in: activePackIds } },
-                { packId: null }
-            ]
-        },
-        select: { levelId: true, id: true }
-    });
-    const studentLevelIds = studentGroupsWithLevel.map(g => g.levelId);
-    const studentGroupIds = studentGroupsWithLevel.map(g => g.id);
-
-    return {
-        OR: [
-            // Academic path: Level/Group match AND Subject match
-            {
-                levelId: { in: studentLevelIds },
-                subject: { in: subjectFilters },
-                OR: [
-                    { groups: { none: {} } },
-                    { groups: { some: { id: { in: studentGroupIds } } } }
-                ]
-            },
-            // Language path: Subscription + Placement match
-            ...languageConditions
-        ]
-    };
-};
+// getSubjectAliases is now imported from ../lib/courseFilterUtils
+// getStudentCourseWhereClause is replaced by buildStudentCourseFilter from ../lib/courseFilterUtils
 
 export const getCourses = async (req: any, res: Response) => {
     try {
@@ -202,7 +116,12 @@ export const getCourses = async (req: any, res: Response) => {
             where.published = true;
         } else if (user.role === 'STUDENT') {
             where.published = true;
-            where.OR = (await getStudentCourseWhereClause(user.userId)).OR;
+            const filter = await buildStudentCourseFilter(user.userId);
+            if (filter.hasFilters) {
+                where.OR = filter.where.OR;
+            } else {
+                where.id = -1; // no results
+            }
         } else if (user.role === 'TRAINER') {
             // Trainers see only their own courses by default
             where.authorId = user.userId;

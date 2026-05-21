@@ -105,7 +105,7 @@ async function main() {
                 where: { id: packId },
                 update: { name: subject, category: cat, price: 150.0, icon: iconMap[subject] || 'book' },
                 create: {
-                    id: packId, name: subject, category: cat, hours: 40, price: 150.0,
+                    id: packId, name: subject, category: cat, durationMonths: 1, price: 150.0,
                     icon: iconMap[subject] || 'book',
                     description: `Pack de soutien en ${subject} — cycle ${cat.toLowerCase()}.`,
                 },
@@ -125,7 +125,7 @@ async function main() {
             where: { id: lp.id },
             update: { name: lp.name, category: 'Language', icon: 'languages', price: 150.0 },
             create: {
-                id: lp.id, name: lp.name, category: 'Language', hours: 30, price: 150.0,
+                id: lp.id, name: lp.name, category: 'Language', durationMonths: 1, price: 150.0,
                 icon: 'languages', description: `Apprenez avec nos experts certifiés.`,
             },
         });

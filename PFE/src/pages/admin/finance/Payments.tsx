@@ -8,7 +8,9 @@ import {
     Banknote,
     ChevronDown,
     CheckCircle2,
-    AlertCircle
+    AlertCircle,
+    Trash2,
+    Maximize
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { adminService } from '../../../services/adminService';
@@ -49,12 +51,23 @@ const FactureModal = ({ isOpen, onClose, sub }: { isOpen: boolean, onClose: () =
                         </div>
                     ) : sub.paymentMethod === 'RIB' && sub.proofUrl ? (
                         <div className="space-y-4">
-                            <h4 className="text-sm font-bold text-heading">Preuve de virement envoyée</h4>
+                            <div className="flex justify-between items-center">
+                                <h4 className="text-sm font-bold text-heading">Preuve de virement envoyée</h4>
+                                <a
+                                    href={`http://localhost:5000${sub.proofUrl}`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-card hover:bg-elevated border border-divider text-xs font-bold text-heading transition-colors"
+                                >
+                                    <Maximize size={14} />
+                                    <span>Plein écran</span>
+                                </a>
+                            </div>
                             <div className="rounded-xl overflow-hidden border border-divider">
                                 {sub.proofUrl.endsWith('.pdf') ? (
-                                    <iframe src={`http://localhost:3000${sub.proofUrl}`} className="w-full h-64" />
+                                    <iframe src={`http://localhost:5000${sub.proofUrl}`} className="w-full h-[500px]" />
                                 ) : (
-                                    <img src={`http://localhost:3000${sub.proofUrl}`} alt="Preuve" className="w-full max-h-[60vh] object-contain bg-black/20" />
+                                    <img src={`http://localhost:5000${sub.proofUrl}`} alt="Preuve" className="w-full max-h-[60vh] object-contain bg-black/20" />
                                 )}
                             </div>
                         </div>
@@ -152,6 +165,17 @@ const PaymentManagement = () => {
             );
         } catch (err) {
             console.error('Failed to update status:', err);
+        }
+    };
+
+    const handleDeleteSubscription = async (subId: number) => {
+        if (!window.confirm('Voulez-vous vraiment supprimer cet abonnement ?')) return;
+        try {
+            await adminService.deleteSubscription(subId);
+            setSubscriptions(subs => subs.filter(s => s.id !== subId));
+        } catch (err) {
+            console.error('Failed to delete subscription:', err);
+            alert('Échec de la suppression de l\'abonnement');
         }
     };
 
@@ -413,6 +437,14 @@ const PaymentManagement = () => {
                                                                 <AlertCircle size={14} />
                                                             </button>
                                                         )}
+
+                                                        <button
+                                                            onClick={() => handleDeleteSubscription(sub.id)}
+                                                            className="p-2 rounded-xl hover:bg-red-500/10 text-subtle hover:text-red-500 transition-all hover:scale-110"
+                                                            title="Supprimer l'abonnement"
+                                                        >
+                                                            <Trash2 size={14} />
+                                                        </button>
                                                     </div>
                                                 </td>
                                             </tr>

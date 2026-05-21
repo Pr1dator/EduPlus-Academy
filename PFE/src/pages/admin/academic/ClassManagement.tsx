@@ -40,7 +40,7 @@ interface PackData {
     category: string;
     price: number;
     originalPrice?: number | null;
-    hours: number;
+    durationMonths: number;
 }
 
 interface TrainerData {
@@ -123,10 +123,10 @@ function getEligibleGroupsForStudent(student: StudentData, groups: GroupData[] |
         if (group.packId) {
             const packMatch = student.subscriptions?.some((sub: SubscriptionData) => sub.packId === group.packId);
             if (!packMatch) return false;
-            
+
             // 2. Already assigned to this pack in this level?
             // (Assumed: student.groups contains their current assignments across the system)
-            const alreadyInPackGroup = student.groups?.some(sg => 
+            const alreadyInPackGroup = student.groups?.some(sg =>
                 groups.some(lg => lg.id === sg.id && lg.packId === group.packId)
             );
             if (alreadyInPackGroup) return false;
@@ -179,8 +179,8 @@ const StudentDetailModal = ({
             ]);
             setLevelDetail(levelRes.data.data);
             const allUsers = usersRes.data.data || [];
-            setAllStudents(allUsers.filter((u: any) => u.role === 'STUDENT'));
-            setAllTrainers(allUsers.filter((u: any) => u.role === 'TRAINER'));
+            setAllStudents(allUsers.filter((u: StudentData) => u.role === 'STUDENT'));
+            setAllTrainers(allUsers.filter((u: TrainerData) => u.role === 'TRAINER'));
         } catch (e) {
             console.error(e);
         }
@@ -289,28 +289,28 @@ const StudentDetailModal = ({
         return map;
     }, [levelDetail]);
 
-// Helper to determine if a level is a language level and extract parts
-const getLanguageLevelInfo = (lvlName: string) => {
-    const parts = lvlName.split(' ');
-    if (parts.length >= 2) {
-        const lang = parts[0].toUpperCase(); // ANGLAIS, FRANÇAIS
-        const levelCode = parts[1]; // A1, A2...
+    // Helper to determine if a level is a language level and extract parts
+    const getLanguageLevelInfo = (lvlName: string) => {
+        const parts = lvlName.split(' ');
+        if (parts.length >= 2) {
+            const lang = parts[0].toUpperCase(); // ANGLAIS, FRANÇAIS
+            const levelCode = parts[1]; // A1, A2...
 
-        // Map to database language names
-        const dbLangMap: Record<string, string> = {
-            'ANGLAIS': 'ENGLISH',
-            'FRANÇAIS': 'FRENCH',
-            'ITALIEN': 'ITALIAN',
-            'ALLEMAND': 'GERMAN',
-            'ESPAGNOL': 'SPANISH'
-        };
+            // Map to database language names
+            const dbLangMap: Record<string, string> = {
+                'ANGLAIS': 'ENGLISH',
+                'FRANÇAIS': 'FRENCH',
+                'ITALIEN': 'ITALIAN',
+                'ALLEMAND': 'GERMAN',
+                'ESPAGNOL': 'SPANISH'
+            };
 
-        if (dbLangMap[lang]) {
-            return { language: dbLangMap[lang], level: levelCode };
+            if (dbLangMap[lang]) {
+                return { language: dbLangMap[lang], level: levelCode };
+            }
         }
-    }
-    return null;
-};
+        return null;
+    };
 
     const langInfo = getLanguageLevelInfo(level.name);
 
@@ -338,20 +338,20 @@ const getLanguageLevelInfo = (lvlName: string) => {
     /** Grep on full name only AND exclude students whose relevant packs are all fulfilled */
     const filteredStudentsInLevel = useMemo(() => {
         const q = assignQuery.trim().toLowerCase();
-        
+
         const unassigned = studentsInThisLevel.filter(s => {
             // Find packs the student owns that are relevant to this level
             const levelGroupPacks = Array.from(new Set(levelDetail?.groups?.map(g => g.packId).filter(Boolean))) as number[];
             const studentOwnedPacks = s.subscriptions?.map(sub => sub.packId) || [];
             const relevantPacks = studentOwnedPacks.filter(pid => levelGroupPacks.includes(pid));
-            
+
             // If student has no relevant packs, we still show them (might be manual assign or special case)
             if (relevantPacks.length === 0) return true;
 
             // Check if all relevant packs are covered
             const assignedPacks = studentAssignedPacksMap[s.id] || new Set();
             const allFulfilled = relevantPacks.every(pid => assignedPacks.has(pid));
-            
+
             return !allFulfilled;
         });
 
@@ -532,150 +532,150 @@ const getLanguageLevelInfo = (lvlName: string) => {
                             const groupOpen = Boolean(expandedGroups[group.id]);
                             const headCount = group.students?.length || group._count?.students || 0;
                             return (
-                            <div key={group.id} className={`rounded-[2rem] bg-card border overflow-hidden ${group.isIndividual ? 'border-purple-500/20' : 'border-divider'}`}>
-                                {/* Group header — click to expand/collapse student list */}
-                                <div className="flex items-stretch justify-between gap-2 border-b border-divider-soft">
-                                    <button
-                                        type="button"
-                                        aria-expanded={groupOpen}
-                                        onClick={() => toggleGroupExpanded(group.id)}
-                                        className="flex flex-1 flex-wrap items-center gap-4 p-8 min-w-0 text-left hover:bg-surface/40 transition-colors rounded-tl-[2rem]"
-                                    >
-                                        <ChevronDown
-                                            size={20}
-                                            className={`shrink-0 text-heading/50 transition-transform ${groupOpen ? 'rotate-180' : ''}`}
-                                            aria-hidden
-                                        />
-                                        {group.isIndividual && (
-                                            <div className="px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest bg-purple-500/15 border border-purple-500/30 text-purple-400">
-                                                👤 Individuel
-                                            </div>
-                                        )}
-                                        <div className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest border ${group.isIndividual
-                                            ? 'bg-purple-500/10 border-purple-500/20 text-purple-400'
-                                            : headCount >= group.capacity
-                                                ? 'bg-red-500/10 border-red-500/20 text-red-400'
-                                                : 'bg-indigo-500/10 border-indigo-500/20 text-indigo-400'
-                                            }`}>
-                                            {group.isIndividual && group.students?.length > 0
-                                                ? group.students[0].fullName
-                                                : group.name}{group.pack ? ` · ${group.pack.name}` : ''}
-                                        </div>
-                                        <span className="text-sm font-bold text-heading/40">
-                                            {headCount} / {group.capacity} étudiants
-                                        </span>
-                                        <div className="w-20 h-1 bg-card rounded-full overflow-hidden shrink-0">
-                                            <div
-                                                className={`h-full rounded-full transition-all ${headCount >= group.capacity ? 'bg-red-500' :
-                                                    headCount >= group.capacity * 0.7 ? 'bg-amber-500' :
-                                                        'bg-emerald-500'
-                                                    }`}
-                                                style={{ width: `${Math.min(100, (headCount / group.capacity) * 100)}%` }}
+                                <div key={group.id} className={`rounded-[2rem] bg-card border overflow-hidden ${group.isIndividual ? 'border-purple-500/20' : 'border-divider'}`}>
+                                    {/* Group header — click to expand/collapse student list */}
+                                    <div className="flex items-stretch justify-between gap-2 border-b border-divider-soft">
+                                        <button
+                                            type="button"
+                                            aria-expanded={groupOpen}
+                                            onClick={() => toggleGroupExpanded(group.id)}
+                                            className="flex flex-1 flex-wrap items-center gap-4 p-8 min-w-0 text-left hover:bg-surface/40 transition-colors rounded-tl-[2rem]"
+                                        >
+                                            <ChevronDown
+                                                size={20}
+                                                className={`shrink-0 text-heading/50 transition-transform ${groupOpen ? 'rotate-180' : ''}`}
+                                                aria-hidden
                                             />
-                                        </div>
-                                    </button>
-                                    <div className="flex items-center gap-2 pr-4 py-3 shrink-0">
-                                        <div className="flex flex-wrap justify-end gap-1 max-w-[min(100%,18rem)] sm:max-w-sm">
-                                            {group.trainer ? (
-                                                <div className="flex items-center gap-1 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-2 py-1 pr-1 group/tr">
-                                                    <span className="text-[10px] font-bold text-emerald-400">👨‍🏫 {group.trainer.fullName}</span>
-                                                    <button 
-                                                        onClick={(e) => { e.stopPropagation(); handleRemoveTrainer(group.id); }}
-                                                        className="p-1 hover:bg-red-500/20 rounded-md text-red-400 opacity-0 group-hover/tr:opacity-100 transition-opacity"
-                                                    >
-                                                        <X size={10} />
-                                                    </button>
-                                                </div>
-                                            ) : (
-                                                <div className="flex flex-wrap gap-1">
-                                                    {allTrainers
-                                                        .filter(t => t.specializations.some(s => s.packId === group.packId))
-                                                        .map(t => (
-                                                            <button
-                                                                key={t.id}
-                                                                onClick={(e) => { e.stopPropagation(); handleAssignTrainer(group.id, t.id); }}
-                                                                className="text-[10px] font-bold px-2 py-1 rounded-lg bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/20 text-indigo-400 transition-all flex items-center gap-1"
-                                                            >
-                                                                <UserPlus size={10} /> {t.fullName.split(' ')[0]}
-                                                            </button>
-                                                        ))}
+                                            {group.isIndividual && (
+                                                <div className="px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest bg-purple-500/15 border border-purple-500/30 text-purple-400">
+                                                    👤 Individuel
                                                 </div>
                                             )}
-                                        </div>
-                                        {headCount === 0 && (
-                                            <button
-                                                type="button"
-                                                onClick={(e) => { e.stopPropagation(); onDeleteGroup(group.id); }}
-                                                className="p-2 rounded-lg text-red-400/40 hover:text-red-400 hover:bg-red-500/10 transition-all border border-transparent hover:border-red-500/20"
-                                                title="Supprimer ce groupe vide"
-                                            >
-                                                <Trash2 size={16} />
-                                            </button>
-                                        )}
-                                    </div>
-                                </div>
-
-                                <AnimatePresence initial={false}>
-                                    {groupOpen && (
-                                        <motion.div
-                                            initial={{ height: 0, opacity: 0 }}
-                                            animate={{ height: 'auto', opacity: 1 }}
-                                            exit={{ height: 0, opacity: 0 }}
-                                            transition={{ duration: 0.2 }}
-                                            className="overflow-hidden"
-                                        >
-                                            <div className="p-3">
-                                                {group.students && group.students.length > 0 ? (
-                                                    <div className="divide-y divide-divider-soft/80 rounded-xl border border-divider-soft/80 overflow-hidden bg-divider-soft">
-                                                        {group.students.map((student: StudentData) => (
-                                                            <div
-                                                                key={student.id}
-                                                                className="flex items-center justify-between gap-4 px-6 py-4 hover:bg-divider transition-colors"
-                                                            >
-                                                                <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                                                                    <div className="w-7 h-7 rounded-md bg-indigo-500/20 flex items-center justify-center text-indigo-400 text-[10px] font-black shrink-0">
-                                                                        {student.fullName?.charAt(0)}
-                                                                    </div>
-                                                                    <div className="min-w-0">
-                                                                        <p className="text-sm font-bold text-heading truncate leading-tight">{student.fullName}</p>
-                                                                        <p className="text-[10px] text-heading/35 truncate">{student.email}</p>
-                                                                    </div>
-                                                                </div>
-                                                                <div className="flex items-center gap-1 shrink-0">
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={() => handleRemoveFromGroup(student.id, group.id)}
-                                                                        disabled={actionLoading === student.id}
-                                                                        className="p-2 rounded-lg text-red-400/40 hover:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-30"
-                                                                        title="Retirer de ce groupe"
-                                                                    >
-                                                                        {actionLoading === student.id ? (
-                                                                            <Loader2 size={14} className="animate-spin" />
-                                                                        ) : (
-                                                                            <UserMinus size={14} />
-                                                                        )}
-                                                                    </button>
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={() => handleRemoveFromAll(student.id)}
-                                                                        disabled={actionLoading === student.id}
-                                                                        className="p-2 rounded-lg text-red-400/40 hover:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-30"
-                                                                        title="Retirer de tous les groupes de ce niveau"
-                                                                    >
-                                                                        <Trash2 size={14} />
-                                                                    </button>
-                                                                </div>
-                                                            </div>
-                                                        ))}
+                                            <div className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest border ${group.isIndividual
+                                                ? 'bg-purple-500/10 border-purple-500/20 text-purple-400'
+                                                : headCount >= group.capacity
+                                                    ? 'bg-red-500/10 border-red-500/20 text-red-400'
+                                                    : 'bg-indigo-500/10 border-indigo-500/20 text-indigo-400'
+                                                }`}>
+                                                {group.isIndividual && group.students?.length > 0
+                                                    ? group.students[0].fullName
+                                                    : group.name}{group.pack ? ` · ${group.pack.name}` : ''}
+                                            </div>
+                                            <span className="text-sm font-bold text-heading/40">
+                                                {headCount} / {group.capacity} étudiants
+                                            </span>
+                                            <div className="w-20 h-1 bg-card rounded-full overflow-hidden shrink-0">
+                                                <div
+                                                    className={`h-full rounded-full transition-all ${headCount >= group.capacity ? 'bg-red-500' :
+                                                        headCount >= group.capacity * 0.7 ? 'bg-amber-500' :
+                                                            'bg-emerald-500'
+                                                        }`}
+                                                    style={{ width: `${Math.min(100, (headCount / group.capacity) * 100)}%` }}
+                                                />
+                                            </div>
+                                        </button>
+                                        <div className="flex items-center gap-2 pr-4 py-3 shrink-0">
+                                            <div className="flex flex-wrap justify-end gap-1 max-w-[min(100%,18rem)] sm:max-w-sm">
+                                                {group.trainer ? (
+                                                    <div className="flex items-center gap-1 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-2 py-1 pr-1 group/tr">
+                                                        <span className="text-[10px] font-bold text-emerald-400">👨‍🏫 {group.trainer.fullName}</span>
+                                                        <button
+                                                            onClick={(e) => { e.stopPropagation(); handleRemoveTrainer(group.id); }}
+                                                            className="p-1 hover:bg-red-500/20 rounded-md text-red-400 opacity-0 group-hover/tr:opacity-100 transition-opacity"
+                                                        >
+                                                            <X size={10} />
+                                                        </button>
                                                     </div>
                                                 ) : (
-                                                    <p className="text-xs text-heading/25 text-center py-4">Vide</p>
+                                                    <div className="flex flex-wrap gap-1">
+                                                        {allTrainers
+                                                            .filter(t => t.specializations.some(s => s.packId === group.packId))
+                                                            .map(t => (
+                                                                <button
+                                                                    key={t.id}
+                                                                    onClick={(e) => { e.stopPropagation(); handleAssignTrainer(group.id, t.id); }}
+                                                                    className="text-[10px] font-bold px-2 py-1 rounded-lg bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/20 text-indigo-400 transition-all flex items-center gap-1"
+                                                                >
+                                                                    <UserPlus size={10} /> {t.fullName.split(' ')[0]}
+                                                                </button>
+                                                            ))}
+                                                    </div>
                                                 )}
                                             </div>
-                                        </motion.div>
-                                    )}
-                                </AnimatePresence>
-                            </div>
+                                            {headCount === 0 && (
+                                                <button
+                                                    type="button"
+                                                    onClick={(e) => { e.stopPropagation(); onDeleteGroup(group.id); }}
+                                                    className="p-2 rounded-lg text-red-400/40 hover:text-red-400 hover:bg-red-500/10 transition-all border border-transparent hover:border-red-500/20"
+                                                    title="Supprimer ce groupe vide"
+                                                >
+                                                    <Trash2 size={16} />
+                                                </button>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    <AnimatePresence initial={false}>
+                                        {groupOpen && (
+                                            <motion.div
+                                                initial={{ height: 0, opacity: 0 }}
+                                                animate={{ height: 'auto', opacity: 1 }}
+                                                exit={{ height: 0, opacity: 0 }}
+                                                transition={{ duration: 0.2 }}
+                                                className="overflow-hidden"
+                                            >
+                                                <div className="p-3">
+                                                    {group.students && group.students.length > 0 ? (
+                                                        <div className="divide-y divide-divider-soft/80 rounded-xl border border-divider-soft/80 overflow-hidden bg-divider-soft">
+                                                            {group.students.map((student: StudentData) => (
+                                                                <div
+                                                                    key={student.id}
+                                                                    className="flex items-center justify-between gap-4 px-6 py-4 hover:bg-divider transition-colors"
+                                                                >
+                                                                    <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                                                                        <div className="w-7 h-7 rounded-md bg-indigo-500/20 flex items-center justify-center text-indigo-400 text-[10px] font-black shrink-0">
+                                                                            {student.fullName?.charAt(0)}
+                                                                        </div>
+                                                                        <div className="min-w-0">
+                                                                            <p className="text-sm font-bold text-heading truncate leading-tight">{student.fullName}</p>
+                                                                            <p className="text-[10px] text-heading/35 truncate">{student.email}</p>
+                                                                        </div>
+                                                                    </div>
+                                                                    <div className="flex items-center gap-1 shrink-0">
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => handleRemoveFromGroup(student.id, group.id)}
+                                                                            disabled={actionLoading === student.id}
+                                                                            className="p-2 rounded-lg text-red-400/40 hover:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-30"
+                                                                            title="Retirer de ce groupe"
+                                                                        >
+                                                                            {actionLoading === student.id ? (
+                                                                                <Loader2 size={14} className="animate-spin" />
+                                                                            ) : (
+                                                                                <UserMinus size={14} />
+                                                                            )}
+                                                                        </button>
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => handleRemoveFromAll(student.id)}
+                                                                            disabled={actionLoading === student.id}
+                                                                            className="p-2 rounded-lg text-red-400/40 hover:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-30"
+                                                                            title="Retirer de tous les groupes de ce niveau"
+                                                                        >
+                                                                            <Trash2 size={14} />
+                                                                        </button>
+                                                                    </div>
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    ) : (
+                                                        <p className="text-xs text-heading/25 text-center py-4">Vide</p>
+                                                    )}
+                                                </div>
+                                            </motion.div>
+                                        )}
+                                    </AnimatePresence>
+                                </div>
                             );
                         })}
 
@@ -731,9 +731,8 @@ const getLanguageLevelInfo = (lvlName: string) => {
                                                                         <button
                                                                             type="button"
                                                                             onClick={() => setQuickStudentId(String(s.id))}
-                                                                            className={`w-full text-left px-3 py-2.5 transition-colors flex items-center justify-between gap-2 ${
-                                                                                selected ? 'bg-riot-teal/15 border-l-2 border-riot-teal' : 'hover:bg-divider'
-                                                                            }`}
+                                                                            className={`w-full text-left px-3 py-2.5 transition-colors flex items-center justify-between gap-2 ${selected ? 'bg-riot-teal/15 border-l-2 border-riot-teal' : 'hover:bg-divider'
+                                                                                }`}
                                                                         >
                                                                             <span className="min-w-0">
                                                                                 <span className="block text-sm font-bold text-heading truncate">{s.fullName}</span>
@@ -918,11 +917,10 @@ const CreateGroupModal = ({
                             <button
                                 type="button"
                                 onClick={() => setGroupKind('COHORT')}
-                                className={`py-6 px-4 rounded-2xl border-2 text-left transition-all ${
-                                    groupKind === 'COHORT'
+                                className={`py-6 px-4 rounded-2xl border-2 text-left transition-all ${groupKind === 'COHORT'
                                         ? 'border-riot-teal/60 bg-riot-teal/15 text-riot-teal shadow-lg shadow-riot-teal/10'
                                         : 'border-divider-soft bg-divider-soft text-subtle hover:border-divider'
-                                }`}
+                                    }`}
                             >
                                 <span className="text-sm font-black uppercase tracking-wider block">Cohorte</span>
                                 <span className="text-[11px] text-heading/40 font-bold mt-2 block">10 places max</span>
@@ -930,11 +928,10 @@ const CreateGroupModal = ({
                             <button
                                 type="button"
                                 onClick={() => setGroupKind('INDIVIDUAL')}
-                                className={`py-6 px-4 rounded-2xl border-2 text-left transition-all ${
-                                    groupKind === 'INDIVIDUAL'
+                                className={`py-6 px-4 rounded-2xl border-2 text-left transition-all ${groupKind === 'INDIVIDUAL'
                                         ? 'border-purple-500/60 bg-purple-500/15 text-purple-200 shadow-lg shadow-purple-500/10'
                                         : 'border-divider-soft bg-divider-soft text-subtle hover:border-divider'
-                                }`}
+                                    }`}
                             >
                                 <span className="text-sm font-black uppercase tracking-wider block">Individuel</span>
                                 <span className="text-[11px] text-heading/40 font-bold mt-2 block">1 place</span>
@@ -1078,7 +1075,7 @@ const ManageLevelsModal = ({
             toast.success("Niveau mis à jour");
             setEditingLevelId(null);
             onRefresh();
-        } catch (e: unknown) {
+        } catch {
             toast.error("Erreur de mise à jour");
         }
     };
@@ -1132,8 +1129,8 @@ const ManageLevelsModal = ({
                             {showSuggestions && existingCategories.filter(c => typeof c === 'string' && c.toLowerCase().includes(category.toLowerCase())).length > 0 && (
                                 <div className="absolute top-full left-0 right-0 mt-2 bg-elevated border border-divider rounded-xl shadow-2xl z-50 overflow-hidden max-h-48 overflow-y-auto">
                                     {existingCategories.filter(c => typeof c === 'string' && c.toLowerCase().includes(category.toLowerCase())).map(cat => (
-                                        <div 
-                                            key={cat as string} 
+                                        <div
+                                            key={cat as string}
                                             className="px-4 py-3 text-sm text-heading hover:bg-divider transition-colors cursor-pointer"
                                             onMouseDown={() => { setCategory(cat as string); setShowSuggestions(false); }}
                                         >
@@ -1168,11 +1165,10 @@ const ManageLevelsModal = ({
                     <div className="flex flex-wrap items-center gap-2">
                         <button
                             onClick={() => setActiveFilterCategory('ALL')}
-                            className={`px-4 py-2 rounded-xl text-xs font-bold uppercase transition-colors flex items-center gap-2 ${
-                                activeFilterCategory === 'ALL'
+                            className={`px-4 py-2 rounded-xl text-xs font-bold uppercase transition-colors flex items-center gap-2 ${activeFilterCategory === 'ALL'
                                     ? 'bg-brand-primary text-white shadow-lg shadow-brand-primary/20'
                                     : 'bg-card border border-divider text-subtle hover:bg-brand-primary/10 hover:text-brand-primary'
-                            }`}
+                                }`}
                         >
                             <Filter size={14} /> TOUT
                         </button>
@@ -1180,11 +1176,10 @@ const ManageLevelsModal = ({
                             <button
                                 key={cat as string}
                                 onClick={() => setActiveFilterCategory(cat as string)}
-                                className={`px-4 py-2 rounded-xl text-xs font-bold uppercase transition-colors ${
-                                    activeFilterCategory === (cat as string)
+                                className={`px-4 py-2 rounded-xl text-xs font-bold uppercase transition-colors ${activeFilterCategory === (cat as string)
                                         ? 'bg-brand-primary text-white shadow-lg shadow-brand-primary/20'
                                         : 'bg-card border border-divider text-subtle hover:bg-brand-primary/10 hover:text-brand-primary'
-                                }`}
+                                    }`}
                             >
                                 {cat as string}
                             </button>
@@ -1206,7 +1201,7 @@ const ManageLevelsModal = ({
                         const matchesSearch = l.name.toLowerCase().includes(filterText.toLowerCase()) || l.category.toLowerCase().includes(filterText.toLowerCase());
                         const matchesCat = activeFilterCategory === 'ALL' || l.category === activeFilterCategory;
                         return matchesSearch && matchesCat;
-                        }).map(l => (
+                    }).map(l => (
                         <div key={l.id} className="flex justify-between items-center p-4 rounded-xl bg-card border border-divider hover:border-brand-primary/30 transition-colors">
                             <div className="flex-1 mr-4">
                                 {editingLevelId === l.id ? (
@@ -1270,7 +1265,7 @@ const ManagePacksModal = ({
     const [name, setName] = useState('');
     const [price, setPrice] = useState<number>(150);
     const [originalPrice, setOriginalPrice] = useState<number | string>('');
-    const [hours, setHours] = useState<number>(40);
+    const [durationMonths, setDurationMonths] = useState<number>(1);
     const [filterText, setFilterText] = useState('');
     const [activeFilterCategory, setActiveFilterCategory] = useState<string>('ALL');
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -1287,7 +1282,7 @@ const ManagePacksModal = ({
         }
         try {
             setIsSubmitting(true);
-            await api.post('/packs', { name, category, price, originalPrice: originalPrice || null, hours });
+            await api.post('/packs', { name, category, price, originalPrice: originalPrice || null, durationMonths });
             toast.success("Pack ajouté avec succès");
             setName('');
             onRefresh();
@@ -1301,14 +1296,14 @@ const ManagePacksModal = ({
 
     const handleUpdatePack = async (id: number) => {
         try {
-            await api.patch(`/packs/${id}`, { 
+            await api.patch(`/packs/${id}`, {
                 price: editPackData.price,
                 originalPrice: editPackData.originalPrice || null
             });
             toast.success("Pack mis à jour");
             setEditingPackId(null);
             onRefresh();
-        } catch (e: unknown) {
+        } catch {
             toast.error("Erreur de mise à jour");
         }
     };
@@ -1362,8 +1357,8 @@ const ManagePacksModal = ({
                             {showSuggestions && existingCategories.filter(c => typeof c === 'string' && c.toLowerCase().includes(category.toLowerCase())).length > 0 && (
                                 <div className="absolute top-full left-0 right-0 mt-2 bg-elevated border border-divider rounded-xl shadow-2xl z-50 overflow-hidden max-h-48 overflow-y-auto">
                                     {existingCategories.filter(c => typeof c === 'string' && c.toLowerCase().includes(category.toLowerCase())).map(cat => (
-                                        <div 
-                                            key={cat as string} 
+                                        <div
+                                            key={cat as string}
                                             className="px-4 py-3 text-sm text-heading hover:bg-divider transition-colors cursor-pointer"
                                             onMouseDown={() => { setCategory(cat as string); setShowSuggestions(false); }}
                                         >
@@ -1398,8 +1393,8 @@ const ManagePacksModal = ({
                             <input
                                 type="number"
                                 placeholder="Heures"
-                                value={hours}
-                                onChange={e => setHours(parseInt(e.target.value) || 0)}
+                                value={durationMonths}
+                                onChange={e => setDurationMonths(parseInt(e.target.value) || 0)}
                                 className="bg-card w-full border border-divider rounded-xl px-2 py-2 text-sm text-heading outline-none focus:border-brand-primary"
                             />
                         </div>
@@ -1421,11 +1416,10 @@ const ManagePacksModal = ({
                     <div className="flex flex-wrap items-center gap-2">
                         <button
                             onClick={() => setActiveFilterCategory('ALL')}
-                            className={`px-4 py-2 rounded-xl text-xs font-bold uppercase transition-colors flex items-center gap-2 ${
-                                activeFilterCategory === 'ALL'
+                            className={`px-4 py-2 rounded-xl text-xs font-bold uppercase transition-colors flex items-center gap-2 ${activeFilterCategory === 'ALL'
                                     ? 'bg-brand-primary text-white shadow-lg shadow-brand-primary/20'
                                     : 'bg-card border border-divider text-subtle hover:bg-brand-primary/10 hover:text-brand-primary'
-                            }`}
+                                }`}
                         >
                             <Filter size={14} /> TOUT
                         </button>
@@ -1433,11 +1427,10 @@ const ManagePacksModal = ({
                             <button
                                 key={cat as string}
                                 onClick={() => setActiveFilterCategory(cat as string)}
-                                className={`px-4 py-2 rounded-xl text-xs font-bold uppercase transition-colors ${
-                                    activeFilterCategory === (cat as string)
+                                className={`px-4 py-2 rounded-xl text-xs font-bold uppercase transition-colors ${activeFilterCategory === (cat as string)
                                         ? 'bg-brand-primary text-white shadow-lg shadow-brand-primary/20'
                                         : 'bg-card border border-divider text-subtle hover:bg-brand-primary/10 hover:text-brand-primary'
-                                }`}
+                                    }`}
                             >
                                 {cat as string}
                             </button>
@@ -1469,7 +1462,7 @@ const ManagePacksModal = ({
                                         <span className="bg-red-500 text-white text-[10px] font-black px-1.5 py-0.5 rounded-md animate-pulse">PROMO</span>
                                     )}
                                 </p>
-                                
+
                                 {editingPackId === p.id ? (
                                     <div className="flex items-center gap-3 mt-3 bg-white/5 p-3 rounded-xl border border-riot-teal/20">
                                         <div className="flex-1">
@@ -1492,7 +1485,7 @@ const ManagePacksModal = ({
                                                 className="bg-card border border-divider rounded-lg px-3 py-2 text-sm text-heading outline-none w-full"
                                             />
                                         </div>
-                                        <button 
+                                        <button
                                             onClick={() => handleUpdatePack(p.id)}
                                             className="self-end mb-1 p-2.5 bg-riot-teal text-black rounded-xl hover:scale-105 active:scale-95 transition-all shadow-lg shadow-riot-teal/20"
                                             title="Enregistrer"
@@ -1505,7 +1498,7 @@ const ManagePacksModal = ({
                                         setEditingPackId(p.id);
                                         setEditPackData({ price: p.price, originalPrice: p.originalPrice ?? null });
                                     }}>
-                                        <p className="text-[10px] uppercase font-black text-subtle tracking-widest">{p.category} • {p.hours}H</p>
+                                        <p className="text-[10px] uppercase font-black text-subtle tracking-widest">{p.category} • {p.durationMonths} Mois</p>
                                         <div className="h-4 w-px bg-divider mx-1" />
                                         <div className="flex items-center gap-2">
                                             {p.originalPrice && p.originalPrice > p.price && (
@@ -1669,7 +1662,7 @@ const ClassManagement: React.FC = () => {
             await api.post('/classes/groups', { levelId, packId, isIndividual });
             setLevelForNewGroup(null);
             fetchLevelsData();
-            
+
             // If the student detail modal is open, refresh it as well
             if (selectedLevel && selectedLevel.id === levelId) {
                 // The refresh is handled by StudentDetailModal itself via onRefresh prop
@@ -1687,11 +1680,11 @@ const ClassManagement: React.FC = () => {
 
     const handleDeleteGroup = useCallback(async (groupId: number) => {
         if (!window.confirm('Voulez-vous vraiment supprimer ce groupe ? Cette action est irréversible.')) return;
-        
+
         try {
             await api.delete(`/classes/groups/${groupId}`);
             fetchLevelsData();
-            
+
             // If the student detail modal is open, refresh it
             if (selectedLevel) {
                 const updatedLevelsRes = await api.get('/classes');
@@ -1949,11 +1942,11 @@ const ClassManagement: React.FC = () => {
                                             </div>
                                         ))}
                                     </div>
-                                        {(!lvl.groups || lvl.groups.length === 0) && (
-                                            <span className="text-sm text-subtle italic">Aucun groupe</span>
-                                        )}
-                                    </div>
+                                    {(!lvl.groups || lvl.groups.length === 0) && (
+                                        <span className="text-sm text-subtle italic">Aucun groupe</span>
+                                    )}
                                 </div>
+                            </div>
 
                             <div className="relative z-10 mt-6 pt-5 border-t border-divider-soft flex gap-3">
                                 <motion.button

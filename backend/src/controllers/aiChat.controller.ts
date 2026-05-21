@@ -2,6 +2,7 @@ import { Response } from 'express';
 import Groq from 'groq-sdk';
 import prisma from '../lib/prisma';
 import { AuthRequest } from '../middleware/auth.middleware';
+import { buildStudentCourseFilter } from '../lib/courseFilterUtils';
 
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
@@ -204,73 +205,8 @@ export const getMyCourses = async (req: AuthRequest, res: Response) => {
     try {
         const userId = req.user!.userId;
 
-        // 1. Get student's active subscriptions
-        const subscriptions = await prisma.userSubscription.findMany({
-            where: { userId, status: 'ACTIVE' },
-            include: { pack: true },
-        });
-
-        // 2. Get student's groups
-        const studentGroups = await prisma.group.findMany({
-            where: { students: { some: { id: userId } } },
-            select: { levelId: true, id: true }
-        });
-        const studentLevelIds = studentGroups.map(g => g.levelId);
-        const studentGroupIds = studentGroups.map(g => g.id);
-
-        // Helper for subject aliases
-        const getSubjectAliases = (sub: string) => {
-            const results = [sub, sub.toLowerCase(), sub.toUpperCase(), sub.charAt(0).toUpperCase() + sub.slice(1)];
-            const s = sub.toLowerCase();
-            if (s.includes('angl') || s.includes('engl')) results.push('Anglais', 'ANGLAIS', 'ENGLISH', 'English', 'engl');
-            if (s.includes('fran') || s.includes('fren')) results.push('Français', 'FRANCAIS', 'FRENCH', 'French', 'fren');
-            if (s.includes('esp') || s.includes('span')) results.push('Espagnol', 'ESPAGNOL', 'SPANISH', 'Spanish', 'span');
-            if (s.includes('ital')) results.push('Italien', 'ITALIEN', 'ITALIAN', 'Italian');
-            if (s.includes('alle') || s.includes('germ')) results.push('Allemand', 'ALLEMAND', 'GERMAN', 'German');
-            return [...new Set(results)]; // Unique
-        };
-
-        const subscribedAcademicSubjects = subscriptions
-            .filter(s => s.pack.category !== 'Language' && s.pack.category !== 'Langues')
-            .map(s => s.pack.name);
-
-        const subscribedLanguages = subscriptions
-            .filter(s => s.pack.category === 'Language' || s.pack.category === 'Langues')
-            .map(s => s.pack.name.replace('Pack ', '').trim());
-        const subscribedLanguageAliases = subscribedLanguages.flatMap(getSubjectAliases);
-
-        const testResults = await prisma.languageTestResult.findMany({
-            where: { userId }
-        });
-
-        const allLevels = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
-        const languageConditions = testResults
-            .filter(tr => subscribedLanguageAliases.includes(tr.language))
-            .map(tr => {
-                const accessibleLevels = tr.assignedLevel ? [tr.assignedLevel] : allLevels;
-                return {
-                    category: { in: ['Language', 'Langues', 'Langue', 'langues', 'language'] },
-                    language: { in: getSubjectAliases(tr.language) },
-                    languageLevel: { in: accessibleLevels as any }
-                };
-            });
-
-        const hasFilters = subscribedAcademicSubjects.length > 0 || languageConditions.length > 0;
-
-        const courseWhere: any = hasFilters ? {
-            published: true,
-            OR: [
-                {
-                    levelId: { in: studentLevelIds },
-                    subject: { in: subscribedAcademicSubjects },
-                    OR: [
-                        { groups: { none: {} } },
-                        { groups: { some: { id: { in: studentGroupIds } } } }
-                    ]
-                },
-                ...languageConditions
-            ]
-        } : { published: true, id: -1 }; 
+        // Use shared filter logic
+        const { where: courseWhere } = await buildStudentCourseFilter(userId);
 
         const courses = await prisma.course.findMany({
             where: courseWhere,

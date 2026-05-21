@@ -164,7 +164,7 @@ const PacksPage = () => {
 
                                             <div className="flex justify-center mb-8">
                                                 <div className="bg-elevated text-body px-6 py-2.5 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] border border-divider">
-                                                    {pack.hours} Heures d'apprentissage
+                                                    {pack.durationMonths} Mois d'apprentissage
                                                 </div>
                                             </div>
 
