@@ -342,8 +342,9 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
         const sub = courseSubject || filterContext?.subject || filterContext?.language || '';
         const s = sub.toLowerCase();
         if (s.includes('math')) return { primary: 'text-indigo-600 dark:text-indigo-400', bg: 'bg-indigo-500/10', border: 'border-indigo-500/20', glow: 'from-indigo-500/20', accent: '#6366f1', icon: Brain };
-        if (s.includes('physique') || s.includes('science')) return { primary: 'text-riot-teal dark:text-teal-400', bg: 'bg-teal-500/10', border: 'border-teal-500/20', glow: 'from-teal-500/20', accent: '#2dd4bf', icon: Zap };
+        if (s.includes('physique') || s.includes('chimie')) return { primary: 'text-riot-teal dark:text-teal-400', bg: 'bg-teal-500/10', border: 'border-teal-500/20', glow: 'from-teal-500/20', accent: '#2dd4bf', icon: Zap };
         if (s.includes('svt') || s.includes('nature')) return { primary: 'text-emerald-700 dark:text-emerald-400', bg: 'bg-emerald-500/10', border: 'border-emerald-500/20', glow: 'from-emerald-500/20', accent: '#34d399', icon: Microscope };
+        if (s.includes('philo')) return { primary: 'text-purple-700 dark:text-purple-400', bg: 'bg-purple-500/10', border: 'border-purple-500/20', glow: 'from-purple-500/20', accent: '#a855f7', icon: Book };
         if (s.includes('arabe') || s.includes('histoire') || s.includes('géo')) return { primary: 'text-amber-700 dark:text-amber-400', bg: 'bg-amber-500/10', border: 'border-amber-500/20', glow: 'from-amber-500/20', accent: '#fbbf24', icon: Book };
         if (s.includes('informatique')) return { primary: 'text-yellow-700 dark:text-yellow-400', bg: 'bg-yellow-500/10', border: 'border-yellow-500/20', glow: 'from-yellow-500/20', accent: '#facc15', icon: Cpu };
         if (filterContext?.language || s.includes('français') || s.includes('anglais') || s.includes('espagnol') || s.includes('allemand') || s.includes('italien')) return { primary: 'text-sky-700 dark:text-sky-400', bg: 'bg-sky-500/10', border: 'border-sky-500/20', glow: 'from-sky-500/20', accent: '#38bdf8', icon: Languages };
@@ -606,7 +607,7 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
             {/* ── Subject Filters ── */}
             {activeHub === 'academic' ? (
                 <div className="flex flex-wrap items-center gap-2.5">
-                    {['all', 'Mathématiques', 'Physique-Chimie', 'SVT', 'Informatique', 'Arabe', 'Français', 'Anglais'].map(sub => {
+                    {['all', 'Mathématiques', 'Physique-Chimie', 'SVT', 'Philosophie', 'Informatique', 'Arabe', 'Français', 'Anglais'].map(sub => {
                         const subTheme = getThemeColor(sub === 'all' ? '' : sub);
                         const isActive = languageFilter === sub;
                         if (sub !== 'all' && !courses.some(c => (c.subject === sub || c.language === sub) && (c.category !== 'Language'))) return null;

@@ -23,14 +23,8 @@ import NotificationCenter from '../shared/NotificationCenter';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../lib/api';
 import { getImageUrl } from '../../lib/utils';
-import SupportSection from '../../components/dashboard/SupportSection';
 import { Download, Film, Square } from 'lucide-react';
 
-interface RecordingState {
-    isRecording: boolean;
-    recordingUrl: string | null;
-    showUnsavedModal: boolean;
-}
 
 interface DashboardStats {
     studentCount: number;

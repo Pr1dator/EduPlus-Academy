@@ -10,10 +10,12 @@ import ClassManagement from './academic/ClassManagement';
 import AdminProfile from './core/AdminProfile';
 import AdminNotifications from './core/Notifications';
 import TestManagement from './academic/TestManagement';
+import CourseConsultation from '../student/CourseConsultation';
 import { useAuth } from '../../context/AuthContext';
 
 const AdminDashboard: React.FC = () => {
     const [activeItem, setActiveItem] = useState(() => localStorage.getItem('eduplus_active_tab_admin') || 'overview');
+    const [previewCourseId, setPreviewCourseId] = useState<number | null>(null);
 
     const renderContent = () => {
         switch (activeItem) {
@@ -22,7 +24,25 @@ const AdminDashboard: React.FC = () => {
             case 'users':
                 return <UserManagement />;
             case 'courses':
-                return <CourseManagement />;
+                return <CourseManagement onPreviewCourse={(id) => {
+                    setPreviewCourseId(id);
+                    setActiveItem('preview_course');
+                }} />;
+            case 'preview_course':
+                return (
+                    <div className="space-y-4">
+                        <button
+                            onClick={() => {
+                                setActiveItem('courses');
+                                setPreviewCourseId(null);
+                            }}
+                            className="flex items-center text-sm font-bold text-heading/50 hover:text-heading transition-colors"
+                        >
+                            ← Retour au catalogue
+                        </button>
+                        <CourseConsultation previewId={previewCourseId} />
+                    </div>
+                );
             case 'classes':
                 return <ClassManagement />;
             case 'payments':

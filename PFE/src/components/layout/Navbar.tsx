@@ -21,7 +21,7 @@ const Logo = () => (
         </div>
         <div className="flex flex-col leading-none">
             <span className="text-lg font-black tracking-tighter text-heading">
-                EDU <span className="text-logo-yellow">PLUS</span>
+                EDU<span className="text-logo-yellow">PLUS</span>
             </span>
             <span className="text-[10px] font-serif italic text-logo-blue tracking-widest pl-1">
                 Academy

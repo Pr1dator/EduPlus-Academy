@@ -69,6 +69,7 @@ const PackSelection: React.FC<PackSelectionProps> = ({ onComplete, onBack }) => 
             'PRIMARY': BookOpen,
             'COLLÈGE': Brain,
             'SECOND': Rocket,
+            'BAC_FRANÇAIS': GraduationCap,
             'BACCALAURÉAT': GraduationCap,
             'UNIVERSITÉ': GraduationCap
         };
@@ -76,6 +77,7 @@ const PackSelection: React.FC<PackSelectionProps> = ({ onComplete, onBack }) => 
             'PRIMARY': 'Primaire',
             'COLLÈGE': 'Collège',
             'SECOND': 'Secondaire',
+            'BAC_FRANÇAIS': 'Bac Français',
             'BACCALAURÉAT': 'Bac',
             'UNIVERSITÉ': 'Université'
         };
@@ -93,6 +95,7 @@ const PackSelection: React.FC<PackSelectionProps> = ({ onComplete, onBack }) => 
             'PRIMARY': 'Primaire',
             'COLLÈGE': 'Collège',
             'SECOND': 'Secondaire',
+            'BAC_FRANÇAIS': 'Bac Français',
             'BACCALAURÉAT': 'Bac',
             'UNIVERSITÉ': 'Université'
         };

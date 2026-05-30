@@ -12,10 +12,23 @@ export const getPacks = async (req: Request, res: Response) => {
                 where: { id: parseInt(levelId as string) }
             });
             if (level) {
-                where.OR = [
-                    { category: level.category },
-                    { category: 'Language' }
-                ];
+                // Bac Français : filière lettres (matières dédiées), pas les packs du Bac sciences
+                if (level.name === 'Bac Français') {
+                    where.OR = [
+                        { category: 'BAC_FRANÇAIS' },
+                        { category: 'Language' }
+                    ];
+                } else if (level.category === 'SECOND') {
+                    where.OR = [
+                        { category: 'SECOND' },
+                        { category: 'Language' }
+                    ];
+                } else {
+                    where.OR = [
+                        { category: level.category },
+                        { category: 'Language' }
+                    ];
+                }
             }
         } else if (category) {
             where.category = category as string;

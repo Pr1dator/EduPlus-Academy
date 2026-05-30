@@ -13,6 +13,7 @@ export const getSubjectAliases = (sub: string): string[] => {
     if (s.includes('math')) results.push('Mathématiques', 'Math', 'math', 'Maths', 'maths');
     if (s.includes('phys') || s.includes('chimie')) results.push('Physique-Chimie', 'Physique', 'physique', 'Chimie', 'chimie');
     if (s.includes('svt')) results.push('SVT', 'svt', 'Svt', 'Science', 'Sciences');
+    if (s.includes('philo')) results.push('Philosophie', 'philosophie', 'PHILOSOPHIE', 'Philo', 'philo');
 
     // Language mappings
     if (s.includes('angl') || s.includes('engl')) results.push('Anglais', 'ANGLAIS', 'ENGLISH', 'English', 'engl');
@@ -92,19 +93,33 @@ export const buildStudentCourseFilter = async (userId: number): Promise<{ where:
         return { where: { published: true, id: -1 }, hasFilters: false };
     }
 
+    const academicOrPackMatch: any[] = [
+        // Academic path: Level/Group match AND Subject match
+        {
+            levelId: { in: studentLevelIds },
+            subject: { in: subjectFilters },
+            OR: [
+                { groups: { none: {} } },
+                { groups: { some: { id: { in: studentGroupIds } } } }
+            ]
+        },
+    ];
+    if (activePackIds.length > 0) {
+        // Bac Français & autres packs dédiés : accès par pack souscrit même si libellé sujet diffère
+        academicOrPackMatch.push({
+            packId: { in: activePackIds },
+            OR: [
+                { groups: { none: {} } },
+                { groups: { some: { id: { in: studentGroupIds } } } }
+            ]
+        });
+    }
+
     return {
         where: {
             published: true,
             OR: [
-                // Academic path: Level/Group match AND Subject match
-                {
-                    levelId: { in: studentLevelIds },
-                    subject: { in: subjectFilters },
-                    OR: [
-                        { groups: { none: {} } },
-                        { groups: { some: { id: { in: studentGroupIds } } } }
-                    ]
-                },
+                ...academicOrPackMatch,
                 // Language path: Subscription + Placement match
                 ...languageConditions
             ]

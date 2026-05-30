@@ -8,7 +8,6 @@ import {
     Mail,
     CheckCircle2,
     Building2,
-    ExternalLink,
     Upload,
     RefreshCcw
 } from 'lucide-react';
@@ -21,7 +20,7 @@ const VerifyPage: React.FC = () => {
     const { user, refreshUser } = useAuth();
     const navigate = useNavigate();
     const [step, setStep] = useState<'EMAIL' | 'PAYMENT' | 'TEST' | 'SUCCESS'>('EMAIL');
-    const [paymentMethod, setPaymentMethod] = useState<'CC' | 'RIB' | 'PAYPAL' | null>(null);
+    const [paymentMethod, setPaymentMethod] = useState<'CC' | 'RIB' | null>(null);
     const [loading, setLoading] = useState(false);
     const [verifiedEmail, setVerifiedEmail] = useState(user?.isVerified || false);
     const [ribFile, setRibFile] = useState<File | null>(null);
@@ -63,8 +62,8 @@ const VerifyPage: React.FC = () => {
                     setLoading(false);
                 }
             } else if (stripeStatus === 'success') {
-                 // Fallback if no session_id
-                 refreshUser();
+                // Fallback if no session_id
+                refreshUser();
             }
         };
 
@@ -199,27 +198,7 @@ const VerifyPage: React.FC = () => {
         }
     };
 
-    const handlePayPalSuccess = async () => {
-        setLoading(true);
-        try {
-            await api.patch('/users/profile', { isPaymentVerified: true });
-            if (!hasLanguagePack) {
-                await api.patch('/users/profile', { hasPassedPlacementTest: true });
-            }
-            await refreshUser();
-            if (hasLanguagePack) {
-                setStep('TEST');
-            } else {
-                setStep('SUCCESS');
-            }
-            toast.success('Paiement PayPal réussi');
-        } catch (error) {
-            console.error('PayPal failed', error);
-            toast.error('Erreur lors du paiement PayPal');
-        } finally {
-            setLoading(false);
-        }
-    };
+
 
     const handleSkipTest = () => {
         navigate('/student-dashboard');
@@ -340,13 +319,7 @@ const VerifyPage: React.FC = () => {
                     <Building2 className={paymentMethod === 'RIB' ? 'text-logo-blue' : 'text-body'} />
                     <span className="text-sm font-bold text-heading">Virement (RIB)</span>
                 </button>
-                <button
-                    onClick={() => setPaymentMethod('PAYPAL')}
-                    className={`p-6 rounded-3xl border transition-all flex flex-col items-center gap-3 ${paymentMethod === 'PAYPAL' ? 'bg-logo-blue/20 border-logo-blue' : 'bg-card border-divider hover:border-divider'}`}
-                >
-                    <ExternalLink className={paymentMethod === 'PAYPAL' ? 'text-logo-blue' : 'text-body'} />
-                    <span className="text-sm font-bold text-heading">PayPal</span>
-                </button>
+
             </div>
 
             <div className="mt-8 text-left">
@@ -407,18 +380,6 @@ const VerifyPage: React.FC = () => {
                             <button onClick={handleRIBSubmit} disabled={loading} className="w-full py-4 rounded-xl bg-logo-blue text-heading font-black hover:bg-logo-blue-hover transition-colors flex items-center justify-center gap-2">
                                 {loading ? <Loader2 className="animate-spin" /> : "Soumettre le reçu"}
                             </button>
-                        </motion.div>
-                    )}
-
-                    {paymentMethod === 'PAYPAL' && (
-                        <motion.div key="paypal" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-6 flex flex-col items-center">
-                            <div className="w-full p-8 rounded-2xl bg-[#0070ba]/10 border border-[#0070ba]/20 flex flex-col items-center text-center">
-                                <img src="https://www.paypalobjects.com/webstatic/mktg/logo/pp_cc_mark_111x69.jpg" alt="PayPal" className="h-12 mb-4" />
-                                <p className="text-body text-sm mb-6">Payez en toute sécurité via votre compte PayPal.</p>
-                                <button onClick={handlePayPalSuccess} disabled={loading} className="w-full max-w-xs py-3 rounded-full bg-[#ffc439] hover:bg-[#f4bb34] text-riot-obsidian font-black flex items-center justify-center gap-2 transition-all">
-                                    {loading ? <Loader2 className="animate-spin" /> : <>Payer avec <span className="text-[#003087]">PayPal</span></>}
-                                </button>
-                            </div>
                         </motion.div>
                     )}
                 </AnimatePresence>
@@ -492,7 +453,7 @@ const VerifyPage: React.FC = () => {
             <motion.div
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className="w-full max-w-3xl bg-white/[0.03] border border-divider rounded-[3rem] overflow-hidden shadow-2xl backdrop-blur-md"
+                className="w-full flex-1 max-w-3xl bg-white/[0.03] border border-divider rounded-[3rem] overflow-hidden shadow-2xl backdrop-blur-md"
             >
                 <div className="p-10 md:p-14 text-center">
                     <div className="mb-10 flex justify-center gap-2">

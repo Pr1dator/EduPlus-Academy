@@ -3,6 +3,8 @@ import prisma from '../lib/prisma';
 import { generateQuizFromText, extractTextFromPdf } from '../lib/aiService';
 import { AuthRequest } from '../middleware/auth.middleware';
 import { createSystemNotification } from './notification.controller';
+import fs from 'fs';
+import { uploadToCloudinary } from '../lib/cloudinary';
 
 // --- TRAINER ENDPOINTS ---
 
@@ -211,9 +213,9 @@ export const deleteQuestion = async (req: AuthRequest, res: Response) => {
 // --- AI GENERATION ---
 
 export const generateFromPdf = async (req: AuthRequest, res: Response) => {
+    const file = req.file;
     try {
         const { quizId } = req.params;
-        const file = req.file;
         const { numberOfQuestions, language } = req.body;
 
         if (!file) {
@@ -226,11 +228,24 @@ export const generateFromPdf = async (req: AuthRequest, res: Response) => {
         const textContent = await extractTextFromPdf(file.path);
 
         if (!textContent || textContent.trim().length < 50) {
+            try {
+                if (fs.existsSync(file.path)) {
+                    fs.unlinkSync(file.path);
+                }
+            } catch (unlinkErr) {
+                console.error('Error deleting temp file:', unlinkErr);
+            }
             return res.status(400).json({
                 status: 'error',
                 message: 'Le PDF ne contient pas assez de texte exploitable.',
             });
         }
+
+        // Upload PDF to Cloudinary (which automatically deletes the local temp file)
+        const cloudinaryUrl = await uploadToCloudinary(file.path, {
+            folder: 'eduplus/quizzes',
+            resourceType: 'auto'
+        });
 
         const questions = await generateQuizFromText(
             textContent,
@@ -258,7 +273,7 @@ export const generateFromPdf = async (req: AuthRequest, res: Response) => {
             where: { id: parseInt(quizId as string) },
             data: {
                 isAiGenerated: true,
-                sourceFileUrl: `/uploads/${file.filename}`,
+                sourceFileUrl: cloudinaryUrl,
             },
         });
 
@@ -269,6 +284,16 @@ export const generateFromPdf = async (req: AuthRequest, res: Response) => {
         });
     } catch (error) {
         console.error('generateFromPdf error:', error);
+        // Ensure local temp file is cleaned up if it still exists
+        if (file && file.path) {
+            try {
+                if (fs.existsSync(file.path)) {
+                    fs.unlinkSync(file.path);
+                }
+            } catch (unlinkErr) {
+                console.error('Failed to clean up temp file on error:', unlinkErr);
+            }
+        }
         res.status(500).json({
             status: 'error',
             message: error instanceof Error ? error.message : 'Failed to generate quiz from PDF',

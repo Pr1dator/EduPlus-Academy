@@ -49,8 +49,9 @@ interface TrainerData {
     role: 'TRAINER';
     specializations: {
         id: number;
-        packId: number;
-        pack?: { name: string };
+        subject?: string | null;
+        language?: string | null;
+        languageLevel?: string | null;
     }[];
 }
 
@@ -84,7 +85,7 @@ interface GroupData {
     isIndividual?: boolean;
     packId?: number;
     _count?: { students: number };
-    pack?: { id: number; name: string } | null;
+    pack?: PackData | null;
     students: StudentData[];
     specializations: SpecializationData[];
     trainer?: { id: number; fullName: string } | null;
@@ -104,6 +105,7 @@ const categoryIcons: Record<string, React.ComponentType<{ size?: number; classNa
     'PRIMARY': BookOpen,
     'COLLÈGE': GraduationCap,
     'SECOND': GraduationCap,
+    'BAC_FRANÇAIS': BookOpen,
     'Language': Globe,
 };
 
@@ -112,6 +114,7 @@ const categoryLabels: Record<string, string> = {
     'PRIMARY': 'Primaire',
     'COLLÈGE': 'Collège',
     'SECOND': 'Secondaire',
+    'BAC_FRANÇAIS': 'Bac Français',
     'Language': 'Langues',
 };
 
@@ -316,6 +319,36 @@ const StudentDetailModal = ({
 
     const toggleGroupExpanded = (groupId: number) => {
         setExpandedGroups(prev => ({ ...prev, [groupId]: !prev[groupId] }));
+    };
+
+    const getTrainersForGroup = (group: GroupData) => {
+        const eligible = allTrainers.filter(t => {
+            return t.specializations?.some(s => {
+                if (level.category === 'Language' || group.pack?.category === 'Language') {
+                    if (!s.language) return false;
+                    const langMap: Record<string, string[]> = {
+                        'ENGLISH': ['anglais', 'english', 'angl', 'engl'],
+                        'FRENCH': ['français', 'french', 'fran', 'fren'],
+                        'SPANISH': ['espagnol', 'spanish', 'esp', 'span'],
+                        'ITALIAN': ['italien', 'italian', 'ital'],
+                        'GERMAN': ['allemand', 'german', 'alle', 'germ'],
+                        'ARABIC': ['arabe', 'arabic', 'arab']
+                    };
+                    const specLang = s.language.toUpperCase();
+                    const searchStrings = langMap[specLang] || [specLang.toLowerCase()];
+                    const levelNameLower = (level.name || '').toLowerCase();
+                    const packNameLower = (group.pack?.name || '').toLowerCase();
+                    return searchStrings.some(str => levelNameLower.includes(str) || packNameLower.includes(str));
+                } else {
+                    if (!s.subject) return false;
+                    const specSubLower = s.subject.toLowerCase();
+                    const packNameLower = (group.pack?.name || '').toLowerCase();
+                    const levelNameLower = (level.name || '').toLowerCase();
+                    return packNameLower.includes(specSubLower) || levelNameLower.includes(specSubLower);
+                }
+            });
+        });
+        return eligible.length > 0 ? eligible : allTrainers;
     };
 
     const studentEligibleForThisLevel = useCallback((s: StudentData) => {
@@ -588,8 +621,7 @@ const StudentDetailModal = ({
                                                     </div>
                                                 ) : (
                                                     <div className="flex flex-wrap gap-1">
-                                                        {allTrainers
-                                                            .filter(t => t.specializations.some(s => s.packId === group.packId))
+                                                        {getTrainersForGroup(group)
                                                             .map(t => (
                                                                 <button
                                                                     key={t.id}

@@ -8,7 +8,7 @@ import { getSubjectAliases, buildStudentCourseFilter } from '../lib/courseFilter
 
 export const createCourse = async (req: Request, res: Response) => {
     try {
-        const { title, description, authorId, levelId, groupId, subject, modules, thumbnailUrl, category, language, languageLevel, type } = req.body;
+        const { title, description, authorId, levelId, groupId, subject, modules, thumbnailUrl, category, language, languageLevel, type, published } = req.body;
 
         if (!title || !authorId) {
             return res.status(400).json({ status: 'error', message: 'Le titre et l\'ID de l\'auteur sont requis' });
@@ -17,6 +17,7 @@ export const createCourse = async (req: Request, res: Response) => {
         const parsedAuthorId = parseInt(authorId);
         const parsedLevelId = levelId ? parseInt(levelId) : null;
         const parsedGroupId = groupId ? parseInt(groupId) : null;
+        const isPublished = published !== undefined ? Boolean(published) : true; // Default true for backward compat
 
         if (isNaN(parsedAuthorId) || (levelId && isNaN(parsedLevelId as number))) {
             return res.status(400).json({ status: 'error', message: 'IDs invalides' });
@@ -35,7 +36,7 @@ export const createCourse = async (req: Request, res: Response) => {
                 category: category || null,
                 language: language || null,
                 languageLevel: languageLevel || null,
-                published: true,
+                published: isPublished,
                 modules: modules ? {
                     create: modules.map((mod: any, mIndex: number) => ({
                         title: mod.title,
@@ -61,30 +62,30 @@ export const createCourse = async (req: Request, res: Response) => {
             }
         });
 
-        // Resolve relevant packs for the course to target notifications
-        const author = await prisma.user.findUnique({ where: { id: parsedAuthorId }, select: { fullName: true } });
+        // Only send notifications when the course is actually published
+        if (isPublished) {
+            const author = await prisma.user.findUnique({ where: { id: parsedAuthorId }, select: { fullName: true } });
 
-        if (parsedGroupId) {
-            const group = await prisma.group.findUnique({ where: { id: parsedGroupId }, select: { packId: true } });
-            createSystemNotification({
-                title: '📚 Nouveau cours disponible',
-                message: `"${course.title}" vient d'être publié par ${author?.fullName || 'un formateur'}. Découvrez-le maintenant !`,
-                target: 'GROUP',
-                type: 'COURSE',
-                sourceId: course.id,
-                groupId: parsedGroupId,
-                packId: group?.packId || undefined,
-            });
-        } else {
-            // Target students who are eligible for this course based on their packs and level.
-            // For now, we will create a 'STUDENTS' notification, but the backend fetch/socket will filter it.
-            createSystemNotification({
-                title: '📚 Nouveau cours disponible',
-                message: `"${course.title}" vient d'être publié par ${author?.fullName || 'un formateur'}. Découvrez-le maintenant !`,
-                target: 'STUDENTS',
-                type: 'COURSE',
-                sourceId: course.id,
-            });
+            if (parsedGroupId) {
+                const group = await prisma.group.findUnique({ where: { id: parsedGroupId }, select: { packId: true } });
+                createSystemNotification({
+                    title: '📚 Nouveau cours disponible',
+                    message: `"${course.title}" vient d'être publié par ${author?.fullName || 'un formateur'}. Découvrez-le maintenant !`,
+                    target: 'GROUP',
+                    type: 'COURSE',
+                    sourceId: course.id,
+                    groupId: parsedGroupId,
+                    packId: group?.packId || undefined,
+                });
+            } else {
+                createSystemNotification({
+                    title: '📚 Nouveau cours disponible',
+                    message: `"${course.title}" vient d'être publié par ${author?.fullName || 'un formateur'}. Découvrez-le maintenant !`,
+                    target: 'STUDENTS',
+                    type: 'COURSE',
+                    sourceId: course.id,
+                });
+            }
         }
 
         res.status(201).json({ status: 'success', data: course });
@@ -264,7 +265,7 @@ export const getCourseById = async (req: Request, res: Response) => {
 export const updateCourse = async (req: Request, res: Response) => {
     try {
         const { id } = req.params;
-        const { title, description, levelId, groupId, subject, modules, thumbnailUrl, category, language, languageLevel, type } = req.body;
+        const { title, description, levelId, groupId, subject, modules, thumbnailUrl, category, language, languageLevel, type, published } = req.body;
         const parsedId = parseInt(id as string);
 
         if (isNaN(parsedId)) {
@@ -273,6 +274,14 @@ export const updateCourse = async (req: Request, res: Response) => {
 
         const parsedLevelId = levelId ? parseInt(levelId) : null;
         const parsedGroupId = groupId ? parseInt(groupId) : null;
+
+        // Check if course was previously unpublished (for notification on first publish)
+        const existingCourse = await prisma.course.findUnique({
+            where: { id: parsedId },
+            select: { published: true, authorId: true }
+        });
+        const wasPublished = existingCourse?.published ?? false;
+        const willPublish = published !== undefined ? Boolean(published) : undefined;
 
         // Use a transaction to ensure atomic update
         const updatedCourse = await prisma.$transaction(async (tx) => {
@@ -297,6 +306,7 @@ export const updateCourse = async (req: Request, res: Response) => {
                     language: language || null,
                     languageLevel: languageLevel || null,
                     type: type || undefined,
+                    published: willPublish,
                     groups: parsedGroupId ? { connect: [{ id: parsedGroupId }] } : undefined,
                     modules: modules ? {
                         create: modules.map((mod: any, mIndex: number) => ({
@@ -322,6 +332,32 @@ export const updateCourse = async (req: Request, res: Response) => {
             });
         });
 
+        // Send notification only when transitioning from draft to published
+        if (!wasPublished && willPublish === true) {
+            const author = await prisma.user.findUnique({ where: { id: existingCourse!.authorId }, select: { fullName: true } });
+
+            if (parsedGroupId) {
+                const group = await prisma.group.findUnique({ where: { id: parsedGroupId }, select: { packId: true } });
+                createSystemNotification({
+                    title: '📚 Nouveau cours disponible',
+                    message: `"${updatedCourse.title}" vient d'être publié par ${author?.fullName || 'un formateur'}. Découvrez-le maintenant !`,
+                    target: 'GROUP',
+                    type: 'COURSE',
+                    sourceId: updatedCourse.id,
+                    groupId: parsedGroupId,
+                    packId: group?.packId || undefined,
+                });
+            } else {
+                createSystemNotification({
+                    title: '📚 Nouveau cours disponible',
+                    message: `"${updatedCourse.title}" vient d'être publié par ${author?.fullName || 'un formateur'}. Découvrez-le maintenant !`,
+                    target: 'STUDENTS',
+                    type: 'COURSE',
+                    sourceId: updatedCourse.id,
+                });
+            }
+        }
+
         res.status(200).json({ status: 'success', data: updatedCourse });
     } catch (error) {
         console.error('Update Course error:', error);
@@ -346,6 +382,64 @@ export const deleteCourse = async (req: Request, res: Response) => {
     } catch (error) {
         console.error('Delete Course error:', error);
         res.status(500).json({ status: 'error', message: 'Erreur lors de la suppression du cours' });
+    }
+};
+
+export const togglePublish = async (req: Request, res: Response) => {
+    try {
+        const { id } = req.params;
+        const parsedId = parseInt(id as string);
+
+        if (isNaN(parsedId)) {
+            return res.status(400).json({ status: 'error', message: 'ID de cours invalide' });
+        }
+
+        const course = await prisma.course.findUnique({
+            where: { id: parsedId },
+            select: { published: true, title: true, authorId: true, groups: { select: { id: true, packId: true } } }
+        });
+
+        if (!course) {
+            return res.status(404).json({ status: 'error', message: 'Cours non trouvé' });
+        }
+
+        const newPublished = !course.published;
+
+        await prisma.course.update({
+            where: { id: parsedId },
+            data: { published: newPublished }
+        });
+
+        // Send notification when publishing for the first time
+        if (newPublished && !course.published) {
+            const author = await prisma.user.findUnique({ where: { id: course.authorId }, select: { fullName: true } });
+
+            if (course.groups.length > 0) {
+                const group = course.groups[0];
+                createSystemNotification({
+                    title: '📚 Nouveau cours disponible',
+                    message: `"${course.title}" vient d'être publié par ${author?.fullName || 'un formateur'}. Découvrez-le maintenant !`,
+                    target: 'GROUP',
+                    type: 'COURSE',
+                    sourceId: parsedId,
+                    groupId: group.id,
+                    packId: group.packId || undefined,
+                });
+            } else {
+                createSystemNotification({
+                    title: '📚 Nouveau cours disponible',
+                    message: `"${course.title}" vient d'être publié par ${author?.fullName || 'un formateur'}. Découvrez-le maintenant !`,
+                    target: 'STUDENTS',
+                    type: 'COURSE',
+                    sourceId: parsedId,
+                });
+            }
+        }
+
+        res.status(200).json({ status: 'success', data: { published: newPublished } });
+    } catch (error) {
+        console.error('Toggle publish error:', error);
+        res.status(500).json({ status: 'error', message: 'Erreur lors du changement de statut de publication' });
     }
 };
 

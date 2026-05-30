@@ -11,7 +11,9 @@ import {
     Loader2,
     Search,
     X,
-    UserCircle
+    UserCircle,
+    Rocket,
+    FileEdit
 } from 'lucide-react';
 import api from '../../lib/api';
 import { getImageUrl } from '../../lib/utils';
@@ -74,6 +76,7 @@ const CourseManagement: React.FC<CourseManagementProps> = ({
     const [groupStudents, setGroupStudents] = useState<any[]>([]);
     const [isLoadingStudents, setIsLoadingStudents] = useState(false);
     const [showStudentsModal, setShowStudentsModal] = useState(false);
+    const [publishFilter, setPublishFilter] = useState<'all' | 'published' | 'draft'>('all');
 
     const onUpdateCoursesRef = useRef(onUpdateCourses);
     onUpdateCoursesRef.current = onUpdateCourses;
@@ -120,13 +123,22 @@ const CourseManagement: React.FC<CourseManagementProps> = ({
     }, [fetchData, filterContext]); // Added filterContext to dependency to clear immediately on change
 
     const sortedCourses = React.useMemo(() => {
-        return [...localCourses].sort((a, b) => {
+        let filtered = [...localCourses];
+
+        // Apply publish filter
+        if (publishFilter === 'published') {
+            filtered = filtered.filter(c => c.published !== false);
+        } else if (publishFilter === 'draft') {
+            filtered = filtered.filter(c => c.published === false);
+        }
+
+        return filtered.sort((a, b) => {
             if (sortBy === "newest") return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
             if (sortBy === "oldest") return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
             if (sortBy === "students") return (b._count?.students || 0) - (a._count?.students || 0);
             return 0;
         });
-    }, [localCourses, sortBy]);
+    }, [localCourses, sortBy, publishFilter]);
 
     const handleDelete = async (id: number, title: string) => {
         if (!window.confirm(`Êtes-vous sûr de vouloir supprimer le cours "${title}" ? Cette action est irréversible.`)) {
@@ -140,6 +152,19 @@ const CourseManagement: React.FC<CourseManagementProps> = ({
         } catch (error) {
             console.error("Delete failed", error);
             toast.error("Erreur lors de la suppression du cours.");
+        }
+    };
+
+    const handleTogglePublish = async (id: number, currentPublished: boolean) => {
+        try {
+            await api.patch(`/courses/${id}/publish`);
+            setLocalCourses(prev => prev.map(c =>
+                c.id === id ? { ...c, published: !currentPublished } : c
+            ));
+            toast.success(currentPublished ? "Cours repassé en brouillon" : "Cours publié avec succès !");
+        } catch (error) {
+            console.error("Toggle publish failed", error);
+            toast.error("Erreur lors du changement de statut.");
         }
     };
 
@@ -180,19 +205,34 @@ const CourseManagement: React.FC<CourseManagementProps> = ({
                 <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-8">
                     <div className="space-y-4">
                         <div className="flex items-center gap-3">
-                            <span className={`px-4 py-1.5 rounded-full ${theme.bg} ${theme.border} ${theme.primary} text-[10px] font-black uppercase tracking-[0.2em]`}>
-                                {filterContext?.className || "Espace Formateur"}
-                            </span>
-                            {filterContext?.groupName && (
-                                <span className={`px-4 py-1.5 rounded-full ${filterContext.isIndividual ? 'bg-amber-500/10 border-amber-500/20 text-amber-500' : 'bg-riot-teal/10 border border-riot-teal/20 text-riot-teal'} text-[10px] font-black uppercase tracking-[0.2em] flex items-center gap-2`}>
-                                    {filterContext.isIndividual && <span>👤</span>}
-                                    {filterContext.isIndividual ? `Étudiant Individuel (${filterContext.groupName})` : `Groupe ${filterContext.groupName}`}
-                                </span>
-                            )}
-                            {!filterContext?.groupName && filterContext?.levelId && (
-                                <span className={`px-4 py-1.5 rounded-full bg-logo-yellow/10 border border-logo-yellow/20 text-logo-yellow text-[10px] font-black uppercase tracking-[0.2em]`}>
-                                    Vue d'ensemble
-                                </span>
+                            {filterContext?.language ? (
+                                <>
+                                    <span className={`px-4 py-1.5 rounded-full ${theme.bg} ${theme.border} ${theme.primary} text-[10px] font-black uppercase tracking-[0.2em]`}>
+                                        Formation Linguistique
+                                    </span>
+                                    {filterContext.level && (
+                                        <span className="px-4 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400 text-[10px] font-black uppercase tracking-[0.2em]">
+                                            Niveau {filterContext.level}
+                                        </span>
+                                    )}
+                                </>
+                            ) : (
+                                <>
+                                    <span className={`px-4 py-1.5 rounded-full ${theme.bg} ${theme.border} ${theme.primary} text-[10px] font-black uppercase tracking-[0.2em]`}>
+                                        {filterContext?.className || "Espace Formateur"}
+                                    </span>
+                                    {filterContext?.groupName && (
+                                        <span className={`px-4 py-1.5 rounded-full ${filterContext.isIndividual ? 'bg-amber-500/10 border-amber-500/20 text-amber-500' : 'bg-riot-teal/10 border border-riot-teal/20 text-riot-teal'} text-[10px] font-black uppercase tracking-[0.2em] flex items-center gap-2`}>
+                                            {filterContext.isIndividual && <span>👤</span>}
+                                            {filterContext.isIndividual ? `Étudiant Individuel (${filterContext.groupName})` : `Groupe ${filterContext.groupName}`}
+                                        </span>
+                                    )}
+                                    {!filterContext?.groupName && filterContext?.levelId && (
+                                        <span className={`px-4 py-1.5 rounded-full bg-logo-yellow/10 border border-logo-yellow/20 text-logo-yellow text-[10px] font-black uppercase tracking-[0.2em]`}>
+                                            Vue d'ensemble
+                                        </span>
+                                    )}
+                                </>
                             )}
                         </div>
 
@@ -329,6 +369,27 @@ const CourseManagement: React.FC<CourseManagementProps> = ({
                 </div>
 
                 <div className="flex items-center gap-4">
+                    {/* Publish filter toggle */}
+                    <div className="flex items-center gap-1 bg-white/[0.02] border border-divider rounded-2xl p-1">
+                        {[
+                            { key: 'all' as const, label: 'Tous' },
+                            { key: 'published' as const, label: 'Publiés' },
+                            { key: 'draft' as const, label: 'Brouillons' },
+                        ].map(f => (
+                            <button
+                                key={f.key}
+                                onClick={() => setPublishFilter(f.key)}
+                                className={`px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${
+                                    publishFilter === f.key
+                                        ? 'bg-logo-yellow text-black shadow-lg'
+                                        : 'text-subtle hover:text-heading hover:bg-white/5'
+                                }`}
+                            >
+                                {f.label}
+                            </button>
+                        ))}
+                    </div>
+
                     <div className="flex items-center gap-3">
                         <span className="text-[10px] font-black text-slate-600 uppercase tracking-widest">Trier par</span>
                         <select
@@ -379,7 +440,11 @@ const CourseManagement: React.FC<CourseManagementProps> = ({
                                     animate={{ opacity: 1, x: 0 }}
                                     exit={{ opacity: 0, x: 20 }}
                                     transition={{ duration: 0.3, delay: idx * 0.05 }}
-                                    className="group p-8 rounded-[3rem] bg-white/[0.03] border border-divider hover:border-divider hover:bg-white/[0.05] transition-all flex flex-col lg:flex-row lg:items-center gap-10 relative overflow-hidden shadow-xl"
+                                    className={`group p-8 rounded-[3rem] bg-white/[0.03] border transition-all flex flex-col lg:flex-row lg:items-center gap-10 relative overflow-hidden shadow-xl ${
+                                        course.published === false
+                                            ? 'border-dashed border-amber-500/20 hover:border-amber-500/30 hover:bg-amber-500/[0.02]'
+                                            : 'border-divider hover:border-divider hover:bg-white/[0.05]'
+                                    }`}
                                 >
                                     {/* Thumbnail */}
                                     <div className="w-full lg:w-64 h-40 rounded-[2rem] bg-riot-obsidian flex items-center justify-center relative overflow-hidden shrink-0 border border-divider shadow-2xl">
@@ -400,6 +465,16 @@ const CourseManagement: React.FC<CourseManagementProps> = ({
                                     {/* Main Info */}
                                     <div className="flex-1 space-y-4">
                                         <div className="flex flex-wrap items-center gap-3">
+                                            {/* Draft/Published badge */}
+                                            {course.published === false ? (
+                                                <span className="px-3 py-1 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-400 text-[9px] font-black uppercase tracking-widest flex items-center gap-1.5">
+                                                    <FileEdit size={10} /> Brouillon
+                                                </span>
+                                            ) : (
+                                                <span className="px-3 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[9px] font-black uppercase tracking-widest">
+                                                    Publié
+                                                </span>
+                                            )}
                                             {course.level?.name && (
                                                 <span className={`px-3 py-1 rounded-lg ${theme.bg} ${theme.border} ${theme.primary} text-[9px] font-black uppercase tracking-widest`}>
                                                     {course.level.name}
@@ -466,6 +541,18 @@ const CourseManagement: React.FC<CourseManagementProps> = ({
                                                 className="px-6 py-4 rounded-2xl bg-card hover:bg-elevated text-body hover:text-heading transition-all flex items-center justify-center group/act shadow-lg"
                                             >
                                                 <Edit3 size={20} className="group-hover/act:scale-110 transition-transform" />
+                                            </button>
+                                            {/* Publish/Unpublish toggle */}
+                                            <button
+                                                onClick={() => handleTogglePublish(course.id, course.published !== false)}
+                                                title={course.published === false ? 'Publier ce cours' : 'Repasser en brouillon'}
+                                                className={`px-6 py-4 rounded-2xl transition-all flex items-center justify-center group/act shadow-lg ${
+                                                    course.published === false
+                                                        ? 'bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 hover:text-emerald-300'
+                                                        : 'bg-card hover:bg-amber-500/10 text-body hover:text-amber-400'
+                                                }`}
+                                            >
+                                                <Rocket size={20} className="group-hover/act:scale-110 transition-transform" />
                                             </button>
                                             <button
                                                 onClick={() => handleDelete(course.id, course.title)}

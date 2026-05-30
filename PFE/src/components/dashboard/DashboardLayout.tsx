@@ -207,7 +207,7 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activ
                             <Menu className="w-6 h-6" />
                         </button>
 
-                        <h1 className="text-sm md:text-lg lg:text-xl font-black uppercase tracking-tight whitespace-nowrap overflow-hidden text-ellipsis max-w-[120px] xs:max-w-none">
+                        <h1 className="text-sm md:text-lg lg:text-xl font-black uppercase tracking-tight whitespace-nowrap overflow-hidden text-ellipsis max-w-[120px] sm:max-w-none">
                             {role === 'student' ? 'Espace Étudiant' : role === 'trainer' ? 'Portail Formateur' : 'Console Administration'}
                         </h1>
                     </div>

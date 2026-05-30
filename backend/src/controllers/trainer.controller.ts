@@ -420,51 +420,81 @@ export const getTrainerCourseContext = async (req: AuthRequest, res: Response) =
 
                 const techLanguage = LANGUAGE_MAP[spec.language] || spec.language;
 
-                const languageCourses = await prisma.course.findMany({
-                    where: {
-                        authorId: trainerId,
-                        OR: [
-                            { language: spec.language },
-                            { language: techLanguage }
-                        ],
-                        languageLevel: spec.languageLevel || undefined
-                    },
-                    include: {
-                        modules: {
-                            include: { lessons: true }
-                        }
+                // Group assigned groups by their individual levels
+                const groupsByLevel: Record<string, typeof spec.groups> = {};
+                for (const g of spec.groups) {
+                    const lvlName = g.level.name;
+                    if (!groupsByLevel[lvlName]) {
+                        groupsByLevel[lvlName] = [];
                     }
-                });
+                    groupsByLevel[lvlName].push(g);
+                }
 
-                let totalLessons = 0;
-                let publishedLessons = 0;
+                const levelsToPush = Object.keys(groupsByLevel);
 
-                languageCourses.forEach(c => {
-                    c.modules.forEach(m => {
-                        totalLessons += m.lessons.length;
-                        if (c.published) {
-                            publishedLessons += m.lessons.length;
+                // If there are no groups but a specific languageLevel is set on the specialization itself
+                if (levelsToPush.length === 0 && spec.languageLevel) {
+                    levelsToPush.push(spec.languageLevel);
+                    groupsByLevel[spec.languageLevel] = [];
+                }
+
+                for (const lvlName of levelsToPush) {
+                    const levelGroups = groupsByLevel[lvlName] || [];
+
+                    // Extract the CEFR level (A1, A2, B1, B2, C1, C2) from lvlName (e.g. 'Anglais B2' -> 'B2')
+                    const cefrLevel = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].includes(lvlName)
+                        ? lvlName
+                        : (lvlName.split(' ').pop() || '');
+                    
+                    const isValidCefr = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].includes(cefrLevel);
+
+                    const languageCourses = await prisma.course.findMany({
+                        where: {
+                            authorId: trainerId,
+                            OR: [
+                                { language: spec.language },
+                                { language: techLanguage }
+                            ],
+                            ...(isValidCefr ? { languageLevel: cefrLevel as any } : {})
+                        },
+                        include: {
+                            modules: {
+                                include: { lessons: true }
+                            }
                         }
                     });
-                });
 
-                missions.push({
-                    id: `master-lang-${spec.language}-${spec.languageLevel}`,
-                    type: 'LANGUAGE',
-                    title: `${spec.language} - ${spec.languageLevel || 'Tous niveaux'}`,
-                    progress: totalLessons > 0 ? Math.round((publishedLessons / totalLessons) * 100) : 0,
-                    context: {
-                        language: techLanguage,
-                        displayLanguage: spec.language,
-                        level: spec.languageLevel,
-                        groups: spec.groups.map(g => ({
-                            id: g.id,
-                            name: g.name,
-                            className: `${g.level.name} - ${g.name}`,
-                            levelName: g.level.name
-                        }))
-                    }
-                });
+                    let totalLessons = 0;
+                    let publishedLessons = 0;
+
+                    languageCourses.forEach(c => {
+                        c.modules.forEach(m => {
+                            totalLessons += m.lessons.length;
+                            if (c.published) {
+                                publishedLessons += m.lessons.length;
+                            }
+                        });
+                    });
+
+                    missions.push({
+                        id: `master-lang-${spec.language}-${cefrLevel}`,
+                        type: 'LANGUAGE',
+                        title: `${spec.language} - ${cefrLevel}`,
+                        progress: totalLessons > 0 ? Math.round((publishedLessons / totalLessons) * 100) : 0,
+                        context: {
+                            language: techLanguage,
+                            displayLanguage: spec.language,
+                            level: cefrLevel,
+                            groups: levelGroups.map(g => ({
+                                id: g.id,
+                                name: g.name,
+                                className: `${g.level.name} - ${g.name}`,
+                                levelName: g.level.name,
+                                isIndividual: g.isIndividual
+                            }))
+                        }
+                    });
+                }
             }
         }
 

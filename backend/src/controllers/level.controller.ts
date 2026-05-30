@@ -262,23 +262,54 @@ export const assignTrainerToGroup = async (req: Request, res: Response) => {
         const parsedGroupId = parseInt(groupId.toString());
         const parsedTrainerId = parseInt(trainerId.toString());
 
-        // Find or create a specialization for this trainer
+        const groupMeta = await prisma.group.findUnique({
+            where: { id: parsedGroupId },
+            include: { level: true, pack: true }
+        });
+
+        if (!groupMeta) {
+            return res.status(404).json({ status: 'error', message: 'Groupe introuvable' });
+        }
+
+        const isLanguageGroup =
+            groupMeta.level.category === 'Language' ||
+            groupMeta.pack?.category === 'Language';
+
+        // Match the same specialization model as the user modal (one spec per matière or per langue)
         let specialization = await prisma.trainerSpecialization.findFirst({
-            where: { trainerId: parsedTrainerId }
+            where: isLanguageGroup
+                ? {
+                    trainerId: parsedTrainerId,
+                    language: groupMeta.level.name.split(' ')[0],
+                    subject: null,
+                    languageLevel: null
+                }
+                : {
+                    trainerId: parsedTrainerId,
+                    subject: groupMeta.pack?.name || null,
+                    language: null,
+                    languageLevel: null
+                }
         });
 
         if (!specialization) {
             specialization = await prisma.trainerSpecialization.create({
-                data: {
-                    trainerId: parsedTrainerId,
-                    subject: null,
-                    language: null,
-                    languageLevel: null
-                }
+                data: isLanguageGroup
+                    ? {
+                        trainerId: parsedTrainerId,
+                        subject: null,
+                        language: groupMeta.level.name.split(' ')[0],
+                        languageLevel: null
+                    }
+                    : {
+                        trainerId: parsedTrainerId,
+                        subject: groupMeta.pack?.name || null,
+                        language: null,
+                        languageLevel: null
+                    }
             });
         }
 
-        // Connect the group to the specialization
         const group = await prisma.group.update({
             where: { id: parsedGroupId },
             data: {
