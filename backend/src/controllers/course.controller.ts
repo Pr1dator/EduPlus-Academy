@@ -228,7 +228,12 @@ export const getCourses = async (req: AuthRequest, res: Response) => {
                     type: 'CLASS'
                 });
             } else if (isLanguageCategory(category as string)) {
-                filterConditions.push({ category: { in: LANGUAGE_CATEGORIES } });
+                filterConditions.push({
+                    OR: [
+                        { category: { in: LANGUAGE_CATEGORIES } },
+                        { type: 'LANGUAGE' }
+                    ]
+                });
             } else {
                 filterConditions.push({ category });
             }
@@ -656,5 +661,31 @@ export const getCourseMetadata = async (req: Request, res: Response) => {
     } catch (error) {
         console.error('Metadata error:', error);
         res.status(500).json({ status: 'error', message: 'Failed to fetch course metadata' });
+    }
+};
+
+export const togglePublish = async (req: Request, res: Response) => {
+    try {
+        const parsedId = parseInt(req.params.id as string);
+
+        if (isNaN(parsedId)) {
+            return res.status(400).json({ status: 'error', message: 'ID de cours invalide' });
+        }
+
+        const course = await prisma.course.findUnique({ where: { id: parsedId } });
+
+        if (!course) {
+            return res.status(404).json({ status: 'error', message: 'Cours non trouvé' });
+        }
+
+        const updated = await prisma.course.update({
+            where: { id: parsedId },
+            data: { published: !course.published }
+        });
+
+        res.status(200).json({ status: 'success', data: updated });
+    } catch (error) {
+        console.error('Toggle publish error:', error);
+        res.status(500).json({ status: 'error', message: 'Échec du changement de statut de publication' });
     }
 };

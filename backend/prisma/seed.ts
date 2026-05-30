@@ -500,7 +500,7 @@ async function main() {
     type ModuleDef = { title: string; order: number; lessons: LessonDef[] };
     type CourseDef = {
         title: string; description: string; thumbnailUrl: string;
-        authorId: number; subject?: string; language?: string; languageLevel?: LanguageLevel;
+        authorId: number; subject?: string; language?: string; languageLevel?: LanguageLevel; category?: string;
         type: CourseType; packId: number; groupId: number; levelId: number;
         modules: ModuleDef[];
     };
@@ -744,7 +744,7 @@ async function main() {
             title: 'Academic English for Tunisian Bac',
             description: 'Comprehensive English B2 course tailored for Tunisian Bac students: reading comprehension strategies, essay writing, and listening practice with past Bac papers.',
             thumbnailUrl: 'https://images.unsplash.com/photo-1546410531-bb4caa6b424d?w=800&q=80',
-            authorId: trSarah.id, language: 'English', languageLevel: LanguageLevel.B2, type: CourseType.LANGUAGE,
+            authorId: trSarah.id, language: 'Anglais', languageLevel: LanguageLevel.B2, type: CourseType.LANGUAGE, category: 'Language',
             packId: 400, groupId: grpEng.id, levelId: lvAngB2.id,
             modules: [
                 {
@@ -879,7 +879,7 @@ async function main() {
             title: 'English Collège — Communication Basics',
             description: 'Introductory English for Collège students : greetings, daily routines, present simple and continuous, basic vocabulary.',
             thumbnailUrl: 'https://images.unsplash.com/photo-1546410531-bb4caa6b424d?w=800&q=80',
-            authorId: trSarah.id, language: 'English', languageLevel: LanguageLevel.A2, type: CourseType.LANGUAGE,
+            authorId: trSarah.id, language: 'Anglais', languageLevel: LanguageLevel.A2, type: CourseType.LANGUAGE, category: 'Language',
             packId: 205, groupId: grpColAng.id, levelId: lv9eme.id,
             modules: [
                 {
@@ -964,7 +964,7 @@ async function main() {
             title: 'Deutsch B1 — Kommunikation und Alltag',
             description: 'German B1 course : everyday communication, grammar, and cultural insights for Tunisian learners.',
             thumbnailUrl: 'https://images.unsplash.com/photo-1467269204594-9661b134dd2b?w=800&q=80',
-            authorId: trLena.id, language: 'German', languageLevel: LanguageLevel.B1, type: CourseType.LANGUAGE,
+            authorId: trLena.id, language: 'Allemand', languageLevel: LanguageLevel.B1, type: CourseType.LANGUAGE, category: 'Language',
             packId: 402, groupId: grpGer.id, levelId: lvGerB1.id,
             modules: [
                 {
@@ -988,7 +988,7 @@ async function main() {
             title: 'Español A2 — Comunicación Cotidiana',
             description: 'Spanish A2 course : daily communication, grammar basics, and Hispanic culture for Tunisian students.',
             thumbnailUrl: 'https://images.unsplash.com/photo-1518182170546-0766bc6d2809?w=800&q=80',
-            authorId: trDiego.id, language: 'Spanish', languageLevel: LanguageLevel.A2, type: CourseType.LANGUAGE,
+            authorId: trDiego.id, language: 'Espagnol', languageLevel: LanguageLevel.A2, type: CourseType.LANGUAGE, category: 'Language',
             packId: 403, groupId: grpEsp.id, levelId: lvEspA2.id,
             modules: [
                 {
@@ -1012,7 +1012,7 @@ async function main() {
             title: 'Italiano B1 — Comunicazione Quotidiana',
             description: 'Italian B1 course : conversation, grammar, and Italian culture for Tunisian learners.',
             thumbnailUrl: 'https://images.unsplash.com/photo-1528114039593-436f5e636cb7?w=800&q=80',
-            authorId: trMarco.id, language: 'Italian', languageLevel: LanguageLevel.B1, type: CourseType.LANGUAGE,
+            authorId: trMarco.id, language: 'Italien', languageLevel: LanguageLevel.B1, type: CourseType.LANGUAGE, category: 'Language',
             packId: 404, groupId: grpIta.id, levelId: lvItaB1.id,
             modules: [
                 {

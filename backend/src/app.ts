@@ -2,6 +2,7 @@ import express, { Application, Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
+import rateLimit from 'express-rate-limit';
 import path from 'path';
 import authRoutes from './routes/auth.routes';
 import userRoutes from './routes/user.routes';
@@ -23,6 +24,22 @@ import gamificationRoutes from './routes/gamification.routes';
 
 
 const app: Application = express();
+
+const authLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 20,
+    message: { status: 'error', message: 'Trop de tentatives. Réessayez dans 15 minutes.' },
+    standardHeaders: true,
+    legacyHeaders: false,
+});
+
+const apiLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 300,
+    message: { status: 'error', message: 'Trop de requêtes. Réessayez plus tard.' },
+    standardHeaders: true,
+    legacyHeaders: false,
+});
 
 // Middlewares
 app.use(helmet({
@@ -55,23 +72,23 @@ app.use(express.urlencoded({ extended: true }));
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
 // Routes
-app.use('/api/auth', authRoutes);
-app.use('/api/users', userRoutes);
-app.use('/api/classes', levelRoutes);
-app.use('/api/chat', chatRoutes);
-app.use('/api/courses', courseRoutes);
-app.use('/api/upload', uploadRoutes);
-app.use('/api/packs', packRoutes);
-app.use('/api/admin', adminRoutes);
-app.use('/api/subscriptions', subscriptionRoutes);
-app.use('/api/tests', placementTestRoutes);
-app.use('/api/trainer', trainerRoutes);
+app.use('/api/auth', authLimiter, authRoutes);
+app.use('/api/users', apiLimiter, userRoutes);
+app.use('/api/classes', apiLimiter, levelRoutes);
+app.use('/api/chat', apiLimiter, chatRoutes);
+app.use('/api/courses', apiLimiter, courseRoutes);
+app.use('/api/upload', apiLimiter, uploadRoutes);
+app.use('/api/packs', apiLimiter, packRoutes);
+app.use('/api/admin', apiLimiter, adminRoutes);
+app.use('/api/subscriptions', apiLimiter, subscriptionRoutes);
+app.use('/api/tests', apiLimiter, placementTestRoutes);
+app.use('/api/trainer', apiLimiter, trainerRoutes);
 app.use('/api/payments', paymentRoutes);
-app.use('/api/live', liveRoutes);
-app.use('/api/notifications', notificationRoutes);
-app.use('/api/quizzes', quizRoutes);
-app.use('/api/ai-chat', aiChatRoutes);
-app.use('/api/gamification', gamificationRoutes);
+app.use('/api/live', apiLimiter, liveRoutes);
+app.use('/api/notifications', apiLimiter, notificationRoutes);
+app.use('/api/quizzes', apiLimiter, quizRoutes);
+app.use('/api/ai-chat', apiLimiter, aiChatRoutes);
+app.use('/api/gamification', apiLimiter, gamificationRoutes);
 
 
 app.get('/api/health', (req: Request, res: Response) => {

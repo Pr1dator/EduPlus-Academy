@@ -39,7 +39,8 @@ import {
     AlertTriangle,
     Bot,
     Hourglass,
-    MessageSquare
+    MessageSquare,
+    Edit3
 } from 'lucide-react';
 
 import { useAuth } from '../../context/AuthContext';
@@ -62,9 +63,10 @@ interface CourseConsultationProps {
         language?: string;
         level?: string;
     } | null;
+    onEdit?: (id: number) => void;
 }
 
-const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filterContext }) => {
+const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filterContext, onEdit }) => {
     const { user } = useAuth();
     const [view, setView] = useState<'grid' | 'details'>(previewId ? 'details' : 'grid');
     const [courses, setCourses] = useState<any[]>([]);
@@ -924,8 +926,17 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
                         </div>
                     </div>
 
-                    {/* Lesson counter */}
+                    {/* Lesson counter + trainer edit button */}
                     <div className="flex items-center gap-3">
+                        {onEdit && selectedCourse && (
+                            <button
+                                onClick={() => onEdit(selectedCourse.id)}
+                                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-logo-yellow text-black text-xs font-black uppercase tracking-tight hover:scale-105 transition-all shadow-lg shadow-logo-yellow/20"
+                            >
+                                <Edit3 className="w-3.5 h-3.5" />
+                                Modifier
+                            </button>
+                        )}
                         <span className="text-xs text-subtle font-medium">
                             {completedCount}/{totalLessons} complétées
                         </span>
