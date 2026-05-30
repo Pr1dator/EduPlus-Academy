@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 import Stripe from 'stripe';
 import prisma from '../lib/prisma';
 import { AuthRequest } from '../middleware/auth.middleware';
-import { assignUserToGroupForPack } from '../lib/groupAssignment';
+import { activateSubscriptions } from '../lib/paymentUtils';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || 'sk_test_fake', {
     apiVersion: '2025-01-27.acacia' as any
@@ -17,7 +17,7 @@ export const confirmRibPayment = async (req: AuthRequest, res: Response) => {
             return res.status(400).json({ status: 'error', message: 'Missing parameters' });
         }
 
-        // Update subscriptions
+        // Update subscriptions with proof — admin will review and activate later
         await prisma.userSubscription.updateMany({
             where: {
                 userId,
@@ -29,13 +29,7 @@ export const confirmRibPayment = async (req: AuthRequest, res: Response) => {
             }
         });
 
-        // Auto-verify payment for student flow
-        await prisma.user.update({
-            where: { id: userId },
-            data: { isPaymentVerified: true }
-        });
-
-        res.status(200).json({ status: 'success', message: 'Preuve envoyée avec succès' });
+        res.status(200).json({ status: 'success', message: 'Preuve envoyée avec succès. En attente de vérification par l\'administration.' });
     } catch (error) {
         console.error('RIB Confirmation Error:', error);
         res.status(500).json({ status: 'error', message: 'Internal Server Error' });
@@ -130,36 +124,14 @@ export const stripeWebhook = async (req: Request, res: Response) => {
         const subscriptionIds = subscriptionIdsStr.split(',').map(id => parseInt(id)).filter(id => !isNaN(id));
 
         if (userId && subscriptionIds.length > 0) {
-            // Mark subscriptions as active
+            // Store Stripe session ID
             await prisma.userSubscription.updateMany({
-                where: {
-                    id: { in: subscriptionIds }
-                },
-                data: {
-                    status: 'ACTIVE',
-                    paymentMethod: 'STRIPE',
-                    stripeSessionId: session.id
-                }
-            });
-
-            // Mark user as payment verified
-            await prisma.user.update({
-                where: { id: userId },
-                data: { isPaymentVerified: true }
-            });
-
-            // Auto-assign user to groups for each activated subscription
-            const activatedSubs = await prisma.userSubscription.findMany({
                 where: { id: { in: subscriptionIds } },
-                select: { packId: true }
+                data: { stripeSessionId: session.id }
             });
-            for (const sub of activatedSubs) {
-                try {
-                    await assignUserToGroupForPack(userId, sub.packId);
-                } catch (err) {
-                    console.error(`Webhook group-assignment failed for user ${userId}, pack ${sub.packId}:`, err);
-                }
-            }
+
+            // Activate subscriptions and assign to groups
+            await activateSubscriptions(userId, subscriptionIds);
             console.log(`✅ Webhook processed. Activated subscriptions: ${subscriptionIdsStr}`);
         }
     }
@@ -181,32 +153,14 @@ export const verifyStripeSession = async (req: AuthRequest, res: Response) => {
             const subscriptionIds = subscriptionIdsStr.split(',').map(id => parseInt(id)).filter(id => !isNaN(id));
 
             if (userId && subscriptionIds.length > 0) {
+                // Store Stripe session ID
                 await prisma.userSubscription.updateMany({
                     where: { id: { in: subscriptionIds } },
-                    data: {
-                        status: 'ACTIVE',
-                        paymentMethod: 'STRIPE',
-                        stripeSessionId: session.id
-                    }
+                    data: { stripeSessionId: session.id }
                 });
 
-                await prisma.user.update({
-                    where: { id: userId },
-                    data: { isPaymentVerified: true }
-                });
-
-                // Auto-assign user to groups for each activated subscription
-                const activatedSubs = await prisma.userSubscription.findMany({
-                    where: { id: { in: subscriptionIds } },
-                    select: { packId: true }
-                });
-                for (const sub of activatedSubs) {
-                    try {
-                        await assignUserToGroupForPack(userId, sub.packId);
-                    } catch (err) {
-                        console.error(`Verify-session group-assignment failed for user ${userId}, pack ${sub.packId}:`, err);
-                    }
-                }
+                // Activate subscriptions and assign to groups
+                await activateSubscriptions(userId, subscriptionIds);
             }
             return res.status(200).json({ status: 'success', message: 'Payment verified' });
         } else {

@@ -153,7 +153,13 @@ export const getLevelById = async (req: Request, res: Response) => {
             return res.status(404).json({ status: 'error', message: 'Niveau non trouvé' });
         }
 
-        res.status(200).json({ status: 'success', data: levelData });
+        // Format groups to match frontend expectations for a trainer property
+        const formattedGroups = levelData.groups.map(g => ({
+            ...g,
+            trainer: g.specializations[0]?.trainer || null
+        }));
+
+        res.status(200).json({ status: 'success', data: { ...levelData, groups: formattedGroups } });
     } catch (error) {
         console.error('Get Level by ID error:', error);
         res.status(500).json({ status: 'error', message: 'Erreur lors de la récupération du niveau' });
@@ -253,15 +259,81 @@ export const assignTrainerToGroup = async (req: Request, res: Response) => {
             return res.status(400).json({ status: 'error', message: 'Group ID and Trainer ID are required' });
         }
 
-        const group = await prisma.group.update({
-            where: { id: parseInt(groupId) },
-            data: {
-                trainer: { connect: { id: parseInt(trainerId) } }
-            },
-            include: { trainer: true }
+        const parsedGroupId = parseInt(groupId.toString());
+        const parsedTrainerId = parseInt(trainerId.toString());
+
+        const groupMeta = await prisma.group.findUnique({
+            where: { id: parsedGroupId },
+            include: { level: true, pack: true }
         });
 
-        res.status(200).json({ status: 'success', data: group });
+        if (!groupMeta) {
+            return res.status(404).json({ status: 'error', message: 'Groupe introuvable' });
+        }
+
+        const isLanguageGroup =
+            groupMeta.level.category === 'Language' ||
+            groupMeta.pack?.category === 'Language';
+
+        // Match the same specialization model as the user modal (one spec per matière or per langue)
+        let specialization = await prisma.trainerSpecialization.findFirst({
+            where: isLanguageGroup
+                ? {
+                    trainerId: parsedTrainerId,
+                    language: groupMeta.level.name.split(' ')[0],
+                    subject: null,
+                    languageLevel: null
+                }
+                : {
+                    trainerId: parsedTrainerId,
+                    subject: groupMeta.pack?.name || null,
+                    language: null,
+                    languageLevel: null
+                }
+        });
+
+        if (!specialization) {
+            specialization = await prisma.trainerSpecialization.create({
+                data: isLanguageGroup
+                    ? {
+                        trainerId: parsedTrainerId,
+                        subject: null,
+                        language: groupMeta.level.name.split(' ')[0],
+                        languageLevel: null
+                    }
+                    : {
+                        trainerId: parsedTrainerId,
+                        subject: groupMeta.pack?.name || null,
+                        language: null,
+                        languageLevel: null
+                    }
+            });
+        }
+
+        const group = await prisma.group.update({
+            where: { id: parsedGroupId },
+            data: {
+                specializations: {
+                    connect: { id: specialization.id }
+                }
+            },
+            include: {
+                specializations: {
+                    include: {
+                        trainer: {
+                            select: { id: true, fullName: true, email: true }
+                        }
+                    }
+                }
+            }
+        });
+
+        const formattedGroup = {
+            ...group,
+            trainer: group.specializations[0]?.trainer || null
+        };
+
+        res.status(200).json({ status: 'success', data: formattedGroup });
     } catch (error) {
         console.error('Assign trainer error:', error);
         res.status(500).json({ status: 'error', message: 'Failed to assign trainer' });
@@ -275,14 +347,33 @@ export const removeTrainerFromGroup = async (req: Request, res: Response) => {
             return res.status(400).json({ status: 'error', message: 'Group ID is required' });
         }
 
+        const parsedGroupId = parseInt(groupId.toString());
+
+        // Disconnect all specializations from this group
         const group = await prisma.group.update({
-            where: { id: parseInt(groupId) },
+            where: { id: parsedGroupId },
             data: {
-                trainer: { disconnect: true }
+                specializations: {
+                    set: []
+                }
+            },
+            include: {
+                specializations: {
+                    include: {
+                        trainer: {
+                            select: { id: true, fullName: true, email: true }
+                        }
+                    }
+                }
             }
         });
 
-        res.status(200).json({ status: 'success', data: group });
+        const formattedGroup = {
+            ...group,
+            trainer: group.specializations[0]?.trainer || null
+        };
+
+        res.status(200).json({ status: 'success', data: formattedGroup });
     } catch (error) {
         console.error('Remove trainer error:', error);
         res.status(500).json({ status: 'error', message: 'Failed to remove trainer' });

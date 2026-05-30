@@ -16,7 +16,9 @@ import {
     Play,
     Loader2,
     Layers,
-    GripVertical
+    GripVertical,
+    Send,
+    FileEdit
 } from 'lucide-react';
 
 import { useAuth } from '../../context/AuthContext';
@@ -75,10 +77,12 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
     // ── UI state ──
     const [isFetching, setIsFetching] = useState(false);
     const [isPublishing, setIsPublishing] = useState(false);
+    const [isSavingDraft, setIsSavingDraft] = useState(false);
     const [isUploading, setIsUploading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [successMsg, setSuccessMsg] = useState<string | null>(null);
     const [uploadProgress, setUploadProgress] = useState(0);
+    const [coursePublished, setCoursePublished] = useState<boolean>(false);
 
     // ── Fetch levels + groups ──
     React.useEffect(() => {
@@ -105,6 +109,7 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
                 setSubject(c.subject || '');
                 setLanguage(c.language || '');
                 setLanguageLevel(c.languageLevel || '');
+                setCoursePublished(c.published ?? true);
 
                 // Load groups for this level
                 if (c.levelId) {
@@ -200,8 +205,8 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
         if (url) updateLesson(moduleId, lessonId, { content: url });
     };
 
-    // ── Publish ──
-    const handlePublish = async () => {
+    // ── Save (Draft or Publish) ──
+    const handleSave = async (publish: boolean) => {
         setError(null);
         setSuccessMsg(null);
 
@@ -209,20 +214,28 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
             setError("Le titre du cours est requis.");
             return;
         }
-        if (!category) {
-            setError("Veuillez sélectionner une catégorie.");
-            return;
-        }
-        if (category === 'Scientifique' && (!selectedLevelId || !subject)) {
-            setError("La classe et la matière sont requises pour un cours académique.");
-            return;
-        }
-        if (category === 'Langues' && (!language || !languageLevel)) {
-            setError("La langue et le niveau sont requis pour les cours de langues.");
-            return;
+
+        // Only validate category/subject/language when publishing
+        if (publish) {
+            if (!category) {
+                setError("Veuillez sélectionner une catégorie.");
+                return;
+            }
+            if (category === 'Scientifique' && (!selectedLevelId || !subject)) {
+                setError("La classe et la matière sont requises pour un cours académique.");
+                return;
+            }
+            if (category === 'Langues' && (!language || !languageLevel)) {
+                setError("La langue et le niveau sont requis pour les cours de langues.");
+                return;
+            }
         }
 
-        setIsPublishing(true);
+        if (publish) {
+            setIsPublishing(true);
+        } else {
+            setIsSavingDraft(true);
+        }
 
         // Normalize language codes to French display names for DB consistency
         const LANG_CODE_TO_NAME: Record<string, string> = {
@@ -239,12 +252,13 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
                 authorId: user?.id,
                 levelId: category === 'Scientifique' ? parseInt(selectedLevelId) : null,
                 groupId: selectedGroupId ? parseInt(selectedGroupId) : null,
-                category: normalizedCategory,
+                category: normalizedCategory || null,
                 subject: (category === 'Scientifique' || category === 'Informatique') ? subject : null,
                 language: category === 'Langues' ? normalizedLanguage : null,
                 languageLevel: category === 'Langues' ? languageLevel : null,
                 type: category === 'Langues' ? 'LANGUAGE' : 'CLASS',
                 thumbnailUrl,
+                published: publish,
                 modules: modules.map(m => ({
                     title: m.title,
                     lessons: m.lessons.map(l => ({
@@ -257,19 +271,20 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
 
             if (courseId) {
                 await api.put(`/courses/${courseId}`, payload);
-                setSuccessMsg("Cours mis à jour avec succès !");
+                setSuccessMsg(publish ? "Cours publié avec succès !" : "Brouillon enregistré avec succès !");
             } else {
                 await api.post('/courses', payload);
-                setSuccessMsg("Cours publié avec succès !");
+                setSuccessMsg(publish ? "Cours publié avec succès !" : "Brouillon enregistré avec succès !");
             }
 
             setTimeout(() => {
                 if (onCancel) onCancel();
             }, 800);
         } catch (err: any) {
-            setError(err.response?.data?.message || "Échec de la publication.");
+            setError(err.response?.data?.message || "Échec de l'enregistrement.");
         } finally {
             setIsPublishing(false);
+            setIsSavingDraft(false);
         }
     };
 
@@ -355,13 +370,25 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
                         <h2 className="text-2xl font-bold text-heading">
                             {isEditing ? 'Modifier le cours' : 'Nouveau cours'}
                         </h2>
-                        {contextLabel && (
-                            <p className="text-sm text-subtle mt-0.5">
-                                {contextLabel}
-                                {preFillContext?.subject && <span className="text-indigo-400 ml-1">— {preFillContext.subject}</span>}
-                                {preFillContext?.language && <span className="text-amber-400 ml-1">— {preFillContext.language}</span>}
-                            </p>
-                        )}
+                        <div className="flex items-center gap-2 mt-0.5">
+                            {isEditing && !coursePublished && (
+                                <span className="px-2.5 py-0.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-400 text-[10px] font-black uppercase tracking-widest">
+                                    Brouillon
+                                </span>
+                            )}
+                            {isEditing && coursePublished && (
+                                <span className="px-2.5 py-0.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-black uppercase tracking-widest">
+                                    Publié
+                                </span>
+                            )}
+                            {contextLabel && (
+                                <p className="text-sm text-subtle">
+                                    {contextLabel}
+                                    {preFillContext?.subject && <span className="text-indigo-400 ml-1">— {preFillContext.subject}</span>}
+                                    {preFillContext?.language && <span className="text-amber-400 ml-1">— {preFillContext.language}</span>}
+                                </p>
+                            )}
+                        </div>
                     </div>
                 </div>
 
@@ -374,13 +401,27 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
                             <Eye className="w-4 h-4" /> Aperçu
                         </button>
                     )}
+                    {/* Save as Draft button — only show when not already published */}
+                    {!(isEditing && coursePublished) && (
+                        <button
+                            onClick={() => handleSave(false)}
+                            disabled={isSavingDraft || isPublishing || isFetching}
+                            className={`px-5 py-2.5 rounded-xl bg-card border border-divider text-sm font-medium text-body hover:text-heading hover:border-amber-500/30 transition-all flex items-center gap-2 ${(isSavingDraft || isFetching) ? 'opacity-50 cursor-not-allowed' : ''}`}
+                        >
+                            <FileEdit className="w-4 h-4" />
+                            {isSavingDraft ? 'Enregistrement...' : 'Enregistrer le brouillon'}
+                        </button>
+                    )}
                     <button
-                        onClick={handlePublish}
-                        disabled={isPublishing || isFetching}
+                        onClick={() => handleSave(true)}
+                        disabled={isPublishing || isSavingDraft || isFetching}
                         className={`px-6 py-2.5 rounded-xl bg-white text-black text-sm font-bold flex items-center gap-2 hover:bg-white/90 transition-all ${(isPublishing || isFetching) ? 'opacity-50 cursor-not-allowed' : ''}`}
                     >
-                        <Save className="w-4 h-4" />
-                        {isPublishing ? 'Publication...' : isEditing ? 'Enregistrer' : 'Publier'}
+                        {isEditing && coursePublished ? (
+                            <><Save className="w-4 h-4" />{isPublishing ? 'Enregistrement...' : 'Enregistrer'}</>
+                        ) : (
+                            <><Send className="w-4 h-4" />{isPublishing ? 'Publication...' : 'Publier'}</>
+                        )}
                     </button>
                 </div>
             </div>
@@ -459,12 +500,13 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
                                     <option value="Physique-Chimie">Physique-Chimie</option>
                                     <option value="SVT">Sciences de la Vie et de la Terre</option>
                                     <option value="Informatique">Informatique</option>
+                                    <option value="Philosophie">Philosophie</option>
                                     <option value="Arabe">Arabe</option>
                                     <option value="Français">Français</option>
                                     <option value="Anglais">Anglais</option>
                                     <option value="Histoire-Géographie">Histoire-Géographie</option>
                                     {/* Show prefilled subject if not in the list */}
-                                    {preFillContext?.subject && !['Mathématiques', 'Physique-Chimie', 'SVT', 'Informatique', 'Arabe', 'Français', 'Anglais', 'Histoire-Géographie'].includes(preFillContext.subject) && (
+                                    {preFillContext?.subject && !['Mathématiques', 'Physique-Chimie', 'SVT', 'Informatique', 'Philosophie', 'Arabe', 'Français', 'Anglais', 'Histoire-Géographie'].includes(preFillContext.subject) && (
                                         <option value={preFillContext.subject}>{preFillContext.subject}</option>
                                     )}
                                 </select>
@@ -661,17 +703,20 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
                                 <div className="px-4 py-3 flex items-center gap-3 bg-white/[0.02]">
                                     <GripVertical className="w-4 h-4 text-slate-700 shrink-0" />
                                     <span className="text-xs font-bold text-subtle shrink-0">{String(mIndex + 1).padStart(2, '0')}</span>
-                                    <input
-                                        type="text"
-                                        value={module.title}
-                                        onChange={e => {
-                                            const newMods = [...modules];
-                                            newMods[mIndex].title = e.target.value;
-                                            setModules(newMods);
-                                        }}
-                                        className="flex-1 bg-transparent text-sm font-bold text-heading focus:outline-none placeholder:text-slate-600"
-                                        placeholder="Titre du module"
-                                    />
+                                    <div className="flex-1 relative flex items-center group/modinput">
+                                        <input
+                                            type="text"
+                                            value={module.title}
+                                            onChange={e => {
+                                                const newMods = [...modules];
+                                                newMods[mIndex].title = e.target.value;
+                                                setModules(newMods);
+                                            }}
+                                            className="w-full bg-white/[0.02] border border-divider hover:border-divider-strong focus:border-logo-yellow/30 rounded-xl pl-4 pr-10 py-2 text-sm font-bold text-heading focus:outline-none focus:bg-white/[0.04] transition-all"
+                                            placeholder="Nom du module (ex: Algèbre)"
+                                        />
+                                        <FileEdit className="w-3.5 h-3.5 text-slate-600 absolute right-3 pointer-events-none group-focus-within/modinput:text-logo-yellow/50 transition-colors" />
+                                    </div>
                                     <div className="flex items-center gap-1 shrink-0">
                                         <span className="text-[10px] text-slate-600 mr-2">{module.lessons.length} leçon{module.lessons.length > 1 ? 's' : ''}</span>
                                         <button onClick={() => toggleModule(module.id)} className="p-1.5 hover:bg-card rounded-lg text-subtle transition-colors">
@@ -685,32 +730,39 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
 
                                 {/* Lessons */}
                                 {module.isOpen && (
-                                    <div className="p-3 space-y-2">
+                                    <div className="p-4 space-y-3 bg-white/[0.01] border-t border-divider-soft">
                                         {module.lessons.map((lesson, lIndex) => (
-                                            <div key={lesson.id} className="p-3 rounded-xl bg-white/[0.02] border border-divider-soft space-y-2.5">
+                                            <div key={lesson.id} className="group/lesson relative p-4 rounded-2xl bg-card border border-divider hover:border-divider-strong transition-all duration-200 space-y-3 shadow-sm">
                                                 <div className="flex items-center gap-3">
-                                                    <span className="text-[10px] font-medium text-slate-600 shrink-0">{mIndex + 1}.{lIndex + 1}</span>
-                                                    <div className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 ${lesson.type === 'video' ? 'bg-blue-500/10 text-blue-400' :
+                                                    <span className="text-[10px] font-black text-slate-500 shrink-0">{mIndex + 1}.{lIndex + 1}</span>
+                                                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${lesson.type === 'video' ? 'bg-blue-500/10 text-blue-400' :
                                                         lesson.type === 'audio' ? 'bg-purple-500/10 text-purple-400' :
                                                             lesson.type === 'pdf' ? 'bg-amber-500/10 text-amber-400' :
                                                                 lesson.type === 'image' ? 'bg-teal-500/10 text-teal-400' :
                                                                     'bg-slate-500/10 text-body'
                                                         }`}>
-                                                        {lesson.type === 'video' && <Video className="w-3 h-3" />}
-                                                        {lesson.type === 'audio' && <Headphones className="w-3 h-3" />}
-                                                        {lesson.type === 'pdf' && <FileText className="w-3 h-3" />}
-                                                        {lesson.type === 'image' && <ImageIcon className="w-3 h-3" />}
-                                                        {lesson.type === 'text' && <Type className="w-3 h-3" />}
+                                                        {lesson.type === 'video' && <Video className="w-4 h-4" />}
+                                                        {lesson.type === 'audio' && <Headphones className="w-4 h-4" />}
+                                                        {lesson.type === 'pdf' && <FileText className="w-4 h-4" />}
+                                                        {lesson.type === 'image' && <ImageIcon className="w-4 h-4" />}
+                                                        {lesson.type === 'text' && <Type className="w-4 h-4" />}
                                                     </div>
-                                                    <input
-                                                        type="text"
-                                                        value={lesson.title}
-                                                        onChange={e => updateLesson(module.id, lesson.id, { title: e.target.value })}
-                                                        className="flex-1 bg-transparent text-sm text-heading focus:outline-none placeholder:text-slate-600"
-                                                        placeholder="Titre de la leçon"
-                                                    />
-                                                    <button onClick={() => removeLesson(module.id, lesson.id)} className="p-1.5 hover:bg-red-500/10 rounded-lg text-slate-700 hover:text-red-400 transition-colors opacity-0 group-hover:opacity-100">
-                                                        <Trash2 className="w-3 h-3" />
+                                                    <div className="flex-1 relative flex items-center group/lesinput">
+                                                        <input
+                                                            type="text"
+                                                            value={lesson.title}
+                                                            onChange={e => updateLesson(module.id, lesson.id, { title: e.target.value })}
+                                                            className="w-full bg-white/[0.02] border border-divider-soft hover:border-divider rounded-xl pl-4 pr-10 py-2 text-sm text-heading placeholder:text-slate-600 focus:outline-none focus:border-logo-yellow/30 focus:bg-white/[0.04] transition-all"
+                                                            placeholder="Nom de la leçon (ex: Introduction)"
+                                                        />
+                                                        <FileEdit className="w-3.5 h-3.5 text-slate-600 absolute right-3 pointer-events-none group-focus-within/lesinput:text-logo-yellow/50 transition-colors" />
+                                                    </div>
+                                                    <button 
+                                                        onClick={() => removeLesson(module.id, lesson.id)} 
+                                                        className="p-2 text-slate-500 hover:text-red-400 hover:bg-red-500/10 rounded-xl transition-all shrink-0 cursor-pointer"
+                                                        title="Supprimer la leçon"
+                                                    >
+                                                        <Trash2 className="w-4 h-4" />
                                                     </button>
                                                 </div>
 
@@ -719,23 +771,23 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
                                                     <textarea
                                                         value={lesson.content}
                                                         onChange={e => updateLesson(module.id, lesson.id, { content: e.target.value })}
-                                                        placeholder="Saisissez le contenu texte..."
-                                                        rows={3}
-                                                        className="w-full bg-elevated border border-divider-soft rounded-lg px-3 py-2 text-xs text-body focus:outline-none focus:border-divider transition-all resize-none"
+                                                        placeholder="Saisissez le contenu texte de la leçon..."
+                                                        rows={4}
+                                                        className="w-full bg-elevated border border-divider rounded-xl px-4 py-3 text-xs text-body placeholder:text-slate-600 focus:outline-none focus:border-divider focus:bg-elevated transition-all resize-none"
                                                     />
                                                 ) : (
-                                                    <div className="flex items-center gap-2">
+                                                    <div className="flex items-center gap-3">
                                                         <input
                                                             type="text"
                                                             value={lesson.content}
                                                             onChange={e => updateLesson(module.id, lesson.id, { content: e.target.value })}
                                                             placeholder={
-                                                                lesson.type === 'video' ? "Lien vidéo (YouTube, etc.)" :
-                                                                    lesson.type === 'audio' ? "Lien audio" :
-                                                                        lesson.type === 'pdf' ? "Lien PDF" :
-                                                                            "Lien de l'image"
+                                                                lesson.type === 'video' ? "Lien vidéo (ex: YouTube, Vimeo, etc.)" :
+                                                                    lesson.type === 'audio' ? "Lien du fichier audio (URL)" :
+                                                                        lesson.type === 'pdf' ? "Lien du document PDF (URL)" :
+                                                                            "Lien de l'image (URL)"
                                                             }
-                                                            className="flex-1 bg-elevated border border-divider-soft rounded-lg px-3 py-2 text-xs text-body focus:outline-none focus:border-divider transition-all"
+                                                            className="flex-1 bg-elevated border border-divider rounded-xl px-4 py-2 text-xs text-body placeholder:text-slate-600 focus:outline-none focus:border-divider transition-all"
                                                         />
                                                         <button
                                                             disabled={isUploading}
@@ -750,9 +802,9 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
                                                                 input.onchange = (e) => handleUploadLesson(module.id, lesson.id, e as any);
                                                                 input.click();
                                                             }}
-                                                            className="px-3 py-2 rounded-lg bg-card border border-divider text-[10px] font-medium text-body hover:text-heading transition-all flex items-center gap-1.5 shrink-0"
+                                                            className="px-4 py-2.5 rounded-xl bg-card border border-divider hover:border-logo-yellow/20 text-xs font-bold text-body hover:text-heading transition-all flex items-center gap-1.5 shrink-0"
                                                         >
-                                                            <Plus className="w-3 h-3" />
+                                                            <Plus className="w-3.5 h-3.5" />
                                                             {lesson.content ? 'Remplacer' : 'Upload'}
                                                         </button>
                                                     </div>
@@ -760,26 +812,29 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
 
                                                 {/* Content preview */}
                                                 {lesson.content && lesson.type !== 'text' && (
-                                                    <div className="flex items-center gap-2 text-[10px] text-slate-600">
-                                                        {lesson.type === 'video' && lesson.content.includes('youtube') && <Play className="w-3 h-3" />}
-                                                        <span className="truncate">{lesson.content}</span>
+                                                    <div className="flex items-center gap-2 text-xs text-slate-500 pl-1">
+                                                        {lesson.type === 'video' && lesson.content.includes('youtube') && <Play className="w-3.5 h-3.5 text-red-500" />}
+                                                        <span className="truncate max-w-lg">Fichier lié : <span className="underline">{lesson.content}</span></span>
                                                     </div>
                                                 )}
                                             </div>
                                         ))}
 
-                                        {/* Add Lesson buttons */}
-                                        <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                                            {lessonTypes.map(lt => (
-                                                <button
-                                                    key={lt.type}
-                                                    onClick={() => addLesson(module.id, lt.type)}
-                                                    className={`px-3 py-1.5 rounded-lg border border-divider-soft text-[10px] font-medium flex items-center gap-1.5 transition-all bg-white/[0.01] ${lt.color}`}
-                                                >
-                                                    <lt.icon className="w-3 h-3" />
-                                                    {lt.label}
-                                                </button>
-                                            ))}
+                                        {/* Add Lesson Toolbar */}
+                                        <div className="pt-3 border-t border-divider-soft flex flex-col sm:flex-row sm:items-center gap-3">
+                                            <span className="text-[10px] font-black uppercase tracking-wider text-slate-600 pl-1">Ajouter une leçon :</span>
+                                            <div className="flex flex-wrap gap-2">
+                                                {lessonTypes.map(lt => (
+                                                    <button
+                                                        key={lt.type}
+                                                        onClick={() => addLesson(module.id, lt.type)}
+                                                        className="px-3.5 py-2 rounded-xl bg-card border border-divider hover:border-logo-yellow/30 hover:bg-logo-yellow/5 text-[10px] font-black uppercase tracking-wider text-body hover:text-heading flex items-center gap-1.5 transition-all"
+                                                    >
+                                                        <lt.icon className="w-3.5 h-3.5" />
+                                                        {lt.label}
+                                                    </button>
+                                                ))}
+                                            </div>
                                         </div>
                                     </div>
                                 )}

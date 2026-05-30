@@ -64,7 +64,7 @@ interface SubscriptionData {
     type: string;
     price: number;
     createdAt: string;
-    pack: { id: number; name: string; category: string; hours: number; price: number };
+    pack: { id: number; name: string; category: string; durationMonths: number; price: number };
 }
 
 interface GroupData {
@@ -564,7 +564,7 @@ const ProgressionPage: React.FC = () => {
                                         </span>
                                     </div>
                                     <div className="flex items-center justify-between text-[10px] text-subtle font-medium">
-                                        <span>{sub.pack.hours}H · {sub.type}</span>
+                                        <span>{sub.pack.durationMonths} Mois · {sub.type}</span>
                                         <span className="font-black text-heading">{sub.price} DT</span>
                                     </div>
                                 </div>

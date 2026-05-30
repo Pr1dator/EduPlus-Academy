@@ -155,10 +155,10 @@ const InteractiveDonut = ({ title, chartData, segments }: {
                             key={i}
                             onClick={() => setActiveIdx(prev => prev === i ? null : i)}
                             className={`w-full flex items-center gap-3 p-2.5 rounded-xl transition-all text-left ${activeIdx === i
-                                    ? 'bg-white/[0.07] border border-white/10 scale-[1.01]'
-                                    : activeIdx !== null
-                                        ? 'opacity-40 hover:opacity-70 hover:bg-white/[0.03]'
-                                        : 'hover:bg-white/[0.04]'
+                                ? 'bg-white/[0.07] border border-white/10 scale-[1.01]'
+                                : activeIdx !== null
+                                    ? 'opacity-40 hover:opacity-70 hover:bg-white/[0.03]'
+                                    : 'hover:bg-white/[0.04]'
                                 }`}
                         >
                             <div
@@ -437,13 +437,13 @@ const AdminBI = () => {
                             </div>
                         </div>
                         <div className="h-[300px]">
-                            <Bar 
-                                data={locationChartData} 
+                            <Bar
+                                data={locationChartData}
                                 options={{
                                     ...barOpts,
                                     indexAxis: 'y' as const,
                                     maintainAspectRatio: false,
-                                }} 
+                                }}
                             />
                         </div>
                     </div>
@@ -465,7 +465,7 @@ const AdminBI = () => {
                                             <p className="text-[9px] font-black text-subtle uppercase">Étudiants</p>
                                         </div>
                                         <div className="w-24 h-1.5 bg-divider rounded-full overflow-hidden">
-                                            <div 
+                                            <div
                                                 className="h-full bg-logo-blue rounded-full"
                                                 style={{ width: `${(loc.count / pedagogical.totalStudents) * 100}%` }}
                                             />
@@ -592,8 +592,8 @@ const AdminBI = () => {
                                             animate={{ opacity: 1, x: 0 }}
                                             transition={{ delay: i * 0.08 }}
                                             className={`flex items-center gap-4 p-4 rounded-2xl border transition-all ${i === 0
-                                                    ? 'bg-logo-yellow/10 border-logo-yellow/30'
-                                                    : 'bg-elevated/50 border-divider-soft hover:border-white/10'
+                                                ? 'bg-logo-yellow/10 border-logo-yellow/30'
+                                                : 'bg-elevated/50 border-divider-soft hover:border-white/10'
                                                 }`}
                                         >
                                             <span className="text-2xl w-8 shrink-0 text-center">{RANK_LABELS[i]}</span>

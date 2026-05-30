@@ -87,8 +87,10 @@ const CourseManagementLanding: React.FC<CourseManagementLandingProps> = ({ onCre
         );
     }
 
+
     const ContextCard = ({ item, idx }: { item: PedagogicalContext; idx: number }) => {
         const [isExpanded, setIsExpanded] = useState(false);
+        const isLanguage = item.type === 'LANGUAGE';
 
         return (
             <motion.div
@@ -124,16 +126,16 @@ const CourseManagementLanding: React.FC<CourseManagementLandingProps> = ({ onCre
                     <div className="space-y-2">
                         <h3 className="text-3xl font-black text-heading leading-tight group-hover:text-logo-yellow transition-colors break-words">
                             {item.title}
-                            {item.context.groups && item.context.groups.length > 0 && item.context.groups.every(g => g.isIndividual) && (
+                            {!isLanguage && item.context.groups && item.context.groups.length > 0 && item.context.groups.every(g => g.isIndividual) && (
                                 <span className="ml-3 text-amber-600 dark:text-amber-500/50 text-xl font-bold uppercase tracking-widest">(Indiv.)</span>
                             )}
                         </h3>
                         <div className="flex items-center gap-2 text-subtle text-[10px] font-black uppercase tracking-[0.2em]">
-                            <Users className="w-3.5 h-3.5" />
+                            {isLanguage ? <BookOpen className="w-3.5 h-3.5" /> : <Users className="w-3.5 h-3.5" />}
                             {(() => {
                                 const total = item.context.groups?.length || 0;
                                 const indiv = item.context.groups?.filter(g => g.isIndividual).length || 0;
-                                if (total === 0) return 'Tous les élèves';
+                                if (total === 0) return isLanguage ? 'Formation individuelle' : 'Tous les élèves';
                                 if (indiv === total) return `${total} ${total > 1 ? 'Étudiants Individuels' : 'Étudiant Individuel'}`;
                                 if (indiv > 0) return `${total} Groupes (${indiv} Indiv.)`;
                                 return `${total} Groupes Assignés`;

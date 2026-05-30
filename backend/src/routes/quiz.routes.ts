@@ -25,7 +25,7 @@ import {
 
 const router = Router();
 
-const uploadDir = 'uploads/';
+const uploadDir = 'uploads/tmp/';
 if (!fs.existsSync(uploadDir)) {
     fs.mkdirSync(uploadDir, { recursive: true });
 }

@@ -69,7 +69,7 @@ const Dropdown = ({ options, value, onChange, placeholder }: { options: any[], v
 };
 
 
-const CourseManagement = () => {
+const CourseManagement = ({ onPreviewCourse }: { onPreviewCourse?: (id: number) => void }) => {
     const [courses, setCourses] = useState<any[]>([]);
     const [levels, setLevels] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
@@ -353,19 +353,20 @@ const CourseManagement = () => {
                                             </td>
                                             <td className="py-5 px-6 text-right">
                                                 <div className="flex items-center justify-end gap-2">
-                                                    {[
-                                                        { icon: Eye, color: 'hover:text-logo-blue', label: 'Voir', action: () => { } },
-                                                        { icon: Edit2, color: 'hover:text-heading', label: 'Éditer', action: () => { } },
-                                                        { icon: Trash2, color: 'hover:text-riot-red', label: 'Supprimer', action: () => handleDeleteCourse(course.id) }
-                                                    ].map((btn, idx) => (
-                                                        <button
-                                                            key={idx}
-                                                            onClick={btn.action}
-                                                            className={`p-2 rounded-xl bg-white/0 hover:bg-card text-subtle transition-all ${btn.color}`}
-                                                        >
-                                                            <btn.icon size={16} />
-                                                        </button>
-                                                    ))}
+                                                    <button
+                                                        onClick={() => onPreviewCourse?.(course.id)}
+                                                        className="p-2 rounded-xl bg-white/0 hover:bg-card text-subtle hover:text-logo-blue transition-all"
+                                                        title="Voir un aperçu"
+                                                    >
+                                                        <Eye size={16} />
+                                                    </button>
+                                                    <button
+                                                        onClick={() => handleDeleteCourse(course.id)}
+                                                        className="p-2 rounded-xl bg-white/0 hover:bg-card text-subtle hover:text-riot-red transition-all"
+                                                        title="Supprimer"
+                                                    >
+                                                        <Trash2 size={16} />
+                                                    </button>
                                                 </div>
                                             </td>
                                         </tr>

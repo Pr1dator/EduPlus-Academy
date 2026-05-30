@@ -14,7 +14,8 @@ import {
     Lock,
     RotateCcw,
     Ban,
-    AlertTriangle
+    AlertTriangle,
+    XCircle
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { adminService } from '../../../services/adminService';
@@ -115,6 +116,29 @@ const ConfirmDialog = ({ title, message, onConfirm, onCancel }: { title: string,
     </div>
 );
 
+/** Build per-language group selections from API specializations (one row per language in DB). */
+function buildLanguageFormSpecs(languageSpecs: any[]) {
+    const groupIdsByLanguage = languageSpecs.reduce((acc: Record<string, number[]>, s: any) => {
+        const lang = s.language;
+        if (!lang) return acc;
+        const gids = s.groups?.map((g: any) => g.id) || [];
+        acc[lang] = [...new Set([...(acc[lang] || []), ...gids])];
+        return acc;
+    }, {});
+
+    const langKeys = Object.keys(groupIdsByLanguage);
+    if (langKeys.length === 0) return [];
+
+    const active = langKeys[0];
+    return [{
+        type: 'LANGUAGE',
+        language: active,
+        languageLevel: null,
+        groupIds: groupIdsByLanguage[active],
+        groupIdsByLanguage
+    }];
+}
+
 const AddUserModal = ({ onClose, onAdd, initialData, levels, packs }: { onClose: () => void, onAdd: (user: any) => void, initialData?: any, levels: any[], packs: any[] }) => {
     const isEditing = !!initialData;
 
@@ -147,6 +171,7 @@ const AddUserModal = ({ onClose, onAdd, initialData, levels, packs }: { onClose:
         if (initialData) {
             const subjectSpec = initialData.specializations?.find((s: any) => s.subject && !s.language);
             const languageSpecs = initialData.specializations?.filter((s: any) => s.language) || [];
+            const mergedLanguageSpecs = buildLanguageFormSpecs(languageSpecs);
             const currentGroups = initialData.groups || [];
 
             // Pre-select academic tier for students
@@ -193,12 +218,7 @@ const AddUserModal = ({ onClose, onAdd, initialData, levels, packs }: { onClose:
                 groupIds: currentGroups.map((g: any) => g.id),
                 mainSubject: subjectSpec?.subject || '',
                 mainSubjectGroupIds: subjectSpec?.groups?.map((g: any) => g.id) || [],
-                specializations: languageSpecs.map((s: any) => ({
-                    type: 'LANGUAGE',
-                    language: s.language,
-                    languageLevel: s.languageLevel,
-                    groupIds: s.groups?.map((g: any) => g.id) || []
-                }))
+                specializations: mergedLanguageSpecs
             });
         }
     }, [initialData, levels]);
@@ -208,23 +228,42 @@ const AddUserModal = ({ onClose, onAdd, initialData, levels, packs }: { onClose:
         setSubmitting(true);
         try {
 
-        const allSpecializations: any[] = [];
-        if (formData.role === 'TRAINER') {
-            if (formData.mainSubject) {
-                allSpecializations.push({
-                    type: 'SUBJECT',
-                    subject: formData.mainSubject,
-                    groupIds: formData.mainSubjectGroupIds
-                });
+            const allSpecializations: any[] = [];
+            if (formData.role === 'TRAINER') {
+                if (formData.mainSubject) {
+                    allSpecializations.push({
+                        type: 'SUBJECT',
+                        subject: formData.mainSubject,
+                        groupIds: formData.mainSubjectGroupIds
+                    });
+                }
+                allSpecializations.push(
+                    ...formData.specializations.flatMap((spec: any) => {
+                        const byLang: Record<string, number[]> =
+                            spec.groupIdsByLanguage && Object.keys(spec.groupIdsByLanguage).length > 0
+                                ? spec.groupIdsByLanguage
+                                : spec.language
+                                    ? { [spec.language]: spec.groupIds || [] }
+                                    : {};
+                        return Object.entries(byLang)
+                            .filter(([language, groupIds]) => language && groupIds.length > 0)
+                            .map(([language, groupIds]) => ({
+                                type: 'LANGUAGE',
+                                language,
+                                languageLevel: null,
+                                groupIds
+                            }));
+                    })
+                );
             }
-            allSpecializations.push(...formData.specializations);
-        }
 
-        await onAdd({
-            ...formData,
-            specializations: allSpecializations
-        });
+            await onAdd({
+                ...formData,
+                specializations: allSpecializations
+            });
         } catch {
+            // error toast handled by parent
+        } finally {
             setSubmitting(false);
         }
     };
@@ -236,7 +275,7 @@ const AddUserModal = ({ onClose, onAdd, initialData, levels, packs }: { onClose:
         }
         setFormData(prev => ({
             ...prev,
-            specializations: [...prev.specializations, { type: 'LANGUAGE', language: '', languageLevel: null, groupIds: [] }]
+            specializations: [...prev.specializations, { type: 'LANGUAGE', language: '', languageLevel: null, groupIds: [], groupIdsByLanguage: {} }]
         }));
     };
 
@@ -250,14 +289,26 @@ const AddUserModal = ({ onClose, onAdd, initialData, levels, packs }: { onClose:
     const updateLangSpec = (index: number, field: string, value: any) => {
         setFormData(prev => {
             const newSpecs = [...prev.specializations];
-            newSpecs[index] = { ...newSpecs[index], [field]: value };
+            const spec = { ...newSpecs[index] };
+
             if (field === 'language') {
-                newSpecs[index].languageLevel = null;
-                newSpecs[index].groupIds = [];
+                const prevLang = spec.language as string;
+                const byLang: Record<string, number[]> = { ...(spec.groupIdsByLanguage || {}) };
+                if (prevLang) {
+                    byLang[prevLang] = [...(spec.groupIds || [])];
+                }
+                const nextLang = value as string;
+                newSpecs[index] = {
+                    ...spec,
+                    language: nextLang,
+                    languageLevel: null,
+                    groupIdsByLanguage: byLang,
+                    groupIds: [...(byLang[nextLang] || [])]
+                };
+            } else {
+                newSpecs[index] = { ...spec, [field]: value };
             }
-            if (field === 'languageLevel') {
-                newSpecs[index].groupIds = [];
-            }
+
             return { ...prev, specializations: newSpecs };
         });
     };
@@ -265,12 +316,19 @@ const AddUserModal = ({ onClose, onAdd, initialData, levels, packs }: { onClose:
     const toggleLangGroup = (specIdx: number, groupId: number) => {
         setFormData(prev => {
             const newSpecs = [...prev.specializations];
-            const current = newSpecs[specIdx].groupIds || [];
+            const spec = newSpecs[specIdx];
+            const lang = spec.language as string;
+            if (!lang) return prev;
+
+            const current = spec.groupIds || [];
+            const next = current.includes(groupId)
+                ? current.filter((id: number) => id !== groupId)
+                : [...current, groupId];
+
             newSpecs[specIdx] = {
-                ...newSpecs[specIdx],
-                groupIds: current.includes(groupId)
-                    ? current.filter((id: number) => id !== groupId)
-                    : [...current, groupId]
+                ...spec,
+                groupIds: next,
+                groupIdsByLanguage: { ...(spec.groupIdsByLanguage || {}), [lang]: next }
             };
             return { ...prev, specializations: newSpecs };
         });
@@ -335,11 +393,10 @@ const AddUserModal = ({ onClose, onAdd, initialData, levels, packs }: { onClose:
                                     value={formData.email}
                                     disabled={isEditing}
                                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                                    className={`w-full border rounded-2xl py-6 pl-16 pr-6 text-lg focus:outline-none transition-all font-bold ${
-                                        isEditing
+                                    className={`w-full border rounded-2xl py-6 pl-16 pr-6 text-lg focus:outline-none transition-all font-bold ${isEditing
                                             ? 'bg-white/[0.02] border-divider-soft text-heading/40 cursor-not-allowed'
                                             : 'bg-white/[0.03] border-divider-soft text-heading focus:border-logo-blue/30 focus:bg-card'
-                                    }`}
+                                        }`}
                                 />
                                 {isEditing && (
                                     <div className="absolute right-6 top-1/2 -translate-y-1/2">
@@ -474,7 +531,7 @@ const AddUserModal = ({ onClose, onAdd, initialData, levels, packs }: { onClose:
                                                         className={`px-8 py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest border transition-all ${formData.mainSubject === pack.name
                                                             ? 'bg-logo-yellow border-logo-yellow text-black shadow-lg shadow-logo-yellow/20'
                                                             : 'bg-card border-divider-soft text-body hover:text-heading hover:border-divider'
-                                                        }`}
+                                                            }`}
                                                     >
                                                         {pack.name}
                                                     </button>
@@ -516,28 +573,30 @@ const AddUserModal = ({ onClose, onAdd, initialData, levels, packs }: { onClose:
                                                         <div className="absolute left-0 top-0 bottom-0 w-[2px] bg-card rounded-full" />
                                                         <p className="text-[10px] font-black text-heading/40 uppercase tracking-widest mb-3">{level.name}</p>
                                                         <div className="flex flex-wrap gap-2">
-                                                            {level.groups.map((group: any) => (
-                                                                <button
-                                                                    key={group.id}
-                                                                    type="button"
-                                                                    onClick={() => {
-                                                                        const current = formData.mainSubjectGroupIds;
-                                                                        const isSelected = current.includes(group.id);
-                                                                        setFormData(prev => ({
-                                                                            ...prev,
-                                                                            mainSubjectGroupIds: isSelected
-                                                                                ? current.filter(id => id !== group.id)
-                                                                                : [...current, group.id]
-                                                                        }));
-                                                                    }}
-                                                                    className={`px-6 py-3 rounded-2xl text-[11px] font-black uppercase tracking-widest border transition-all ${formData.mainSubjectGroupIds.includes(group.id)
-                                                                        ? 'bg-riot-teal border-riot-teal text-black shadow-lg shadow-riot-teal/20'
-                                                                        : 'bg-card border-divider-soft text-subtle hover:border-divider'
-                                                                    }`}
-                                                                >
-                                                                    {group.name}{group.pack ? <span className="opacity-60 ml-1 normal-case tracking-normal">· {group.pack.name}</span> : ''}
-                                                                </button>
-                                                            ))}
+                                                            {level.groups
+                                                                .filter((group: any) => !group.pack || group.pack.name === formData.mainSubject)
+                                                                .map((group: any) => (
+                                                                    <button
+                                                                        key={group.id}
+                                                                        type="button"
+                                                                        onClick={() => {
+                                                                            const current = formData.mainSubjectGroupIds;
+                                                                            const isSelected = current.includes(group.id);
+                                                                            setFormData(prev => ({
+                                                                                ...prev,
+                                                                                mainSubjectGroupIds: isSelected
+                                                                                    ? current.filter(id => id !== group.id)
+                                                                                    : [...current, group.id]
+                                                                            }));
+                                                                        }}
+                                                                        className={`px-6 py-3 rounded-2xl text-[11px] font-black uppercase tracking-widest border transition-all ${formData.mainSubjectGroupIds.includes(group.id)
+                                                                            ? 'bg-riot-teal border-riot-teal text-black shadow-lg shadow-riot-teal/20'
+                                                                            : 'bg-card border-divider-soft text-subtle hover:border-divider'
+                                                                            }`}
+                                                                    >
+                                                                        {group.isIndividual ? '👤 ' : ''}{group.name}{group.pack ? <span className="opacity-60 ml-1 normal-case tracking-normal">· {group.pack.name}</span> : ''}
+                                                                    </button>
+                                                                ))}
                                                         </div>
                                                     </div>
                                                 ))}
@@ -603,52 +662,46 @@ const AddUserModal = ({ onClose, onAdd, initialData, levels, packs }: { onClose:
                                                     </div>
                                                 </div>
 
-                                                {/* Tier 2: Level */}
+                                                {/* All CEFR levels + groups (same pattern as matière principale — selections persist across levels) */}
                                                 {spec.language && (
-                                                    <div className="space-y-4 pt-8 border-t border-divider-soft">
-                                                        <p className="text-[10px] font-black text-heading/20 uppercase tracking-[0.2em] ml-4">2. Niveau de Maîtrise</p>
-                                                        <div className="flex flex-wrap gap-2.5">
-                                                            {levels
-                                                                .filter(l => l.category === 'Language' && l.name.startsWith(spec.language) && (l.groups?.length || 0) > 0)
-                                                                .map(level => {
-                                                                    const levelCode = level.name.split(' ')[1];
-                                                                    return (
-                                                                        <button
-                                                                            key={level.id}
-                                                                            type="button"
-                                                                            onClick={() => updateLangSpec(idx, 'languageLevel', levelCode)}
-                                                                            className={`px-8 py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest border transition-all ${spec.languageLevel === levelCode
-                                                                                ? 'bg-elevated border-divider text-heading'
-                                                                                : 'bg-card border-divider-soft text-subtle hover:text-heading'}`}
-                                                                        >
-                                                                            {levelCode}
-                                                                        </button>
-                                                                    );
-                                                                })}
-                                                        </div>
-                                                    </div>
-                                                )}
-
-                                                {/* Tier 3: Groups */}
-                                                {spec.language && spec.languageLevel && (
-                                                    <div className="space-y-4 pt-8 border-t border-divider-soft animate-in fade-in slide-in-from-top-4">
-                                                        <p className="text-[10px] font-black text-emerald-400 uppercase tracking-[0.2em] ml-4">3. Groupes Assignés</p>
-                                                        <div className="flex flex-wrap gap-2.5">
-                                                            {levels
-                                                                .find(l => l.name === `${spec.language} ${spec.languageLevel}`)
-                                                                ?.groups.map((group: any) => (
-                                                                    <button
-                                                                        key={group.id}
-                                                                        type="button"
-                                                                        onClick={() => toggleLangGroup(idx, group.id)}
-                                                                        className={`px-10 py-5 rounded-[1.5rem] text-[12px] font-black uppercase tracking-widest border transition-all ${spec.groupIds?.includes(group.id)
-                                                                            ? 'bg-riot-teal border-riot-teal text-black shadow-xl shadow-riot-teal/20'
-                                                                            : 'bg-card border-divider text-subtle hover:bg-elevated hover:border-divider'}`}
-                                                                    >
-                                                                        {group.name}{group.pack ? <span className="opacity-60 ml-1 normal-case tracking-normal">· {group.pack.name}</span> : ''}
-                                                                    </button>
-                                                                ))}
-                                                        </div>
+                                                    <div className="space-y-6 pt-8 border-t border-divider-soft animate-in fade-in slide-in-from-top-4">
+                                                        <p className="text-[10px] font-black text-emerald-400 uppercase tracking-[0.2em] ml-4">2. Groupes par niveau</p>
+                                                        {levels
+                                                            .filter(l => l.category === 'Language' && l.name.startsWith(spec.language) && (l.groups?.length || 0) > 0)
+                                                            .map(level => (
+                                                                <div key={level.id} className="relative pl-6 py-2">
+                                                                    <div className="absolute left-0 top-0 bottom-0 w-[2px] bg-card rounded-full" />
+                                                                    <p className="text-[10px] font-black text-heading/40 uppercase tracking-widest mb-3">{level.name}</p>
+                                                                    <div className="flex flex-wrap gap-2.5">
+                                                                        {level.groups.map((group: any) => (
+                                                                            <button
+                                                                                key={group.id}
+                                                                                type="button"
+                                                                                onClick={() => toggleLangGroup(idx, group.id)}
+                                                                                className={`px-10 py-5 rounded-[1.5rem] text-[12px] font-black uppercase tracking-widest border transition-all ${spec.groupIds?.includes(group.id)
+                                                                                    ? 'bg-riot-teal border-riot-teal text-black shadow-xl shadow-riot-teal/20'
+                                                                                    : 'bg-card border-divider text-subtle hover:bg-elevated hover:border-divider'}`}
+                                                                            >
+                                                                                {group.isIndividual ? '👤 ' : ''}{group.name}{group.pack ? <span className="opacity-60 ml-1 normal-case tracking-normal">· {group.pack.name}</span> : ''}
+                                                                            </button>
+                                                                        ))}
+                                                                    </div>
+                                                                </div>
+                                                            ))}
+                                                        {(() => {
+                                                            const count = spec.groupIdsByLanguage
+                                                                ? new Set(Object.values(spec.groupIdsByLanguage).flat()).size
+                                                                : (spec.groupIds?.length || 0);
+                                                            const onTab = spec.groupIds?.length || 0;
+                                                            return count > 0 ? (
+                                                                <p className="text-[10px] font-bold text-riot-teal ml-4">
+                                                                    {onTab} sur cet onglet
+                                                                    {Object.keys(spec.groupIdsByLanguage || {}).length > 1
+                                                                        ? ` · ${count} au total (toutes langues)`
+                                                                        : ` · ${count} groupe${count > 1 ? 's' : ''}`}
+                                                                </p>
+                                                            ) : null;
+                                                        })()}
                                                     </div>
                                                 )}
                                             </div>
@@ -730,7 +783,7 @@ const AddUserModal = ({ onClose, onAdd, initialData, levels, packs }: { onClose:
                                                         className={`px-10 py-5 rounded-[1.5rem] text-[12px] font-black uppercase tracking-widest border transition-all ${formData.groupIds?.includes(group.id)
                                                             ? 'bg-logo-blue border-logo-blue text-heading shadow-xl shadow-logo-blue/20'
                                                             : 'bg-card border-divider text-body hover:bg-elevated hover:border-divider'
-                                                        }`}
+                                                            }`}
                                                     >
                                                         {group.name}{group.pack ? <span className="opacity-60 ml-1 normal-case tracking-normal">· {group.pack.name}</span> : ''}
                                                     </button>
@@ -804,7 +857,7 @@ const AddUserModal = ({ onClose, onAdd, initialData, levels, packs }: { onClose:
                                                         className={`px-10 py-5 rounded-[1.5rem] text-[12px] font-black uppercase tracking-widest border transition-all ${formData.groupIds?.includes(group.id)
                                                             ? 'bg-emerald-500 border-emerald-500 text-heading shadow-xl shadow-emerald-500/20'
                                                             : 'bg-card border-divider text-body hover:bg-elevated hover:border-divider'
-                                                        }`}
+                                                            }`}
                                                     >
                                                         {group.name}{group.pack ? <span className="opacity-60 ml-1 normal-case tracking-normal">· {group.pack.name}</span> : ''}
                                                     </button>
@@ -847,7 +900,7 @@ const AddUserModal = ({ onClose, onAdd, initialData, levels, packs }: { onClose:
                                 setShowLanguageConfirm(false);
                                 setFormData(prev => ({
                                     ...prev,
-                                    specializations: [...prev.specializations, { type: 'LANGUAGE', language: '', languageLevel: null, groupIds: [] }]
+                                    specializations: [...prev.specializations, { type: 'LANGUAGE', language: '', languageLevel: null, groupIds: [], groupIdsByLanguage: {} }]
                                 }));
                             }}
                             onCancel={() => setShowLanguageConfirm(false)}
@@ -924,6 +977,22 @@ const UserManagement = () => {
         }
     };
 
+    const handleDeleteSubscription = async (subId: number, userId: number) => {
+        if (window.confirm('Voulez-vous vraiment supprimer cet abonnement ?')) {
+            try {
+                await adminService.deleteSubscription(subId);
+                setUsers(users.map(u =>
+                    u.id === userId
+                        ? { ...u, subscriptions: u.subscriptions.filter((s: any) => s.id !== subId) }
+                        : u
+                ));
+                toast.success('Abonnement supprimé');
+            } catch (error) {
+                toast.error('Erreur lors de la suppression de l\'abonnement');
+            }
+        }
+    };
+
     const handleToggleStatus = async (user: any) => {
         try {
             const newStatus = !user.isVerified;
@@ -977,7 +1046,7 @@ const UserManagement = () => {
         { value: "verified", label: "✅ Vérifié" },
         { value: "notVerified", label: "❌ Non Vérifié" },
     ];
-    
+
     const languageOptions = [
         { value: "", label: "Toutes les Langues" },
         { value: "ENGLISH", label: "🇬🇧 Anglais" },
@@ -1020,11 +1089,11 @@ const UserManagement = () => {
 
         let matchesLanguage = true;
         if (selectedLanguage) {
-            const hasLangSub = user.subscriptions?.some((s: any) => 
+            const hasLangSub = user.subscriptions?.some((s: any) =>
                 s.pack?.name?.toLowerCase().includes(selectedLanguage.toLowerCase()) ||
                 s.pack?.category?.toLowerCase() === 'language'
             );
-            const hasLangSpec = user.specializations?.some((s: any) => 
+            const hasLangSpec = user.specializations?.some((s: any) =>
                 s.language === selectedLanguage
             );
             matchesLanguage = hasLangSub || hasLangSpec;
@@ -1123,11 +1192,10 @@ const UserManagement = () => {
                         />
                         <button
                             onClick={() => setShowExtraFilters(!showExtraFilters)}
-                            className={`relative flex items-center space-x-2 border rounded-xl px-4 py-3 text-sm hover:bg-elevated transition-all whitespace-nowrap font-bold ${
-                                showExtraFilters || activeExtraFilterCount > 0
+                            className={`relative flex items-center space-x-2 border rounded-xl px-4 py-3 text-sm hover:bg-elevated transition-all whitespace-nowrap font-bold ${showExtraFilters || activeExtraFilterCount > 0
                                     ? 'bg-riot-teal/10 border-riot-teal/30 text-riot-teal'
                                     : 'bg-card border-divider text-heading/70'
-                            }`}
+                                }`}
                         >
                             <Filter size={18} />
                             <span>Plus de filtres</span>
@@ -1145,13 +1213,13 @@ const UserManagement = () => {
                     {showExtraFilters && (
                         <motion.div
                             initial={{ opacity: 0, height: 0 }}
-                            animate={{ 
-                                opacity: 1, 
+                            animate={{
+                                opacity: 1,
                                 height: 'auto',
                                 transitionEnd: { overflow: showExtraFilters ? 'visible' : 'hidden' }
                             }}
-                            exit={{ 
-                                opacity: 0, 
+                            exit={{
+                                opacity: 0,
                                 height: 0,
                                 overflow: 'hidden'
                             }}
@@ -1324,16 +1392,23 @@ const UserManagement = () => {
                                                         <span className={`text-[11px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md border ${sub.type === 'INDIVIDUAL'
                                                             ? 'border-purple-500/30 text-purple-400 bg-purple-500/10'
                                                             : 'border-emerald-500/30 text-emerald-400 bg-emerald-500/10'
-                                                        }`}>
+                                                            }`}>
                                                             {sub.type === 'INDIVIDUAL' ? 'Individuel' : 'Groupe'}
                                                         </span>
                                                         <span className={`text-[11px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md border ${sub.status === 'ACTIVE'
                                                             ? 'border-emerald-500/30 text-emerald-400 bg-emerald-500/10'
                                                             : 'border-amber-500/30 text-amber-400 bg-amber-500/10'
-                                                        }`}>
+                                                            }`}>
                                                             {sub.status === 'ACTIVE' ? 'Actif' : 'En attente'}
                                                         </span>
                                                         <span className="text-[11px] font-bold text-heading/30">{sub.price} DT</span>
+                                                        <button
+                                                            onClick={() => handleDeleteSubscription(sub.id, user.id)}
+                                                            className="p-1 hover:bg-red-500/10 text-heading/20 hover:text-red-500 rounded-md transition-colors"
+                                                            title="Supprimer l'abonnement"
+                                                        >
+                                                            <XCircle size={14} />
+                                                        </button>
                                                     </div>
                                                 ))}
                                             </div>
@@ -1345,7 +1420,7 @@ const UserManagement = () => {
                                             <span className={`inline-flex items-center px-3 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-widest border ${user.role === 'ADMIN' ? 'border-riot-gold/20 text-riot-gold bg-riot-gold/5' :
                                                 user.role === 'TRAINER' ? 'border-riot-teal/20 text-riot-teal bg-riot-teal/5' :
                                                     'border-riot-blue/20 text-riot-blue bg-riot-blue/5'
-                                            }`}>
+                                                }`}>
                                                 {user.role}
                                             </span>
                                             <div className="flex items-center">
@@ -1374,12 +1449,12 @@ const UserManagement = () => {
                                                     action: () => handleToggleStatus(user)
                                                 },
                                                 { icon: Edit2, color: 'hover:text-riot-teal', label: 'Modifier', show: true, action: () => setEditingUser(user) },
-                                                { 
-                                                    icon: Ban, 
-                                                    color: user.isSuspended ? 'text-riot-red scale-110 bg-riot-red/10' : 'hover:text-riot-red', 
-                                                    label: user.isSuspended ? 'Réactiver' : 'Suspendre', 
-                                                    show: true, 
-                                                    action: () => handleToggleSuspension(user) 
+                                                {
+                                                    icon: Ban,
+                                                    color: user.isSuspended ? 'text-riot-red scale-110 bg-riot-red/10' : 'hover:text-riot-red',
+                                                    label: user.isSuspended ? 'Réactiver' : 'Suspendre',
+                                                    show: true,
+                                                    action: () => handleToggleSuspension(user)
                                                 },
                                                 { icon: Trash2, color: 'hover:text-riot-red', label: 'Supprimer', show: true, action: () => handleDeleteUser(user.id) }
                                             ].filter(b => b.show).map((btn, idx) => (

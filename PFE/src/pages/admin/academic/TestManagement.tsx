@@ -36,6 +36,23 @@ const TestManagement: React.FC = () => {
     const [selectedTestIds, setSelectedTestIds] = useState<number[]>([]);
     const [selectedQuestionIds, setSelectedQuestionIds] = useState<number[]>([]);
 
+    const [isEditingTitle, setIsEditingTitle] = useState(false);
+    const [tempTitle, setTempTitle] = useState('');
+
+    const handleSaveTitle = async () => {
+        if (!tempTitle || !selectedTest) return;
+        try {
+            await testService.updateTest(selectedTest.id, { title: tempTitle });
+            setSelectedTest({ ...selectedTest, title: tempTitle });
+            setTests(tests.map(t => t.id === selectedTest.id ? { ...t, title: tempTitle } : t));
+            setIsEditingTitle(false);
+            toast.success('Titre mis à jour avec succès');
+        } catch (error) {
+            console.error(error);
+            toast.error('Erreur lors de la mise à jour du titre');
+        }
+    };
+
     useEffect(() => {
         fetchTests();
     }, []);
@@ -71,6 +88,7 @@ const TestManagement: React.FC = () => {
             const res = await testService.getTestById(test.id);
             setSelectedTest(res.data);
             setEditingQuestionId(null);
+            setIsEditingTitle(false);
         } catch (error) {
             console.error(error);
         }
@@ -338,7 +356,44 @@ const TestManagement: React.FC = () => {
                         <div className="bg-card border border-divider rounded-[2.5rem] p-8">
                             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-12">
                                 <div>
-                                    <h3 className="text-2xl font-black text-heading tracking-tighter mb-1 uppercase italic">{selectedTest.title}</h3>
+                                    {isEditingTitle ? (
+                                        <div className="flex items-center gap-2 mb-1">
+                                            <input
+                                                type="text"
+                                                value={tempTitle}
+                                                onChange={(e) => setTempTitle(e.target.value)}
+                                                className="bg-card border border-divider text-heading font-black px-3 py-1 rounded-xl text-lg w-full max-w-md focus:border-riot-teal outline-none"
+                                            />
+                                            <button
+                                                onClick={handleSaveTitle}
+                                                className="p-2 bg-riot-teal text-riot-obsidian rounded-xl hover:scale-105 transition-all"
+                                                title="Enregistrer"
+                                            >
+                                                <Save size={14} />
+                                            </button>
+                                            <button
+                                                onClick={() => setIsEditingTitle(false)}
+                                                className="p-2 text-subtle hover:text-heading transition-colors"
+                                                title="Annuler"
+                                            >
+                                                <X size={14} />
+                                            </button>
+                                        </div>
+                                    ) : (
+                                        <div className="flex items-center gap-2 group/title mb-1">
+                                            <h3 className="text-2xl font-black text-heading tracking-tighter uppercase italic">{selectedTest.title}</h3>
+                                            <button
+                                                onClick={() => {
+                                                    setTempTitle(selectedTest.title);
+                                                    setIsEditingTitle(true);
+                                                }}
+                                                className="p-1.5 text-subtle hover:text-riot-teal transition-colors opacity-0 group-hover/title:opacity-100"
+                                                title="Modifier le titre"
+                                            >
+                                                <Edit3 size={14} />
+                                            </button>
+                                        </div>
+                                    )}
                                     <p className="text-xs font-black text-subtle uppercase tracking-[0.2em]">
                                         {selectedTest.language === 'FRENCH' ? 'Français' :
                                             selectedTest.language === 'ENGLISH' ? 'Anglais' :

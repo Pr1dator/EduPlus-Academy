@@ -30,8 +30,8 @@ app.use(helmet({
         directives: {
             ...helmet.contentSecurityPolicy.getDefaultDirectives(),
             "frame-ancestors": ["'self'", "http://localhost:5173"],
-            "img-src": ["'self'", "data:", "http://localhost:3000", "*"],
-            "media-src": ["'self'", "http://localhost:3000", "*"],
+            "img-src": ["'self'", "data:", "http://localhost:3000", "https://res.cloudinary.com", "*.cloudinary.com", "*"],
+            "media-src": ["'self'", "http://localhost:3000", "https://res.cloudinary.com", "*.cloudinary.com", "*"],
             "frame-src": ["'self'", "http://localhost:3000", "https://www.youtube.com", "https://*.youtube.com", "https://meet.jit.si", "https://8x8.vc", "*"]
         },
     },

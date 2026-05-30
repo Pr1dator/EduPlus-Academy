@@ -9,19 +9,38 @@ import {
     ArrowRight,
     Zap,
     Users,
-    User
+    User,
+    XCircle,
+    Loader2
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import PacksDiscoveryModal from '../../components/dashboard/PacksDiscoveryModal';
+import api from '../../lib/api';
+import toast from 'react-hot-toast';
 
 const SubscriptionsPage: React.FC = () => {
     const { user, refreshUser } = useAuth();
     const subscriptions = user?.subscriptions || [];
     const [isDiscoveryOpen, setIsDiscoveryOpen] = React.useState(false);
+    const [cancelLoadingId, setCancelLoadingId] = React.useState<number | null>(null);
 
     React.useEffect(() => {
         refreshUser();
     }, []);
+
+    const handleCancelSubscription = async (subId: number) => {
+        if (!window.confirm('Voulez-vous vraiment annuler cet abonnement ?')) return;
+        setCancelLoadingId(subId);
+        try {
+            await api.delete(`/subscriptions/${subId}`);
+            await refreshUser();
+            toast.success('Abonnement annulé avec succès');
+        } catch (err: any) {
+            toast.error(err.response?.data?.message || 'Échec de l\'annulation de l\'abonnement.');
+        } finally {
+            setCancelLoadingId(null);
+        }
+    };
 
     const containerVariants = {
         hidden: { opacity: 0 },
@@ -111,7 +130,7 @@ const SubscriptionsPage: React.FC = () => {
                                             <span className="opacity-20">|</span>
                                             <div className="flex items-center gap-1.5">
                                                 <Clock size={12} />
-                                                <span>{sub.pack?.hours || 40}H de cours</span>
+                                                <span>{sub.pack?.durationMonths || 1} Mois</span>
                                             </div>
                                         </div>
                                     </div>
@@ -122,9 +141,20 @@ const SubscriptionsPage: React.FC = () => {
                                         <p className="text-[10px] font-black text-subtle uppercase tracking-widest mb-1">Investissement</p>
                                         <span className="text-3xl font-black text-heading">{sub.price} <span className="text-sm opacity-50">DT</span></span>
                                     </div>
-                                    <button className="w-12 h-12 rounded-2xl bg-card border border-divider flex items-center justify-center text-heading hover:bg-logo-yellow hover:text-black hover:border-logo-yellow transition-all">
-                                        <ArrowRight size={20} />
-                                    </button>
+                                    <div className="flex gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={() => handleCancelSubscription(sub.id)}
+                                            disabled={cancelLoadingId === sub.id}
+                                            className="w-12 h-12 rounded-2xl bg-card border border-divider flex items-center justify-center text-red-500 hover:bg-red-500/10 hover:border-red-500/30 transition-all disabled:opacity-50"
+                                            title="Annuler l'abonnement"
+                                        >
+                                            {cancelLoadingId === sub.id ? <Loader2 size={18} className="animate-spin" /> : <XCircle size={18} />}
+                                        </button>
+                                        <button className="w-12 h-12 rounded-2xl bg-card border border-divider flex items-center justify-center text-heading hover:bg-logo-yellow hover:text-black hover:border-logo-yellow transition-all">
+                                            <ArrowRight size={20} />
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
                         </motion.div>

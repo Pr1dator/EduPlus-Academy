@@ -164,7 +164,7 @@ const Sidebar: React.FC<SidebarProps> = ({ role, activeItem, onItemClick, onLogo
                         </div>
                         <div className="flex flex-col leading-none">
                             <span className="text-lg font-black tracking-tighter text-heading uppercase">
-                                EDU <span className="text-logo-yellow">PLUS</span>
+                                EDU<span className="text-logo-yellow">PLUS</span>
                             </span>
                             <span className="text-[10px] font-serif italic text-body tracking-widest pl-1">
                                 {role === 'student' ? 'Espace Étudiant' : role === 'trainer' ? 'Espace Formateur' : 'Espace Admin'}

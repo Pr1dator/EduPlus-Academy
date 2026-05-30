@@ -43,6 +43,10 @@ export const adminService = {
         const response = await api.patch(`/subscriptions/${id}/status`, { status });
         return response.data;
     },
+    deleteSubscription: async (id: number) => {
+        const response = await api.delete(`/subscriptions/${id}`);
+        return response.data;
+    },
 
     // Courses
     getCourses: async (params?: any) => {

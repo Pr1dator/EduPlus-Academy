@@ -97,7 +97,7 @@ model Pack {
   name          String
   description   String?
   category      String             @default("GENERAL")
-  hours         Int                @default(40)
+  durationMonths Int               @default(1)
   price         Float              @default(150.0)
   originalPrice Float?
   icon          String?

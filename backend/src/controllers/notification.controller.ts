@@ -2,7 +2,7 @@ import { Response } from 'express';
 import prisma from '../lib/prisma';
 import { AuthRequest } from '../middleware/auth.middleware';
 import { getIO } from '../socket';
-import { getStudentCourseWhereClause } from './course.controller';
+import { buildStudentCourseFilter } from '../lib/courseFilterUtils';
 
 // ─── Reusable helper: create a notification programmatically ───
 export const createSystemNotification = async (params: {
@@ -198,7 +198,7 @@ export const getMyNotifications = async (req: AuthRequest, res: Response) => {
             }
 
             // Find all courses this student is eligible for
-            const studentWhere = await getStudentCourseWhereClause(userId);
+            const { where: studentWhere } = await buildStudentCourseFilter(userId);
             const courses = await prisma.course.findMany({
                 where: studentWhere,
                 select: { id: true }
@@ -360,7 +360,7 @@ export const getUnreadCount = async (req: AuthRequest, res: Response) => {
             }
 
             // Find all courses this student is eligible for
-            const studentWhere = await getStudentCourseWhereClause(userId);
+            const { where: studentWhere } = await buildStudentCourseFilter(userId);
             const courses = await prisma.course.findMany({
                 where: studentWhere,
                 select: { id: true }
@@ -468,8 +468,8 @@ export const markAllAsRead = async (req: AuthRequest, res: Response) => {
             });
             userGroupIds = groups.map(g => g.id);
 
-            // Use imported helper for consistent course accessibility logic
-            const studentWhere = await getStudentCourseWhereClause(userId);
+            // Use shared helper for consistent course accessibility logic
+            const { where: studentWhere } = await buildStudentCourseFilter(userId);
             const courses = await prisma.course.findMany({
                 where: studentWhere,
                 select: { id: true }

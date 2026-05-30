@@ -3,12 +3,25 @@ import { Server as HttpServer } from 'http';
 import jwt from 'jsonwebtoken';
 import prisma from './lib/prisma';
 
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET) {
+    throw new Error('JWT_SECRET environment variable is required');
+}
+
+interface AuthenticatedSocket extends Socket {
+    user?: {
+        userId: number;
+        role: string;
+        email: string;
+    };
+}
+
 let io: SocketIOServer;
 
 export const initSocket = (server: HttpServer) => {
     io = new SocketIOServer(server, {
         cors: {
-            origin: process.env.VITE_URL || 'http://localhost:5173',
+            origin: process.env.CORS_ORIGIN || 'http://localhost:5173',
             methods: ['GET', 'POST'],
             credentials: true
         }
@@ -22,8 +35,8 @@ export const initSocket = (server: HttpServer) => {
         }
 
         try {
-            const decoded = jwt.verify(token, process.env.JWT_SECRET || 'fallback_secret') as any;
-            (socket as any).user = decoded; // Attach user payload to socket
+            const decoded = jwt.verify(token, JWT_SECRET) as { userId: number; role: string; email: string };
+            (socket as AuthenticatedSocket).user = decoded; // Attach user payload to socket
             next();
         } catch (error) {
             return next(new Error('Invalid token'));
@@ -31,7 +44,8 @@ export const initSocket = (server: HttpServer) => {
     });
 
     io.on('connection', async (socket: Socket) => {
-        const user = (socket as any).user;
+        const authSocket = socket as AuthenticatedSocket;
+        const user = authSocket.user;
         const userId = user?.userId;
         const role = user?.role;
 
@@ -75,8 +89,8 @@ export const initSocket = (server: HttpServer) => {
                     });
                     
                     const groupIds = new Set<number>();
-                    specializations.forEach((spec: any) => {
-                        spec.groups.forEach((g: any) => groupIds.add(g.id));
+                    specializations.forEach((spec) => {
+                        spec.groups.forEach((g) => groupIds.add(g.id));
                     });
                     
                     groupIds.forEach(id => {

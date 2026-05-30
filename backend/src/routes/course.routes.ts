@@ -10,6 +10,7 @@ router.get('/', authMiddleware, courseController.getCourses);
 router.post('/lessons/:lessonId/toggle-complete', authMiddleware, courseController.toggleLessonComplete);
 router.get('/:id/progress', authMiddleware, courseController.getCourseProgress);
 router.get('/:id', authMiddleware, courseController.getCourseById);
+router.patch('/:id/publish', authMiddleware, requireRoles('TRAINER', 'ADMIN'), courseController.togglePublish);
 router.put('/:id', authMiddleware, requireRoles('TRAINER', 'ADMIN'), courseController.updateCourse);
 router.delete('/:id', authMiddleware, requireRoles('TRAINER', 'ADMIN'), courseController.deleteCourse);
 

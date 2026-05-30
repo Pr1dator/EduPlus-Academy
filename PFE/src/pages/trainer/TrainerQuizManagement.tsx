@@ -122,7 +122,7 @@ const TrainerQuizManagement: React.FC = () => {
         if (!currentStatus) { // Trying to publish
             const quizToCheck = selectedQuiz?.id === quizId ? selectedQuiz : quizzes.find(q => q.id === quizId);
             const questionCount = quizToCheck?.questions?.length ?? quizToCheck?._count?.questions ?? 0;
-            
+
             if (questionCount === 0) {
                 return toast.error("Vous ne pouvez pas publier un examen vide. Ajoutez au moins une question.");
             }
@@ -682,61 +682,61 @@ const TrainerQuizManagement: React.FC = () => {
                                         </button>
                                     </div>
                                 </div>
-                                    {newQuizType === 'COURSE' && (
-                                        <div className="space-y-4">
-                                            <div>
-                                                <label className="text-[10px] font-black text-subtle uppercase tracking-widest block mb-1.5 ml-1">1. Filtrer par Groupe (Niveau)</label>
-                                                <select
-                                                    value={newGroupId || ''} 
-                                                    onChange={(e) => {
-                                                        const val = e.target.value ? parseInt(e.target.value) : null;
-                                                        setNewGroupId(val);
-                                                        // Reset course if level doesn't match
-                                                        setNewCourseId(null);
-                                                    }}
-                                                    className="w-full bg-card border border-divider rounded-xl px-4 py-3 text-heading focus:outline-none focus:border-logo-blue transition-all font-bold appearance-none"
-                                                >
-                                                    <option value="">Tous les groupes / niveaux...</option>
-                                                    {options.groups.map(g => (
-                                                        <option key={g.id} value={g.id}>{g.levelName} — {g.name}</option>
-                                                    ))}
-                                                </select>
-                                            </div>
-                                            
-                                            <div>
-                                                <label className="text-[10px] font-black text-subtle uppercase tracking-widest block mb-1.5 ml-1">2. Sélectionner le Cours</label>
-                                                <select
-                                                    value={newCourseId || ''} 
-                                                    onChange={(e) => setNewCourseId(e.target.value ? parseInt(e.target.value) : null)}
-                                                    className="w-full bg-card border border-divider rounded-xl px-4 py-3 text-heading focus:outline-none focus:border-logo-yellow transition-all font-bold appearance-none"
-                                                >
-                                                    <option value="">Choisir un cours...</option>
-                                                    {options.courses
-                                                        .filter(c => {
-                                                            if (!newGroupId) return true;
-                                                            const selectedGroup = options.groups.find(g => g.id === newGroupId);
-                                                            return selectedGroup ? c.levelId === selectedGroup.levelId : true;
-                                                        })
-                                                        .map(c => (
-                                                            <option key={c.id} value={c.id}>{c.title}</option>
-                                                        ))
-                                                    }
-                                                </select>
-                                            </div>
+                                {newQuizType === 'COURSE' && (
+                                    <div className="space-y-4">
+                                        <div>
+                                            <label className="text-[10px] font-black text-subtle uppercase tracking-widest block mb-1.5 ml-1">1. Filtrer par Groupe (Niveau)</label>
+                                            <select
+                                                value={newGroupId || ''}
+                                                onChange={(e) => {
+                                                    const val = e.target.value ? parseInt(e.target.value) : null;
+                                                    setNewGroupId(val);
+                                                    // Reset course if level doesn't match
+                                                    setNewCourseId(null);
+                                                }}
+                                                className="w-full bg-card border border-divider rounded-xl px-4 py-3 text-heading focus:outline-none focus:border-logo-blue transition-all font-bold appearance-none"
+                                            >
+                                                <option value="">Tous les groupes / niveaux...</option>
+                                                {options.groups.map(g => (
+                                                    <option key={g.id} value={g.id}>{g.levelName} — {g.name}</option>
+                                                ))}
+                                            </select>
                                         </div>
-                                    )}
 
-                                    {newQuizType === 'GENERAL' && (
-                                        <select
-                                            value={newGroupId || ''} onChange={(e) => setNewGroupId(e.target.value ? parseInt(e.target.value) : null)}
-                                            className="w-full bg-card border border-divider rounded-xl px-4 py-3 text-heading focus:outline-none focus:border-logo-yellow transition-all font-bold appearance-none"
-                                        >
-                                            <option value="">Sélectionner un groupe...</option>
-                                            {options.groups.map(g => (
-                                                <option key={g.id} value={g.id}>{g.levelName} — {g.name}</option>
-                                            ))}
-                                        </select>
-                                    )}
+                                        <div>
+                                            <label className="text-[10px] font-black text-subtle uppercase tracking-widest block mb-1.5 ml-1">2. Sélectionner le Cours</label>
+                                            <select
+                                                value={newCourseId || ''}
+                                                onChange={(e) => setNewCourseId(e.target.value ? parseInt(e.target.value) : null)}
+                                                className="w-full bg-card border border-divider rounded-xl px-4 py-3 text-heading focus:outline-none focus:border-logo-yellow transition-all font-bold appearance-none"
+                                            >
+                                                <option value="">Choisir un cours...</option>
+                                                {options.courses
+                                                    .filter(c => {
+                                                        if (!newGroupId) return true;
+                                                        const selectedGroup = options.groups.find(g => g.id === newGroupId);
+                                                        return selectedGroup ? c.levelId === selectedGroup.levelId : true;
+                                                    })
+                                                    .map(c => (
+                                                        <option key={c.id} value={c.id}>{c.title}</option>
+                                                    ))
+                                                }
+                                            </select>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {newQuizType === 'GENERAL' && (
+                                    <select
+                                        value={newGroupId || ''} onChange={(e) => setNewGroupId(e.target.value ? parseInt(e.target.value) : null)}
+                                        className="w-full bg-card border border-divider rounded-xl px-4 py-3 text-heading focus:outline-none focus:border-logo-yellow transition-all font-bold appearance-none"
+                                    >
+                                        <option value="">Sélectionner un groupe...</option>
+                                        {options.groups.map(g => (
+                                            <option key={g.id} value={g.id}>{g.levelName} — {g.name}</option>
+                                        ))}
+                                    </select>
+                                )}
                                 <div className="flex gap-4 pt-4">
                                     <button onClick={() => setIsCreating(false)} className="flex-1 px-6 py-4 rounded-xl font-black bg-card text-body hover:text-heading transition-all uppercase text-xs">
                                         Annuler

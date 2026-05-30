@@ -7,8 +7,8 @@ import { authMiddleware } from '../middleware/auth.middleware';
 
 const router = Router();
 
-// Ensure uploads directory exists
-const uploadDir = 'uploads/';
+// Ensure temporary uploads directory exists
+const uploadDir = 'uploads/tmp/';
 if (!fs.existsSync(uploadDir)) {
     fs.mkdirSync(uploadDir, { recursive: true });
 }
@@ -57,5 +57,6 @@ const upload = multer({
 });
 
 router.post('/', authMiddleware, upload.single('file'), uploadImage);
+router.post('/image', authMiddleware, upload.single('image'), uploadImage);
 
 export default router;

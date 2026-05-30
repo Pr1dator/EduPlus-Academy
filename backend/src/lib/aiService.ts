@@ -1,6 +1,7 @@
 import Groq from 'groq-sdk';
 import fs from 'fs';
 import path from 'path';
+import { PDFParse } from 'pdf-parse';
 
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
@@ -246,8 +247,6 @@ Retourne strictement un JSON de cette forme :
 export const extractTextFromPdf = async (filePath: string): Promise<string> => {
     const absolutePath = path.resolve(filePath);
     const dataBuffer = fs.readFileSync(absolutePath);
-    // pdf-parse v2: class-based API with named export PDFParse
-    const { PDFParse } = require('pdf-parse');
     const parser = new PDFParse({ data: new Uint8Array(dataBuffer) });
     const result = await parser.getText();
     return result.text;
