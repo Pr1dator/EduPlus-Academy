@@ -74,6 +74,11 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
     const [groups, setGroups] = useState<any[]>([]);
     const [modules, setModules] = useState<Module[]>([]);
 
+    // ── Trainer assignments (filtered data) ──
+    const [mySubjects, setMySubjects] = useState<string[]>([]);
+    const [myLanguages, setMyLanguages] = useState<{ name: string; level: string | null }[]>([]);
+    const [myGroups, setMyGroups] = useState<any[]>([]);
+
     // ── UI state ──
     const [isFetching, setIsFetching] = useState(false);
     const [isPublishing, setIsPublishing] = useState(false);
@@ -84,14 +89,28 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
     const [uploadProgress, setUploadProgress] = useState(0);
     const [coursePublished, setCoursePublished] = useState<boolean>(false);
 
-    // ── Fetch levels + groups ──
+    // ── Fetch trainer assignments + course data ──
     React.useEffect(() => {
-        const fetchLevels = async () => {
+        const fetchAssignments = async () => {
             try {
-                const response = await api.get('/classes');
-                setLevels(response.data.data);
+                const res = await api.get('/trainer/my-assignments');
+                const data = res.data.data;
+                setMySubjects(data.subjects || []);
+                setMyLanguages(data.languages || []);
+                setMyGroups(data.groups || []);
+
+                // Derive unique levels from assigned groups
+                const seenLevels = new Set<number>();
+                const derivedLevels: any[] = [];
+                (data.groups || []).forEach((g: any) => {
+                    if (!seenLevels.has(g.levelId)) {
+                        seenLevels.add(g.levelId);
+                        derivedLevels.push({ id: g.levelId, name: g.levelName });
+                    }
+                });
+                setLevels(derivedLevels);
             } catch (err) {
-                console.error("Failed to fetch levels", err);
+                console.error("Failed to fetch trainer assignments", err);
             }
         };
 
@@ -101,25 +120,20 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
             try {
                 const response = await api.get(`/courses/${courseId}`);
                 const c = response.data.data;
+                // Reverse-normalize DB values back to form values
+                const DB_TO_FORM_CATEGORY: Record<string, string> = { 'Language': 'Langues' };
+                const formCategory = DB_TO_FORM_CATEGORY[c.category] || c.category || '';
+
                 setTitle(c.title);
                 setDescription(c.description || '');
                 setSelectedLevelId(c.levelId?.toString() || '');
                 setThumbnailUrl(c.thumbnailUrl || '');
-                setCategory(c.category || '');
+                setCategory(formCategory as any);
                 setSubject(c.subject || '');
                 setLanguage(c.language || '');
                 setLanguageLevel(c.languageLevel || '');
                 setCoursePublished(c.published ?? true);
 
-                // Load groups for this level
-                if (c.levelId) {
-                    try {
-                        const groupsRes = await api.get(`/classes/${c.levelId}`);
-                        setGroups(groupsRes.data.data?.groups || []);
-                    } catch { /* ignore */ }
-                }
-
-                // Set groupId from the course's group connections
                 if (c.groups?.length > 0) {
                     setSelectedGroupId(c.groups[0].id.toString());
                 }
@@ -144,27 +158,19 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
             }
         };
 
-        fetchLevels();
+        fetchAssignments();
         fetchCourse();
     }, [courseId]);
 
-    // ── Fetch groups when level changes ──
+    // ── Filter groups when level changes ──
     React.useEffect(() => {
         if (!selectedLevelId) {
             setGroups([]);
             return;
         }
-        const fetchGroups = async () => {
-            try {
-                const response = await api.get(`/classes/${selectedLevelId}`);
-                setGroups(response.data.data?.groups || []);
-            } catch (err) {
-                console.error("Failed to fetch groups", err);
-                setGroups([]);
-            }
-        };
-        fetchGroups();
-    }, [selectedLevelId]);
+        const filtered = myGroups.filter(g => g.levelId.toString() === selectedLevelId);
+        setGroups(filtered);
+    }, [selectedLevelId, myGroups]);
 
     // ── File upload ──
     const handleFileUpload = async (file: File) => {
@@ -215,12 +221,13 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
             return;
         }
 
-        // Only validate category/subject/language when publishing
+        // Category is always required (draft or publish) — without it the course won't appear in consultation
+        if (!category) {
+            setError("Veuillez sélectionner une catégorie avant d'enregistrer.");
+            return;
+        }
+        // Sub-field validation only blocks publishing
         if (publish) {
-            if (!category) {
-                setError("Veuillez sélectionner une catégorie.");
-                return;
-            }
             if (category === 'Scientifique' && (!selectedLevelId || !subject)) {
                 setError("La classe et la matière sont requises pour un cours académique.");
                 return;
@@ -291,7 +298,7 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
     // ── Module / Lesson CRUD ──
     const addModule = () => {
         setModules([...modules, {
-            id: Math.random().toString(36).substr(2, 9),
+            id: Math.random().toString(36).slice(2, 11),
             title: `Module ${modules.length + 1}`,
             lessons: [],
             isOpen: true
@@ -307,7 +314,7 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
                 return {
                     ...mod,
                     lessons: [...mod.lessons, {
-                        id: Math.random().toString(36).substr(2, 9),
+                        id: Math.random().toString(36).slice(2, 11),
                         title: `Nouvelle leçon`,
                         type,
                         content: ''
@@ -335,7 +342,6 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
     // ── Computed ──
     const totalLessons = modules.reduce((sum, m) => sum + m.lessons.length, 0);
     const isEditing = !!courseId;
-    const contextLocked = !!preFillContext;
 
     // ── Context info line ──
     const contextLabel = preFillContext
@@ -475,14 +481,17 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
                                         setSelectedGroupId('');
                                     }
                                 }}
-                                disabled={contextLocked}
-                                className={`w-full bg-white/[0.03] border border-divider rounded-xl px-4 py-3 text-sm text-heading focus:outline-none focus:border-divider transition-all appearance-none ${contextLocked ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                className="w-full bg-white/[0.03] border border-divider rounded-xl px-4 py-3 text-sm text-heading focus:outline-none focus:border-divider transition-all appearance-none"
                             >
                                 <option value="">Sélectionner</option>
-                                <option value="Scientifique">Académique</option>
-                                <option value="Informatique">Informatique</option>
-                                <option value="Langues">Langues</option>
+                                {mySubjects.length > 0 && <option value="Scientifique">Académique</option>}
+                                {myLanguages.length > 0 && <option value="Langues">Langues</option>}
                             </select>
+                            {!category && (
+                                <p className="text-[11px] text-amber-400 font-medium flex items-center gap-1 mt-1">
+                                    ⚠ Sans catégorie, le cours n'apparaîtra pas dans la consultation.
+                                </p>
+                            )}
                         </div>
 
                         {/* Dynamic second field based on category */}
@@ -492,41 +501,12 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
                                 <select
                                     value={subject}
                                     onChange={e => setSubject(e.target.value)}
-                                    disabled={contextLocked && !!preFillContext?.subject}
-                                    className={`w-full bg-white/[0.03] border border-divider rounded-xl px-4 py-3 text-sm text-heading focus:outline-none focus:border-divider transition-all appearance-none ${contextLocked && preFillContext?.subject ? 'opacity-50 cursor-not-allowed' : ''}`}
-                                >
-                                    <option value="">Sélectionner une matière</option>
-                                    <option value="Mathématiques">Mathématiques</option>
-                                    <option value="Physique-Chimie">Physique-Chimie</option>
-                                    <option value="SVT">Sciences de la Vie et de la Terre</option>
-                                    <option value="Informatique">Informatique</option>
-                                    <option value="Philosophie">Philosophie</option>
-                                    <option value="Arabe">Arabe</option>
-                                    <option value="Français">Français</option>
-                                    <option value="Anglais">Anglais</option>
-                                    <option value="Histoire-Géographie">Histoire-Géographie</option>
-                                    {/* Show prefilled subject if not in the list */}
-                                    {preFillContext?.subject && !['Mathématiques', 'Physique-Chimie', 'SVT', 'Informatique', 'Philosophie', 'Arabe', 'Français', 'Anglais', 'Histoire-Géographie'].includes(preFillContext.subject) && (
-                                        <option value={preFillContext.subject}>{preFillContext.subject}</option>
-                                    )}
-                                </select>
-                            </div>
-                        )}
-
-                        {category === 'Informatique' && (
-                            <div className="space-y-1.5">
-                                <label className="text-xs font-medium text-subtle">Sujet</label>
-                                <select
-                                    value={subject}
-                                    onChange={e => setSubject(e.target.value)}
                                     className="w-full bg-white/[0.03] border border-divider rounded-xl px-4 py-3 text-sm text-heading focus:outline-none focus:border-divider transition-all appearance-none"
                                 >
-                                    <option value="">Sélectionner</option>
-                                    <option value="REACT">React / Frontend</option>
-                                    <option value="NODE">Node.js / Backend</option>
-                                    <option value="MOBILE">Flutter / Mobile</option>
-                                    <option value="AI">Intelligence Artificielle</option>
-                                    <option value="DESIGN">UI/UX Design</option>
+                                    <option value="">Sélectionner une matière</option>
+                                    {mySubjects.map(s => (
+                                        <option key={s} value={s}>{s}</option>
+                                    ))}
                                 </select>
                             </div>
                         )}
@@ -537,15 +517,12 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
                                 <select
                                     value={language}
                                     onChange={e => setLanguage(e.target.value)}
-                                    disabled={contextLocked && !!preFillContext?.language}
-                                    className={`w-full bg-white/[0.03] border border-divider rounded-xl px-4 py-3 text-sm text-heading focus:outline-none focus:border-divider transition-all appearance-none ${contextLocked && preFillContext?.language ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                    className="w-full bg-white/[0.03] border border-divider rounded-xl px-4 py-3 text-sm text-heading focus:outline-none focus:border-divider transition-all appearance-none"
                                 >
                                     <option value="">Sélectionner</option>
-                                    <option value="FRENCH">Français</option>
-                                    <option value="ENGLISH">Anglais</option>
-                                    <option value="ITALIAN">Italien</option>
-                                    <option value="SPANISH">Espagnol</option>
-                                    <option value="GERMAN">Allemand</option>
+                                    {myLanguages.map(l => (
+                                        <option key={l.name} value={l.name}>{l.name}</option>
+                                    ))}
                                 </select>
                             </div>
                         )}
@@ -562,17 +539,12 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
                                         setSelectedLevelId(e.target.value);
                                         setSelectedGroupId('');
                                     }}
-                                    disabled={contextLocked && !!preFillContext?.levelId}
-                                    className={`w-full bg-white/[0.03] border border-divider rounded-xl px-4 py-3 text-sm text-heading focus:outline-none focus:border-divider transition-all appearance-none ${contextLocked && preFillContext?.levelId ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                    className="w-full bg-white/[0.03] border border-divider rounded-xl px-4 py-3 text-sm text-heading focus:outline-none focus:border-divider transition-all appearance-none"
                                 >
                                     <option value="">Sélectionner un niveau</option>
                                     {levels.map(c => (
                                         <option key={c.id} value={c.id}>{c.name}</option>
                                     ))}
-                                    {/* Show prefilled level if not loaded yet */}
-                                    {preFillContext?.className && !levels.find(c => c.id.toString() === selectedLevelId) && (
-                                        <option value={selectedLevelId}>{preFillContext.className}</option>
-                                    )}
                                 </select>
                             </div>
 
@@ -584,17 +556,14 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
                                 <select
                                     value={selectedGroupId}
                                     onChange={e => setSelectedGroupId(e.target.value)}
-                                    disabled={contextLocked && !!preFillContext?.groupId}
-                                    className={`w-full bg-white/[0.03] border border-divider rounded-xl px-4 py-3 text-sm text-heading focus:outline-none focus:border-divider transition-all appearance-none ${contextLocked && preFillContext?.groupId ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                    className="w-full bg-white/[0.03] border border-divider rounded-xl px-4 py-3 text-sm text-heading focus:outline-none focus:border-divider transition-all appearance-none"
                                 >
-                                    <option value="">Tous les groupes</option>
+                                    <option value="">Tous mes groupes</option>
                                     {groups.map((g: any) => (
-                                        <option key={g.id} value={g.id}>{g.name}</option>
+                                        <option key={g.id} value={g.id}>
+                                            {g.name} — {g.currentCount}/{g.capacity} étudiants{g.isIndividual ? ' · Individuel' : ''}
+                                        </option>
                                     ))}
-                                    {/* Prefilled group fallback */}
-                                    {preFillContext?.groupId && preFillContext?.groupName && !groups.find((g: any) => g.id.toString() === selectedGroupId) && (
-                                        <option value={preFillContext.groupId.toString()}>{preFillContext.groupName}</option>
-                                    )}
                                 </select>
                             </div>
                         </div>
@@ -608,16 +577,22 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
                                 <select
                                     value={languageLevel}
                                     onChange={e => setLanguageLevel(e.target.value)}
-                                    disabled={contextLocked && !!preFillContext?.level}
-                                    className={`w-full bg-white/[0.03] border border-divider rounded-xl px-4 py-3 text-sm text-heading focus:outline-none focus:border-divider transition-all appearance-none ${contextLocked && preFillContext?.level ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                    className="w-full bg-white/[0.03] border border-divider rounded-xl px-4 py-3 text-sm text-heading focus:outline-none focus:border-divider transition-all appearance-none"
                                 >
                                     <option value="">Sélectionner</option>
-                                    <option value="A1">A1 - Débutant</option>
-                                    <option value="A2">A2 - Élémentaire</option>
-                                    <option value="B1">B1 - Intermédiaire</option>
-                                    <option value="B2">B2 - Intermédiaire+</option>
-                                    <option value="C1">C1 - Avancé</option>
-                                    <option value="C2">C2 - Maîtrise</option>
+                                    {(() => {
+                                        const forLang = myLanguages.filter(l => !language || l.name === language);
+                                        const withLevel = forLang.filter(l => l.level);
+                                        // If no specific levels assigned, show all standard CEFR levels
+                                        if (withLevel.length === 0) {
+                                            return ['A1','A2','B1','B2','C1','C2'].map(lvl => (
+                                                <option key={lvl} value={lvl}>{lvl}</option>
+                                            ));
+                                        }
+                                        return withLevel.map(l => (
+                                            <option key={l.level} value={l.level!}>{l.level}</option>
+                                        ));
+                                    })()}
                                 </select>
                             </div>
                         </div>

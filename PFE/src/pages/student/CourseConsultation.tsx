@@ -37,7 +37,8 @@ import {
     Target,
     ArrowRight,
     AlertTriangle,
-    Bot
+    Bot,
+    Pencil
 } from 'lucide-react';
 
 import { useAuth } from '../../context/AuthContext';
@@ -51,6 +52,7 @@ import type { Achievement } from '../../types/gamification';
 
 interface CourseConsultationProps {
     previewId?: number | null;
+    onEdit?: (courseId: number) => void;
     filterContext?: {
         levelId?: number;
         groupId?: number;
@@ -62,7 +64,7 @@ interface CourseConsultationProps {
     } | null;
 }
 
-const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filterContext }) => {
+const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, onEdit, filterContext }) => {
     const { user } = useAuth();
     const [view, setView] = useState<'grid' | 'details'>(previewId ? 'details' : 'grid');
     const [courses, setCourses] = useState<any[]>([]);
@@ -805,8 +807,17 @@ const CourseConsultation: React.FC<CourseConsultationProps> = ({ previewId, filt
                         </div>
                     </div>
 
-                    {/* Lesson counter */}
+                    {/* Lesson counter + trainer edit */}
                     <div className="flex items-center gap-3">
+                        {user?.role === 'TRAINER' && onEdit && selectedCourse?.id && (
+                            <button
+                                onClick={() => onEdit(selectedCourse.id)}
+                                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-logo-yellow/10 border border-logo-yellow/30 text-logo-yellow font-bold text-xs hover:bg-logo-yellow/20 transition-all"
+                            >
+                                <Pencil className="w-3.5 h-3.5" />
+                                Modifier le cours
+                            </button>
+                        )}
                         <span className="text-xs text-subtle font-medium">
                             {completedCount}/{totalLessons} complétées
                         </span>

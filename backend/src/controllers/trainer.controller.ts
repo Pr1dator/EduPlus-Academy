@@ -508,6 +508,88 @@ export const getTrainerCourseContext = async (req: AuthRequest, res: Response) =
     }
 };
 
+export const getMyAssignments = async (req: AuthRequest, res: Response) => {
+    try {
+        const trainerId = req.user?.userId;
+        if (!trainerId) return res.status(401).json({ status: 'error', message: 'Non autorisé' });
+
+        const specs = await prisma.trainerSpecialization.findMany({
+            where: { trainerId },
+            include: {
+                groups: {
+                    include: { level: true }
+                }
+            }
+        });
+
+        const subjects = [...new Set(specs.filter(s => s.subject).map(s => s.subject!))];
+
+        const CEFR = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+
+        // Build language list with CEFR levels derived from group level names
+        // (spec.languageLevel is often null; the real level lives in the group's Level.name)
+        const langLevelMap: Record<string, Set<string>> = {};
+        specs.filter(s => s.language).forEach(spec => {
+            const lang = spec.language!;
+            if (!langLevelMap[lang]) langLevelMap[lang] = new Set();
+
+            // Try spec.languageLevel first
+            if (spec.languageLevel && CEFR.includes(spec.languageLevel)) {
+                langLevelMap[lang].add(spec.languageLevel);
+            }
+
+            // Then derive from the group's Level.name (e.g. "Anglais B1" → "B1", or just "B1")
+            spec.groups.forEach(g => {
+                const parts = g.level.name.split(' ');
+                for (const part of parts) {
+                    if (CEFR.includes(part)) {
+                        langLevelMap[lang].add(part);
+                        break;
+                    }
+                }
+            });
+        });
+
+        // One entry per {language, cefrLevel} pair; if no level found keep a null entry
+        const languages: { name: string; level: string | null }[] = [];
+        Object.entries(langLevelMap).forEach(([name, levels]) => {
+            if (levels.size === 0) {
+                languages.push({ name, level: null });
+            } else {
+                levels.forEach(level => languages.push({ name, level }));
+            }
+        });
+
+        // Deduplicated groups across all specializations
+        const seenGroupIds = new Set<number>();
+        const groups: any[] = [];
+        specs.forEach(spec => {
+            spec.groups.forEach(g => {
+                if (!seenGroupIds.has(g.id)) {
+                    seenGroupIds.add(g.id);
+                    groups.push({
+                        id: g.id,
+                        name: g.name,
+                        levelId: g.levelId,
+                        levelName: g.level.name,
+                        currentCount: g.currentCount,
+                        capacity: g.capacity,
+                        isIndividual: g.isIndividual
+                    });
+                }
+            });
+        });
+
+        return res.status(200).json({
+            status: 'success',
+            data: { subjects, languages, groups }
+        });
+    } catch (error) {
+        console.error('Error fetching trainer assignments:', error);
+        return res.status(500).json({ status: 'error', message: 'Internal Server Error' });
+    }
+};
+
 export const getGroupStudents = async (req: AuthRequest, res: Response) => {
     try {
         const { groupId } = req.params;

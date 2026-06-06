@@ -64,10 +64,10 @@ const Footer = () => {
 
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
                             {[
-                                { value: stats.totalUsers || 100, suffix: '+', label: 'Étudiants Formés', icon: Users, color: 'text-heading' },
-                                { value: stats.totalPacks || 50, suffix: '+', label: 'Packs', icon: Layers, color: 'text-logo-yellow' },
-                                { value: stats.successRate || 98, suffix: '%', label: 'Taux de Réussite', icon: Award, color: 'text-logo-blue' },
-                                { value: stats.totalLevels || 4, suffix: '+', label: 'Cycles', icon: GraduationCap, color: 'text-heading' }
+                                { value: stats.totalUsers, suffix: '+', label: 'Étudiants Formés', icon: Users, color: 'text-heading' },
+                                { value: stats.totalPacks, suffix: '+', label: 'Packs', icon: Layers, color: 'text-logo-yellow' },
+                                { value: stats.successRate, suffix: '%', label: 'Taux de Réussite', icon: Award, color: 'text-logo-blue' },
+                                { value: stats.totalLevels, suffix: '+', label: 'Cycles', icon: GraduationCap, color: 'text-heading' }
                             ].map((stat, idx) => (
                                 <div key={idx} className="text-center p-3 sm:p-4 rounded-xl bg-card/5 border border-divider-soft hover:bg-card/20 transition-all hover:border-divider">
                                     <stat.icon className={`w-5 h-5 mx-auto mb-2 opacity-80 ${stat.color}`} />

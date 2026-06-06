@@ -1,26 +1,24 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { TrendingUp, Users, Target, GraduationCap } from 'lucide-react';
-import axios from 'axios';
-
-const API_URL = 'http://localhost:5000/api';
-
+import api from '../../lib/api';
 import StatCounter from '../shared/StatCounter';
 
 const StrategicInsights = () => {
     const [statsData, setStatsData] = useState({
-        students: 500,
-        trainers: 25,
-        courses: 50
+        totalUsers: 0,
+        totalTrainers: 0,
+        totalCourses: 0,
+        successRate: 0,
     });
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
         const fetchStats = async () => {
             try {
-                const response = await axios.get(`${API_URL}/users/public-stats`);
-                if (response.data.status === 'success') {
-                    setStatsData(response.data.data);
+                const response = await api.get('/stats/public');
+                if (response.data) {
+                    setStatsData(response.data);
                 }
             } catch (error) {
                 console.error("Failed to fetch public stats:", error);
@@ -33,10 +31,10 @@ const StrategicInsights = () => {
     }, []);
 
     const stats = [
-        { label: 'ÉTUDIANTS', value: statsData.students > 10 ? statsData.students : 500, suffix: '+', icon: <Users className="w-6 h-6" /> },
-        { label: 'FORMATEURS', value: statsData.trainers > 2 ? statsData.trainers : 25, suffix: '+', icon: <Target className="w-6 h-6" /> },
-        { label: 'COURS ACTIFS', value: statsData.courses > 5 ? statsData.courses : 50, suffix: '+', icon: <GraduationCap className="w-6 h-6" /> },
-        { label: 'PÉDAGOGIE', value: 98, suffix: '%', icon: <TrendingUp className="w-6 h-6" /> }
+        { label: 'ÉTUDIANTS', value: statsData.totalUsers, suffix: '+', icon: <Users className="w-6 h-6" /> },
+        { label: 'FORMATEURS', value: statsData.totalTrainers, suffix: '+', icon: <Target className="w-6 h-6" /> },
+        { label: 'COURS ACTIFS', value: statsData.totalCourses, suffix: '+', icon: <GraduationCap className="w-6 h-6" /> },
+        { label: 'PÉDAGOGIE', value: statsData.successRate, suffix: '%', icon: <TrendingUp className="w-6 h-6" /> }
     ];
 
     return (

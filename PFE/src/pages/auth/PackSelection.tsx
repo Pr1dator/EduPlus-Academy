@@ -629,7 +629,7 @@ const PackSelection: React.FC<PackSelectionProps> = ({ onComplete, onBack }) => 
                                                 {pack.name.charAt(0)}
                                             </div>
                                             <div>
-                                                <h3 className="text-4xl font-black text-heading tracking-tighter">Pack {pack.name}</h3>
+                                                <h3 className="text-4xl font-black text-heading tracking-tighter">{pack.name.startsWith('Pack') ? pack.name : `Pack ${pack.name}`}</h3>
                                                 <span className="text-amber-500 font-black text-[10px] uppercase tracking-[0.3em]">{pack.category}</span>
                                             </div>
                                         </div>

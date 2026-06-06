@@ -20,6 +20,7 @@ import paymentRoutes from './routes/payment.routes';
 import quizRoutes from './routes/quiz.routes';
 import aiChatRoutes from './routes/aiChat.routes';
 import gamificationRoutes from './routes/gamification.routes';
+import statsRoutes from './routes/stats.routes';
 
 
 const app: Application = express();
@@ -72,6 +73,7 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/quizzes', quizRoutes);
 app.use('/api/ai-chat', aiChatRoutes);
 app.use('/api/gamification', gamificationRoutes);
+app.use('/api/stats', statsRoutes);
 
 
 app.get('/api/health', (req: Request, res: Response) => {

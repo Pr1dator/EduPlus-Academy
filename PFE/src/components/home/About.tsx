@@ -31,10 +31,10 @@ const About = () => {
     }, []);
 
     const statsData = [
-        { value: stats.totalUsers || 100, suffix: '+', label: 'Étudiants Formés', icon: Users },
-        { value: stats.totalPacks || 50, suffix: '+', label: 'Packs', icon: Layers },
-        { value: stats.successRate || 98, suffix: '%', label: 'Taux de Réussite', icon: Award },
-        { value: stats.totalLevels || 4, suffix: '+', label: 'Cycles', icon: GraduationCap }
+        { value: stats.totalUsers, suffix: '+', label: 'Étudiants Formés', icon: Users },
+        { value: stats.totalPacks, suffix: '+', label: 'Packs', icon: Layers },
+        { value: stats.successRate, suffix: '%', label: 'Taux de Réussite', icon: Award },
+        { value: stats.totalLevels, suffix: '+', label: 'Cycles', icon: GraduationCap }
     ];
 
     const values = [

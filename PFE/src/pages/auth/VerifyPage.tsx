@@ -304,7 +304,7 @@ const VerifyPage: React.FC = () => {
                 <p className="text-body">Choisissez votre méthode de paiement pour accéder au portail.</p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-2 gap-4 max-w-md mx-auto">
                 <button
                     onClick={() => setPaymentMethod('CC')}
                     className={`p-6 rounded-3xl border transition-all flex flex-col items-center gap-3 ${paymentMethod === 'CC' ? 'bg-logo-blue/20 border-logo-blue' : 'bg-card border-divider hover:border-divider'}`}

@@ -428,11 +428,11 @@ const TestManagement: React.FC = () => {
                                         disabled={importLoading}
                                         className="flex items-center gap-2 bg-riot-teal text-riot-obsidian font-black py-2.5 px-6 rounded-xl hover:bg-riot-teal/90 transition-all text-xs uppercase tracking-tighter disabled:opacity-50"
                                     >
-                                        {importLoading ? 'Génération...' : 'Générer IA'}
+                                        {importLoading ? 'Génération...' : 'Générer avec IA'}
                                     </button>
                                     <label className="flex items-center gap-2 bg-riot-teal/10 border border-riot-teal/20 text-riot-teal font-black py-2.5 px-6 rounded-xl hover:bg-riot-teal/20 transition-all text-xs cursor-pointer uppercase tracking-tighter">
                                         <Upload size={14} />
-                                        {importLoading ? 'Importation...' : 'Importer PDF + Générer'}
+                                        {importLoading ? 'Importation...' : 'Importer depuis PDF'}
                                         <input type="file" className="hidden" onChange={handleFileUpload} accept=".pdf" disabled={importLoading} />
                                     </label>
                                     <button

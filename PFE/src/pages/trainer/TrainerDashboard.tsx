@@ -324,6 +324,7 @@ const TrainerDashboard: React.FC = () => {
                             }}
                             onEdit={(id) => {
                                 setEditingCourseId(id);
+                                setActiveContext(null);
                                 setActiveItem('create_course');
                             }}
                             onView={(id) => {
@@ -342,7 +343,15 @@ const TrainerDashboard: React.FC = () => {
                         >
                             <ArrowLeft className="w-4 h-4" /> Retour à la gestion
                         </button>
-                        <CourseConsultation previewId={previewCourseId} filterContext={activeContext} />
+                        <CourseConsultation
+                            previewId={previewCourseId}
+                            filterContext={activeContext}
+                            onEdit={(id) => {
+                                setEditingCourseId(id);
+                                setActiveContext(null);
+                                setActiveItem('create_course');
+                            }}
+                        />
                     </div>
                 );
             case 'create_course':

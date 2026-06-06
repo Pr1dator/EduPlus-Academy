@@ -307,6 +307,81 @@ async function main() {
     console.log('  ✓ 1 admin, 8 trainers, 6 students (Rayen + 4 classmates + 1 langue)');
 
     // ═══════════════════════════════════════════════
+    // 3b. NEW GMAIL STUDENTS — 15 detailed
+    // ═══════════════════════════════════════════════
+    // ── Bac SE ──
+    const stAdam = await prisma.user.upsert({ where: { email: 'adam.benhajali@gmail.com' }, update: {}, create: { email: 'adam.benhajali@gmail.com', password: passwordHash, fullName: 'Adam Ben Hajali', role: Role.STUDENT, isVerified: true, isPaymentVerified: true, hasPassedPlacementTest: true, avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=adam-benhajali', bio: 'Bac SE — objectif INSAT Tunis.', studentGoal: 'Intégrer la prépa INSAT en filière MP.' } });
+    const stRim = await prisma.user.upsert({ where: { email: 'rim.chaabani@gmail.com' }, update: {}, create: { email: 'rim.chaabani@gmail.com', password: passwordHash, fullName: 'Rim Chaabani', role: Role.STUDENT, isVerified: true, isPaymentVerified: true, hasPassedPlacementTest: true, avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=rim-chaabani', bio: 'Bac SE — future architecte à l\'ENAU.', phone: '+216 98 201 001' } });
+    const stDonia = await prisma.user.upsert({ where: { email: 'donia.ferchichi@gmail.com' }, update: {}, create: { email: 'donia.ferchichi@gmail.com', password: passwordHash, fullName: 'Donia Ferchichi', role: Role.STUDENT, isVerified: true, isPaymentVerified: true, hasPassedPlacementTest: true, avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=donia-ferchichi', address: 'Sousse, Tunisie' } });
+    const stLina = await prisma.user.upsert({ where: { email: 'lina.trabelsi@gmail.com' }, update: {}, create: { email: 'lina.trabelsi@gmail.com', password: passwordHash, fullName: 'Lina Trabelsi', role: Role.STUDENT, isVerified: true, isPaymentVerified: true, hasPassedPlacementTest: true, avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=lina-trabelsi', bio: 'Bac SE + Allemand — rêve d\'études en Allemagne.', studentGoal: 'Obtenir le Goethe B2 et étudier à Berlin.' } });
+    const stSamiG = await prisma.user.upsert({ where: { email: 'sami.gharbi@gmail.com' }, update: {}, create: { email: 'sami.gharbi@gmail.com', password: passwordHash, fullName: 'Sami Gharbi', role: Role.STUDENT, isVerified: true, isPaymentVerified: true, hasPassedPlacementTest: true, avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=sami-gharbi', bio: 'Bac SE + Espagnol — passionné de chimie.', address: 'Monastir, Tunisie' } });
+    const stKhalil = await prisma.user.upsert({ where: { email: 'khalil.bouzid@gmail.com' }, update: {}, create: { email: 'khalil.bouzid@gmail.com', password: passwordHash, fullName: 'Khalil Bouzid', role: Role.STUDENT, isVerified: true, isPaymentVerified: true, hasPassedPlacementTest: true, avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=khalil-bouzid', bio: 'Bac SE + Italien — prépare le CELI B1.' } });
+    const stInesM = await prisma.user.upsert({ where: { email: 'ines.mansour@gmail.com' }, update: {}, create: { email: 'ines.mansour@gmail.com', password: passwordHash, fullName: 'Inès Mansour', role: Role.STUDENT, isVerified: true, isPaymentVerified: true, hasPassedPlacementTest: true, avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=ines-mansour', address: 'Nabeul, Tunisie' } });
+    const stAnis = await prisma.user.upsert({ where: { email: 'anis.slama@gmail.com' }, update: {}, create: { email: 'anis.slama@gmail.com', password: passwordHash, fullName: 'Anis Slama', role: Role.STUDENT, isVerified: true, isPaymentVerified: true, hasPassedPlacementTest: true, avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=anis-slama', address: 'Bizerte, Tunisie' } });
+    // ── Collège ──
+    const stLeila = await prisma.user.upsert({ where: { email: 'leila.karoui@gmail.com' }, update: {}, create: { email: 'leila.karoui@gmail.com', password: passwordHash, fullName: 'Leila Karoui', role: Role.STUDENT, isVerified: true, isPaymentVerified: true, avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=leila-karoui', bio: '7ème Base — passionnée par les maths et l\'arabe.' } });
+    const stMehdiN = await prisma.user.upsert({ where: { email: 'mehdi.nasri@gmail.com' }, update: {}, create: { email: 'mehdi.nasri@gmail.com', password: passwordHash, fullName: 'Mehdi Nasri', role: Role.STUDENT, isVerified: true, isPaymentVerified: true, avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=mehdi-nasri', address: 'Sfax, Tunisie' } });
+    const stSaraDridi = await prisma.user.upsert({ where: { email: 'sara.dridi@gmail.com' }, update: {}, create: { email: 'sara.dridi@gmail.com', password: passwordHash, fullName: 'Sara Dridi', role: Role.STUDENT, isVerified: true, isPaymentVerified: true, avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=sara-dridi', bio: '9ème Base — apprend l\'anglais depuis 2 ans.' } });
+    // ── Primaire ──
+    const stFatma = await prisma.user.upsert({ where: { email: 'fatma.hamdi@gmail.com' }, update: {}, create: { email: 'fatma.hamdi@gmail.com', password: passwordHash, fullName: 'Fatma Hamdi', role: Role.STUDENT, isVerified: true, isPaymentVerified: true, avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=fatma-hamdi', address: 'Mahdia, Tunisie' } });
+    const stOmar = await prisma.user.upsert({ where: { email: 'omar.belkhir@gmail.com' }, update: {}, create: { email: 'omar.belkhir@gmail.com', password: passwordHash, fullName: 'Omar Belkhir', role: Role.STUDENT, isVerified: true, isPaymentVerified: true, avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=omar-belkhir', address: 'Mahdia, Tunisie' } });
+    // ── Language-only (standalone packs 400-404 → level = language level, NOT school year) ──
+    const stSofia = await prisma.user.upsert({ where: { email: 'sofia.rodriguez@gmail.com' }, update: {}, create: { email: 'sofia.rodriguez@gmail.com', password: passwordHash, fullName: 'Sofia Rodriguez', role: Role.STUDENT, isVerified: true, isPaymentVerified: true, hasPassedPlacementTest: true, avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=sofia-rodriguez', bio: 'Espagnol A2 + Italien B1 — étudiante à Sfax.', studentGoal: 'Obtenir le DELE A2 et le CELI B1.' } });
+    const stJames = await prisma.user.upsert({ where: { email: 'james.wilson@gmail.com' }, update: {}, create: { email: 'james.wilson@gmail.com', password: passwordHash, fullName: 'James Wilson', role: Role.STUDENT, isVerified: true, isPaymentVerified: true, hasPassedPlacementTest: true, avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=james-wilson', bio: 'English B2 + German B1 — American expat in Tunis.', studentGoal: 'Reach German B2 for European work opportunities.' } });
+    console.log('  ✓ 15 nouveaux étudiants gmail détaillés');
+
+    // ═══════════════════════════════════════════════
+    // 3c. BACKGROUND STUDENTS (30) — gmail, pour les statistiques
+    // ═══════════════════════════════════════════════
+    const bgDefs = [
+        { email: 'ahmed.karray1@gmail.com',      fullName: 'Ahmed Karray',       packIds: [301,302,303,305],     xp: 320,  streak: 1 },
+        { email: 'fatma.slama2@gmail.com',        fullName: 'Fatma Slama',         packIds: [301,302,303,305],     xp: 550,  streak: 3 },
+        { email: 'youssef.dridi3@gmail.com',      fullName: 'Youssef Dridi',       packIds: [301,302,303,305],     xp: 780,  streak: 5 },
+        { email: 'sirine.belhaj4@gmail.com',      fullName: 'Sirine Belhaj',       packIds: [301,302,303,305,400], xp: 1100, streak: 4 },
+        { email: 'zied.gharbi5@gmail.com',        fullName: 'Zied Gharbi',         packIds: [302,303],             xp: 220,  streak: 0 },
+        { email: 'asma.souissi6@gmail.com',       fullName: 'Asma Souissi',        packIds: [301,302,303,305],     xp: 670,  streak: 2 },
+        { email: 'bilel.karoui7@gmail.com',       fullName: 'Bilel Karoui',        packIds: [301,305],             xp: 410,  streak: 1 },
+        { email: 'emna.nasri8@gmail.com',         fullName: 'Emna Nasri',          packIds: [301,302,303,305,400], xp: 1350, streak: 7 },
+        { email: 'amine.chaabani9@gmail.com',     fullName: 'Amine Chaabani',      packIds: [200,201],             xp: 280,  streak: 2 },
+        { email: 'rania.mansour10@gmail.com',     fullName: 'Rania Mansour',       packIds: [202,203,204],         xp: 360,  streak: 3 },
+        { email: 'sofiane.hamdi11@gmail.com',     fullName: 'Sofiane Hamdi',       packIds: [301,302,303,305],     xp: 890,  streak: 4 },
+        { email: 'najla.bouzid12@gmail.com',      fullName: 'Najla Bouzid',        packIds: [301,302,303,305,402], xp: 740,  streak: 6 },
+        { email: 'hatem.ferchichi13@gmail.com',   fullName: 'Hatem Ferchichi',     packIds: [301,302],             xp: 180,  streak: 0 },
+        { email: 'nadia.trabelsi14@gmail.com',    fullName: 'Nadia Trabelsi',      packIds: [403,404],             xp: 590,  streak: 5 },
+        { email: 'walid.amdouni15@gmail.com',     fullName: 'Walid Amdouni',       packIds: [301,302,303,305],     xp: 460,  streak: 2 },
+        { email: 'hanen.belhadj16@gmail.com',     fullName: 'Hanen Belhadj',       packIds: [400,402],             xp: 820,  streak: 4 },
+        { email: 'karim.mabrouk17@gmail.com',     fullName: 'Karim Mabrouk',       packIds: [301,302,303,305],     xp: 640,  streak: 3 },
+        { email: 'dorra.jouini18@gmail.com',      fullName: 'Dorra Jouini',        packIds: [301,302,303,305,400], xp: 1200, streak: 8 },
+        { email: 'adem.khaldi19@gmail.com',       fullName: 'Adem Khaldi',         packIds: [100,101],             xp: 230,  streak: 1 },
+        { email: 'sarra.benyounes20@gmail.com',   fullName: 'Sarra Ben Younes',    packIds: [301,302,303,305],     xp: 510,  streak: 2 },
+        { email: 'hedi.slama21@gmail.com',        fullName: 'Hedi Slama',          packIds: [301,302,303,305,403], xp: 730,  streak: 5 },
+        { email: 'olfa.dridi22@gmail.com',        fullName: 'Olfa Dridi',          packIds: [201,202,204],         xp: 340,  streak: 2 },
+        { email: 'taher.karray23@gmail.com',      fullName: 'Taher Karray',        packIds: [301,302,303,305],     xp: 580,  streak: 3 },
+        { email: 'sihem.nasri24@gmail.com',       fullName: 'Sihem Nasri',         packIds: [400,402],             xp: 490,  streak: 4 },
+        { email: 'riadh.gharbi25@gmail.com',      fullName: 'Riadh Gharbi',        packIds: [301,302,303,305],     xp: 420,  streak: 1 },
+        { email: 'ameni.chaabani26@gmail.com',    fullName: 'Ameni Chaabani',      packIds: [301,302,303,305,400], xp: 970,  streak: 6 },
+        { email: 'malek.belhaj27@gmail.com',      fullName: 'Malek Belhaj',        packIds: [301,302,303,305],     xp: 660,  streak: 3 },
+        { email: 'ghofrane.mansour28@gmail.com',  fullName: 'Ghofrane Mansour',    packIds: [102,103],             xp: 200,  streak: 1 },
+        { email: 'islem.souissi29@gmail.com',     fullName: 'Islem Souissi',       packIds: [301,302,303,305],     xp: 750,  streak: 4 },
+        { email: 'chayma.ferchichi30@gmail.com',  fullName: 'Chayma Ferchichi',    packIds: [301,302,303,305,400], xp: 1050, streak: 7 },
+    ];
+    const bgStudents: { user: any; packIds: number[]; xp: number; streak: number }[] = [];
+    for (const bg of bgDefs) {
+        const u = await prisma.user.upsert({
+            where: { email: bg.email },
+            update: {},
+            create: {
+                email: bg.email, password: passwordHash, fullName: bg.fullName,
+                role: Role.STUDENT, isVerified: true, isPaymentVerified: true,
+                avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${bg.email.split('@')[0]}`,
+            },
+        });
+        bgStudents.push({ user: u, packIds: bg.packIds, xp: bg.xp, streak: bg.streak });
+    }
+    console.log(`  ✓ ${bgStudents.length} étudiants de fond gmail (stats)`);
+    console.log(`  📊 Total étudiants: ${6 + 15 + bgStudents.length} comptes étudiants gmail`);
+
+    // ═══════════════════════════════════════════════
     // 4. TRAINER SPECIALIZATIONS
     // ═══════════════════════════════════════════════
     console.log('🎯 Seeding trainer specializations...');
@@ -423,6 +498,23 @@ async function main() {
     });
     console.log('  ✓ 8 groupes (Math, PC, SVT, Philo, Anglais B2, Allemand B1, Espagnol A2, Italien B1)');
 
+    // ── New Bac SE gmail students → Bac core groups ──
+    const newBacList = [stAdam, stRim, stDonia, stLina, stSamiG, stKhalil, stInesM, stAnis];
+    for (const grp of [grpMath, grpPC, grpSVT, grpPhilo]) {
+        await prisma.group.update({
+            where: { id: grp.id },
+            data: { students: { connect: newBacList.map(s => ({ id: s.id })) } },
+        });
+    }
+    // Language groups — NOTE: standalone language packs use language-level groups
+    // (e.g. grpEng.levelId = lvAngB2.id, NOT lvBac.id — this is the key structural difference)
+    await prisma.group.update({ where: { id: grpEng.id }, data: { students: { connect: [{ id: stAdam.id }, { id: stRim.id }, { id: stDonia.id }, { id: stJames.id }] } } });
+    await prisma.group.update({ where: { id: grpGer.id }, data: { students: { connect: [{ id: stLina.id }, { id: stJames.id }] } } });
+    await prisma.group.update({ where: { id: grpEsp.id }, data: { students: { connect: [{ id: stSamiG.id }, { id: stSofia.id }] } } });
+    await prisma.group.update({ where: { id: grpIta.id }, data: { students: { connect: [{ id: stKhalil.id }, { id: stSofia.id }] } } });
+
+    console.log('  ✓ Nouveaux étudiants Bac SE + Langues connectés à leurs groupes');
+
     // ── Collège groups ──
     const lv7eme = levelMap.get('7ème Base');
     const lv8eme = levelMap.get('8ème Base');
@@ -444,6 +536,20 @@ async function main() {
     const grpPrimFr = await makeGroup('G1', lv5prim.id, 102);
     const grpPrimSci = await makeGroup('G1', lv5prim.id, 103);
 
+    // ── Collège gmail students — school-year level groups (NOT language levels) ──
+    await prisma.group.update({ where: { id: grpColArabe.id }, data: { students: { connect: [{ id: stLeila.id }] } } });
+    await prisma.group.update({ where: { id: grpColMath.id },  data: { students: { connect: [{ id: stLeila.id }] } } });
+    await prisma.group.update({ where: { id: grpColPC.id },    data: { students: { connect: [{ id: stMehdiN.id }] } } });
+    await prisma.group.update({ where: { id: grpColSVT.id },   data: { students: { connect: [{ id: stMehdiN.id }] } } });
+    await prisma.group.update({ where: { id: grpColFr.id },    data: { students: { connect: [{ id: stMehdiN.id }] } } });
+    // grpColAng uses lv9eme (school year) — Collège English is curriculum-based, NOT standalone language pack
+    await prisma.group.update({ where: { id: grpColAng.id },   data: { students: { connect: [{ id: stSaraDridi.id }] } } });
+    // ── Primaire gmail students ──
+    await prisma.group.update({ where: { id: grpPrimArabe.id }, data: { students: { connect: [{ id: stFatma.id }] } } });
+    await prisma.group.update({ where: { id: grpPrimMath.id },  data: { students: { connect: [{ id: stFatma.id }] } } });
+    await prisma.group.update({ where: { id: grpPrimFr.id },    data: { students: { connect: [{ id: stOmar.id }] } } });
+    await prisma.group.update({ where: { id: grpPrimSci.id },   data: { students: { connect: [{ id: stOmar.id }] } } });
+    console.log('  ✓ Étudiants Collège + Primaire connectés à leurs groupes');
 
     // Set each student's selected level
     await prisma.user.update({ where: { id: rayen.id }, data: { selectedLevelId: lvBac.id } });
@@ -452,6 +558,20 @@ async function main() {
     await prisma.user.update({ where: { id: stNour.id }, data: { selectedLevelId: lvBac.id } });
     await prisma.user.update({ where: { id: stHamza.id }, data: { selectedLevelId: lvBac.id } });
     await prisma.user.update({ where: { id: stAya.id }, data: { selectedLevelId: lv9eme.id } });
+    // New Bac SE gmail students → school-year level (Bac)
+    for (const stu of [stAdam, stRim, stDonia, stLina, stSamiG, stKhalil, stInesM, stAnis]) {
+        await prisma.user.update({ where: { id: stu.id }, data: { selectedLevelId: lvBac.id } });
+    }
+    // New Collège gmail students → their school year
+    await prisma.user.update({ where: { id: stLeila.id },    data: { selectedLevelId: lv7eme.id } });
+    await prisma.user.update({ where: { id: stMehdiN.id },   data: { selectedLevelId: lv8eme.id } });
+    await prisma.user.update({ where: { id: stSaraDridi.id }, data: { selectedLevelId: lv9eme.id } });
+    // New Primaire gmail students
+    await prisma.user.update({ where: { id: stFatma.id }, data: { selectedLevelId: lv4prim.id } });
+    await prisma.user.update({ where: { id: stOmar.id },  data: { selectedLevelId: lv5prim.id } });
+    // Language-only gmail students → their PRIMARY language level (key difference from academic)
+    await prisma.user.update({ where: { id: stSofia.id }, data: { selectedLevelId: lvEspA2.id } });
+    await prisma.user.update({ where: { id: stJames.id }, data: { selectedLevelId: lvAngB2.id } });
 
     // ═══════════════════════════════════════════════
     // 6. USER SUBSCRIPTIONS — Rayen has 5 active packs
@@ -483,6 +603,32 @@ async function main() {
     const ayaPackIds = [400, 402, 403, 404, 201, 205];
     for (const packId of ayaPackIds) {
         subs.push({ userId: stAya.id, packId, type: 'GROUP', price: 150, status: 'ACTIVE' });
+    }
+
+    // New Bac SE gmail students
+    for (const packId of [301, 302, 303, 305, 400]) {
+        subs.push({ userId: stAdam.id,  packId, type: 'GROUP', price: 150, status: 'ACTIVE' });
+        subs.push({ userId: stRim.id,   packId, type: 'GROUP', price: 150, status: 'ACTIVE' });
+        subs.push({ userId: stDonia.id, packId, type: 'GROUP', price: 150, status: 'ACTIVE' });
+    }
+    for (const packId of [301, 302, 303, 305, 402]) subs.push({ userId: stLina.id,   packId, type: 'GROUP', price: 150, status: 'ACTIVE' });
+    for (const packId of [301, 302, 303, 305, 403]) subs.push({ userId: stSamiG.id,  packId, type: 'GROUP', price: 150, status: 'ACTIVE' });
+    for (const packId of [301, 302, 303, 305, 404]) subs.push({ userId: stKhalil.id, packId, type: 'GROUP', price: 150, status: 'ACTIVE' });
+    for (const packId of [301, 302, 303, 305])      subs.push({ userId: stInesM.id,  packId, type: 'GROUP', price: 150, status: 'ACTIVE' });
+    for (const packId of [301, 302, 303, 305])      subs.push({ userId: stAnis.id,   packId, type: 'GROUP', price: 150, status: 'ACTIVE' });
+    // New Collège gmail students
+    for (const packId of [200, 201])      subs.push({ userId: stLeila.id,    packId, type: 'GROUP', price: 150, status: 'ACTIVE' });
+    for (const packId of [202, 203, 204]) subs.push({ userId: stMehdiN.id,   packId, type: 'GROUP', price: 150, status: 'ACTIVE' });
+    subs.push({ userId: stSaraDridi.id, packId: 205, type: 'GROUP', price: 150, status: 'ACTIVE' });
+    // New Primaire gmail students
+    for (const packId of [100, 101]) subs.push({ userId: stFatma.id, packId, type: 'GROUP', price: 120, status: 'ACTIVE' });
+    for (const packId of [102, 103]) subs.push({ userId: stOmar.id,  packId, type: 'GROUP', price: 120, status: 'ACTIVE' });
+    // Language-only gmail students (standalone packs → language-level groups)
+    for (const packId of [403, 404]) subs.push({ userId: stSofia.id, packId, type: 'GROUP', price: 150, status: 'ACTIVE' });
+    for (const packId of [400, 402]) subs.push({ userId: stJames.id, packId, type: 'GROUP', price: 150, status: 'ACTIVE' });
+    // Background gmail students
+    for (const bg of bgStudents) {
+        for (const packId of bg.packIds) subs.push({ userId: bg.user.id, packId, type: 'GROUP', price: 150, status: 'ACTIVE' });
     }
 
     for (const sub of subs) {
@@ -1070,6 +1216,25 @@ async function main() {
         { student: stMariem,   packIds: [301, 302, 303, 305, 400] },
         { student: stNour,     packIds: [301, 302, 303, 305, 402] },       // German instead of English
         { student: stHamza,    packIds: [301, 302, 303, 305, 403] },       // Spanish instead of English
+        // New Bac SE gmail students
+        { student: stAdam,      packIds: [301, 302, 303, 305, 400] },
+        { student: stRim,       packIds: [301, 302, 303, 305, 400] },
+        { student: stDonia,     packIds: [301, 302, 303, 305, 400] },
+        { student: stLina,      packIds: [301, 302, 303, 305, 402] },
+        { student: stSamiG,     packIds: [301, 302, 303, 305, 403] },
+        { student: stKhalil,    packIds: [301, 302, 303, 305, 404] },
+        { student: stInesM,     packIds: [301, 302, 303, 305] },
+        { student: stAnis,      packIds: [301, 302, 303, 305] },
+        // New Collège gmail students
+        { student: stLeila,     packIds: [200, 201] },
+        { student: stMehdiN,    packIds: [202, 203, 204] },
+        { student: stSaraDridi, packIds: [205] },
+        // New Primaire gmail students
+        { student: stFatma,     packIds: [100, 101] },
+        { student: stOmar,      packIds: [102, 103] },
+        // New Language-only gmail students (standalone packs)
+        { student: stSofia,     packIds: [403, 404] },
+        { student: stJames,     packIds: [400, 402] },
     ];
 
     for (const { student, packIds } of studentPacks) {
@@ -1135,6 +1300,37 @@ async function main() {
     for (const l of pickRandom(ayaLessons, 0.6)) {
         progressData.push({ userId: stAya.id, lessonId: l.id, completedAt: daysAgo(Math.floor(Math.random() * 20)) });
     }
+
+    // New detailed gmail students progress
+    const rnd = () => Math.floor(Math.random() * 25) + 1;
+    const adamLessons = getLessonsForPacks([301, 302, 303, 305, 400]);
+    for (const l of pickRandom(adamLessons,  0.65)) progressData.push({ userId: stAdam.id,      lessonId: l.id, completedAt: daysAgo(rnd()) });
+    for (const l of pickRandom(adamLessons,  0.55)) progressData.push({ userId: stRim.id,        lessonId: l.id, completedAt: daysAgo(rnd()) });
+    for (const l of pickRandom(adamLessons,  0.50)) progressData.push({ userId: stDonia.id,      lessonId: l.id, completedAt: daysAgo(rnd()) });
+    const linaLessons  = getLessonsForPacks([301, 302, 303, 305, 402]);
+    for (const l of pickRandom(linaLessons,  0.45)) progressData.push({ userId: stLina.id,       lessonId: l.id, completedAt: daysAgo(rnd()) });
+    const samiLessons  = getLessonsForPacks([301, 302, 303, 305, 403]);
+    for (const l of pickRandom(samiLessons,  0.40)) progressData.push({ userId: stSamiG.id,      lessonId: l.id, completedAt: daysAgo(rnd()) });
+    const khalilLessons = getLessonsForPacks([301, 302, 303, 305, 404]);
+    for (const l of pickRandom(khalilLessons, 0.35)) progressData.push({ userId: stKhalil.id,    lessonId: l.id, completedAt: daysAgo(rnd()) });
+    const bacCore = getLessonsForPacks([301, 302, 303, 305]);
+    for (const l of pickRandom(bacCore,       0.30)) progressData.push({ userId: stInesM.id,     lessonId: l.id, completedAt: daysAgo(rnd()) });
+    for (const l of pickRandom(bacCore,       0.25)) progressData.push({ userId: stAnis.id,      lessonId: l.id, completedAt: daysAgo(rnd()) });
+    const leilaL  = getLessonsForPacks([200, 201]);
+    for (const l of pickRandom(leilaL,        0.55)) progressData.push({ userId: stLeila.id,     lessonId: l.id, completedAt: daysAgo(rnd()) });
+    const mehdiNL = getLessonsForPacks([202, 203, 204]);
+    for (const l of pickRandom(mehdiNL,       0.40)) progressData.push({ userId: stMehdiN.id,    lessonId: l.id, completedAt: daysAgo(rnd()) });
+    const saraL   = getLessonsForPacks([205]);
+    for (const l of pickRandom(saraL,         0.45)) progressData.push({ userId: stSaraDridi.id, lessonId: l.id, completedAt: daysAgo(rnd()) });
+    const fatmaL  = getLessonsForPacks([100, 101]);
+    for (const l of pickRandom(fatmaL,        0.50)) progressData.push({ userId: stFatma.id,     lessonId: l.id, completedAt: daysAgo(rnd()) });
+    const omarL   = getLessonsForPacks([102, 103]);
+    for (const l of pickRandom(omarL,         0.35)) progressData.push({ userId: stOmar.id,      lessonId: l.id, completedAt: daysAgo(rnd()) });
+    const sofiaL  = getLessonsForPacks([403, 404]);
+    for (const l of pickRandom(sofiaL,        0.50)) progressData.push({ userId: stSofia.id,     lessonId: l.id, completedAt: daysAgo(rnd()) });
+    const jamesL  = getLessonsForPacks([400, 402]);
+    for (const l of pickRandom(jamesL,        0.60)) progressData.push({ userId: stJames.id,     lessonId: l.id, completedAt: daysAgo(rnd()) });
+
     await prisma.lessonProgress.createMany({ data: progressData, skipDuplicates: true });
     console.log(`  ✓ ${progressData.length} progressions de leçons`);
 
@@ -1640,7 +1836,47 @@ async function main() {
         });
     }
 
-    console.log(`  ✓ 5 étudiants gamifiés, ${totalUserAchievements} achievements débloqués`);
+    // New detailed gmail students gamification
+    const newGamif = [
+        { u: stAdam,      xp: 3800, streak: 9,  longest: 15, lessons: 24, courses: 1, quizzes: 6 },
+        { u: stRim,       xp: 2900, streak: 6,  longest: 12, lessons: 19, courses: 0, quizzes: 4 },
+        { u: stDonia,     xp: 2500, streak: 4,  longest:  9, lessons: 17, courses: 0, quizzes: 3 },
+        { u: stLina,      xp: 2200, streak: 3,  longest:  8, lessons: 15, courses: 0, quizzes: 3 },
+        { u: stSamiG,     xp: 1900, streak: 5,  longest:  7, lessons: 13, courses: 0, quizzes: 2 },
+        { u: stKhalil,    xp: 1700, streak: 2,  longest:  6, lessons: 11, courses: 0, quizzes: 2 },
+        { u: stInesM,     xp: 1400, streak: 1,  longest:  5, lessons:  9, courses: 0, quizzes: 1 },
+        { u: stAnis,      xp: 1100, streak: 0,  longest:  4, lessons:  7, courses: 0, quizzes: 1 },
+        { u: stLeila,     xp:  900, streak: 4,  longest:  6, lessons:  8, courses: 0, quizzes: 1 },
+        { u: stMehdiN,    xp:  750, streak: 2,  longest:  4, lessons:  6, courses: 0, quizzes: 1 },
+        { u: stSaraDridi, xp:  500, streak: 3,  longest:  4, lessons:  4, courses: 0, quizzes: 0 },
+        { u: stFatma,     xp:  400, streak: 2,  longest:  3, lessons:  4, courses: 0, quizzes: 0 },
+        { u: stOmar,      xp:  300, streak: 1,  longest:  2, lessons:  3, courses: 0, quizzes: 0 },
+        { u: stSofia,     xp: 1600, streak: 6,  longest:  9, lessons: 10, courses: 0, quizzes: 2 },
+        { u: stJames,     xp: 2000, streak: 7,  longest: 11, lessons: 14, courses: 0, quizzes: 3 },
+    ];
+    for (const g of newGamif) {
+        await prisma.userGamification.upsert({
+            where: { userId: g.u.id },
+            update: {},
+            create: { userId: g.u.id, totalXp: g.xp, currentStreak: g.streak, longestStreak: g.longest, lastActiveDate: hoursAgo(Math.floor(Math.random() * 20) + 1), lessonsCompleted: g.lessons, coursesCompleted: g.courses, quizzesCompleted: g.quizzes },
+        });
+        // Give basic achievements to active new students
+        for (const k of ['FIRST_LESSON', ...(g.xp >= 1000 ? ['XP_1000'] : []), ...(g.streak >= 3 ? ['STREAK_3'] : [])]) {
+            const a = allAchievements.find((x: any) => x.key === k);
+            if (a) await prisma.userAchievement.upsert({ where: { userId_achievementId: { userId: g.u.id, achievementId: a.id } }, update: {}, create: { userId: g.u.id, achievementId: a.id } });
+        }
+    }
+
+    // Background students gamification (XP + streak only, no achievements)
+    for (const bg of bgStudents) {
+        await prisma.userGamification.upsert({
+            where: { userId: bg.user.id },
+            update: {},
+            create: { userId: bg.user.id, totalXp: bg.xp, currentStreak: bg.streak, longestStreak: bg.streak + Math.floor(Math.random() * 5), lastActiveDate: daysAgo(Math.floor(Math.random() * 7) + 1), lessonsCompleted: Math.floor(bg.xp / 100), coursesCompleted: 0, quizzesCompleted: 0 },
+        });
+    }
+
+    console.log(`  ✓ ${6 + 15 + bgStudents.length} étudiants gamifiés, ${totalUserAchievements} achievements débloqués (catalogue)`);
 
     // ═══════════════════════════════════════════════
     // SUMMARY
@@ -1649,10 +1885,18 @@ async function main() {
     console.log('✅ SEED COMPLETE — Presentation ready!');
     console.log('═══════════════════════════════════════════════\n');
     console.log('🎓 STAR STUDENT     : rayen@eduplus.tn / password123');
-    console.log('👨‍🏫 TRAINERS         : trainer.math@ , trainer.pc@ , trainer.svt@ , trainer.philo@ , trainer.eng@eduplus.tn / password123');
+    console.log('👨‍🏫 TRAINERS         : ahmed.math@ , mehdi.pc@ , salma.svt@ , karim.philo@ , sarah.english@eduplus.tn / password123');
     console.log('👨‍💼 ADMIN            : admin@eduplus.tn / password123');
     console.log('👥 CLASSMATES       : yassine@ , mariem@ , nour@ , hamza@eduplus.tn / password123');
     console.log('🌍 LANGUE STUDENT   : aya@eduplus.tn / password123');
+    console.log('');
+    console.log('📧 NEW GMAIL STUDENTS (password123):');
+    console.log('   Bac SE    : adam.benhajali , rim.chaabani , donia.ferchichi , lina.trabelsi @gmail.com');
+    console.log('              sami.gharbi , khalil.bouzid , ines.mansour , anis.slama @gmail.com');
+    console.log('   Collège   : leila.karoui , mehdi.nasri , sara.dridi @gmail.com');
+    console.log('   Primaire  : fatma.hamdi , omar.belkhir @gmail.com');
+    console.log('   Langues   : sofia.rodriguez , james.wilson @gmail.com');
+    console.log('   Background: ahmed.karray1 … chayma.ferchichi30 @gmail.com (30 students)');
     console.log('');
 }
 
