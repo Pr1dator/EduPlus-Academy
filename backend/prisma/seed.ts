@@ -110,8 +110,6 @@ async function main() {
         { id: 201, name: 'Mathématiques', category: 'COLLÈGE', icon: 'brain', description: 'Pack Collège — Mathématiques', price: 150 },
         { id: 202, name: 'Physique-Chimie', category: 'COLLÈGE', icon: 'bolt', description: 'Pack Collège — Physique-Chimie', price: 150 },
         { id: 203, name: 'SVT', category: 'COLLÈGE', icon: 'dna', description: 'Pack Collège — Sciences de la Vie et de la Terre', price: 150 },
-        { id: 204, name: 'Français', category: 'COLLÈGE', icon: 'book', description: 'Pack Collège — Français', price: 150 },
-        { id: 205, name: 'Anglais', category: 'COLLÈGE', icon: 'languages', description: 'Pack Collège — Anglais', price: 150 },
         // ── Primaire ──
         { id: 100, name: 'Arabe', category: 'PRIMARY', icon: 'book-open', description: 'Pack Primaire — Arabe', price: 120 },
         { id: 101, name: 'Mathématiques', category: 'PRIMARY', icon: 'brain', description: 'Pack Primaire — Mathématiques', price: 120 },
@@ -350,12 +348,12 @@ async function main() {
         { email: 'hatem.ferchichi13@gmail.com', fullName: 'Hatem Ferchichi', packIds: [301, 302], xp: 180, streak: 0 },
         // ── Collège (7) ──
         { email: 'amine.chaabani9@gmail.com', fullName: 'Amine Chaabani', packIds: [200, 201], xp: 280, streak: 2 },
-        { email: 'rania.mansour10@gmail.com', fullName: 'Rania Mansour', packIds: [202, 204], xp: 360, streak: 3 },
+        { email: 'rania.mansour10@gmail.com', fullName: 'Rania Mansour', packIds: [202], xp: 360, streak: 3 },
         { email: 'najla.bouzid12@gmail.com', fullName: 'Najla Bouzid', packIds: [200, 201, 202], xp: 740, streak: 6 },
-        { email: 'walid.amdouni15@gmail.com', fullName: 'Walid Amdouni', packIds: [200, 202, 204], xp: 460, streak: 2 },
-        { email: 'olfa.dridi22@gmail.com', fullName: 'Olfa Dridi', packIds: [201, 202, 204], xp: 340, streak: 2 },
-        { email: 'taher.karray23@gmail.com', fullName: 'Taher Karray', packIds: [201, 202, 204], xp: 580, streak: 3 },
-        { email: 'malek.belhaj27@gmail.com', fullName: 'Malek Belhaj', packIds: [200, 201, 205], xp: 660, streak: 3 },
+        { email: 'walid.amdouni15@gmail.com', fullName: 'Walid Amdouni', packIds: [200, 202], xp: 460, streak: 2 },
+        { email: 'olfa.dridi22@gmail.com', fullName: 'Olfa Dridi', packIds: [201, 202], xp: 340, streak: 2 },
+        { email: 'taher.karray23@gmail.com', fullName: 'Taher Karray', packIds: [201, 202], xp: 580, streak: 3 },
+        { email: 'malek.belhaj27@gmail.com', fullName: 'Malek Belhaj', packIds: [200, 201], xp: 660, streak: 3 },
         // ── Primaire (5) ──
         { email: 'adem.khaldi19@gmail.com', fullName: 'Adem Khaldi', packIds: [100, 101], xp: 230, streak: 1 },
         { email: 'ghofrane.mansour28@gmail.com', fullName: 'Ghofrane Mansour', packIds: [102, 103], xp: 200, streak: 1 },
@@ -560,8 +558,6 @@ async function main() {
     const grpColMath = await makeGroup('G1', lv7eme.id, 201);
     const grpColPC = await makeGroup('G1', lv8eme.id, 202);
     const grpColSVT = await makeGroup('G1', lv8eme.id, 203);
-    const grpColFr = await makeGroup('G1', lv8eme.id, 204);
-    const grpColAng = await makeGroup('G1', lv9eme.id, 205);
 
     // ── Primaire groups ──
     const lv4prim = levelMap.get('4ème Primaire');
@@ -576,9 +572,6 @@ async function main() {
     await prisma.group.update({ where: { id: grpColMath.id }, data: { students: { connect: [{ id: stLeila.id }] } } });
     await prisma.group.update({ where: { id: grpColPC.id }, data: { students: { connect: [{ id: stMehdiN.id }] } } });
     await prisma.group.update({ where: { id: grpColSVT.id }, data: { students: { connect: [{ id: stMehdiN.id }] } } });
-    await prisma.group.update({ where: { id: grpColFr.id }, data: { students: { connect: [{ id: stMehdiN.id }] } } });
-    // grpColAng uses lv9eme (school year) — Collège English is curriculum-based, NOT standalone language pack
-    await prisma.group.update({ where: { id: grpColAng.id }, data: { students: { connect: [{ id: stSaraDridi.id }] } } });
     // ── Primaire gmail students ──
     await prisma.group.update({ where: { id: grpPrimArabe.id }, data: { students: { connect: [{ id: stFatma.id }] } } });
     await prisma.group.update({ where: { id: grpPrimMath.id }, data: { students: { connect: [{ id: stFatma.id }] } } });
@@ -627,11 +620,11 @@ async function main() {
     // ── Background students — academic group connections + selectedLevelId ──
     // Language packs (400, 402, 403, 404) are handled per-student below
     const bgPackGroupMap: Record<number, any> = {
-        200: grpColArabe, 201: grpColMath, 202: grpColPC, 204: grpColFr, 205: grpColAng,
+        200: grpColArabe, 201: grpColMath, 202: grpColPC,
         100: grpPrimArabe, 101: grpPrimMath, 102: grpPrimFr, 103: grpPrimSci,
     };
     const bgPackLevelMap: Record<number, any> = {
-        200: lv7eme, 201: lv7eme, 202: lv8eme, 204: lv8eme, 205: lv9eme,
+        200: lv7eme, 201: lv7eme, 202: lv8eme,
         100: lv4prim, 101: lv4prim, 102: lv5prim, 103: lv5prim,
         301: lvBac, 302: lvBac, 303: lvBac, 305: lvBac,
     };
@@ -696,7 +689,8 @@ async function main() {
     // New Collège gmail students → their school year
     await prisma.user.update({ where: { id: stLeila.id }, data: { selectedLevelId: lv7eme.id } });
     await prisma.user.update({ where: { id: stMehdiN.id }, data: { selectedLevelId: lv8eme.id } });
-    await prisma.user.update({ where: { id: stSaraDridi.id }, data: { selectedLevelId: lv9eme.id } });
+    await prisma.user.update({ where: { id: stSaraDridi.id }, data: { selectedLevelId: lvAngA2.id, hasPassedPlacementTest: true } });
+    await prisma.group.update({ where: { id: grpEngA2.id }, data: { students: { connect: [{ id: stSaraDridi.id }] } } });
     // New Primaire gmail students
     await prisma.user.update({ where: { id: stFatma.id }, data: { selectedLevelId: lv4prim.id } });
     await prisma.user.update({ where: { id: stOmar.id }, data: { selectedLevelId: lv5prim.id } });
@@ -730,8 +724,8 @@ async function main() {
     for (const packId of [301, 302, 303, 305, 403]) {
         subs.push({ userId: stHamza.id, packId, type: 'GROUP', price: 150, status: 'ACTIVE' });
     }
-    // Aya: language packs (Anglais, Allemand, Espagnol, Italien) + Collège packs
-    const ayaPackIds = [400, 402, 403, 404, 201, 205];
+    // Aya: language packs (Anglais, Allemand, Espagnol, Italien) + Collège Math
+    const ayaPackIds = [400, 402, 403, 404, 201];
     for (const packId of ayaPackIds) {
         subs.push({ userId: stAya.id, packId, type: 'GROUP', price: 150, status: 'ACTIVE' });
     }
@@ -749,8 +743,8 @@ async function main() {
     for (const packId of [301, 302, 303, 305]) subs.push({ userId: stAnis.id, packId, type: 'GROUP', price: 150, status: 'ACTIVE' });
     // New Collège gmail students
     for (const packId of [200, 201]) subs.push({ userId: stLeila.id, packId, type: 'GROUP', price: 150, status: 'ACTIVE' });
-    for (const packId of [202, 203, 204]) subs.push({ userId: stMehdiN.id, packId, type: 'GROUP', price: 150, status: 'ACTIVE' });
-    subs.push({ userId: stSaraDridi.id, packId: 205, type: 'GROUP', price: 150, status: 'ACTIVE' });
+    for (const packId of [202, 203]) subs.push({ userId: stMehdiN.id, packId, type: 'GROUP', price: 150, status: 'ACTIVE' });
+    subs.push({ userId: stSaraDridi.id, packId: 400, type: 'INDIVIDUAL', price: 150, status: 'ACTIVE' });
     // New Primaire gmail students
     for (const packId of [100, 101]) subs.push({ userId: stFatma.id, packId, type: 'GROUP', price: 120, status: 'ACTIVE' });
     for (const packId of [102, 103]) subs.push({ userId: stOmar.id, packId, type: 'GROUP', price: 120, status: 'ACTIVE' });
@@ -1127,40 +1121,6 @@ async function main() {
             ],
         },
 
-        // ═════ Collège Français ═════
-        {
-            title: 'Français Collège — Grammaire et Littérature',
-            description: 'Conjugaison, syntaxe, analyse de texte littéraire et expression écrite. Programme tunisien Collège.',
-            thumbnailUrl: 'https://images.unsplash.com/photo-1455390582262-044cdead277a?w=800&q=80',
-            authorId: trKarim.id, subject: 'Français', type: CourseType.CLASS,
-            packId: 204, groupId: grpColFr.id, levelId: lv8eme.id,
-            modules: [
-                {
-                    title: 'Module 1 — Analyse de texte', order: 1,
-                    lessons: [
-                        { title: 'Le résumé et la problématique', type: LessonType.TEXT, order: 1, content: `L'analyse d'un texte littéraire commence par la lecture attentive. Identifier : le genre (poésie, théâtre, prose), le narrateur, les personnages, le cadre spatio-temporel, et le thème principal. La problématique doit interroger le texte sans le résumer. Exemple : « Comment l'auteur dénonce-t-il les inégalités sociales à travers le personnage de Jean ? »` },
-                        { title: 'Méthodologie — Analyser un texte littéraire', type: LessonType.TEXT, order: 2, content: "MÉTHODOLOGIE ANALYSE DE TEXTE — Collège TN\n\nÉTAPE 1 — Lecture et repérage\n  • Lire deux fois : d'abord globalement, puis attentivement.\n  • Identifier : genre (récit, poème, théâtre), époque, auteur.\n  • Souligner les mots importants et les figures de style.\n\nÉTAPE 2 — Situer le texte\n  • Contexte : Qui parle ? À qui ? Où ? Quand ?\n  • Thème principal vs thèmes secondaires.\n\nÉTAPE 3 — Analyser la forme\n  • Temps verbaux (présent de narration, imparfait, passé simple).\n  • Champs lexicaux dominants.\n  • Figures de style : métaphore, comparaison, personnification, hyperbole.\n\nÉTAPE 4 — Construire le commentaire\n  • Introduction : présenter l'auteur, l'œuvre, le passage et annoncer les axes.\n  • Développement (2 axes) : argument + citation + analyse.\n  • Conclusion : synthèse + ouverture.\n\nEXEMPLE DE FIGURE DE STYLE :\n  'La neige tombait comme un rideau de silence.' → Comparaison (comme) + métaphore du silence.\n  Effet : crée une atmosphère de calme et d'isolement." },
-                    ],
-                },
-            ],
-        },
-        // ═════ Collège Anglais ═════
-        {
-            title: 'English Collège — Communication Basics',
-            description: 'Introductory English for Collège students : greetings, daily routines, present simple and continuous, basic vocabulary.',
-            thumbnailUrl: 'https://images.unsplash.com/photo-1546410531-bb4caa6b424d?w=800&q=80',
-            authorId: trSarah.id, language: 'English', languageLevel: LanguageLevel.A2, type: CourseType.LANGUAGE,
-            packId: 205, groupId: grpColAng.id, levelId: lv9eme.id,
-            modules: [
-                {
-                    title: 'Module 1 — Daily life', order: 1,
-                    lessons: [
-                        { title: 'Present simple and routines', type: LessonType.TEXT, order: 1, content: `The present simple is used for habits and routines. Structure : subject + base verb (+s for he/she/it). Examples : I wake up at 7am. She goes to school by bus. Signal words : always, usually, sometimes, never. Daily routine vocabulary : wake up, brush teeth, have breakfast, go to school, do homework, watch TV, go to bed.` },
-                        { title: 'Vidéo — A day in Tunis', type: LessonType.VIDEO, order: 2, url: 'https://www.youtube.com/embed/Ks-_Mh1QhMc' },
-                    ],
-                },
-            ],
-        },
         // ═════ Primaire Arabe ═════
         {
             title: 'Arabe Primaire — Lecture et Écriture',
@@ -1351,8 +1311,8 @@ async function main() {
         { student: stAnis, packIds: [301, 302, 303, 305] },
         // New Collège gmail students
         { student: stLeila, packIds: [200, 201] },
-        { student: stMehdiN, packIds: [202, 203, 204] },
-        { student: stSaraDridi, packIds: [205] },
+        { student: stMehdiN, packIds: [202, 203] },
+        { student: stSaraDridi, packIds: [400] },
         // New Primaire gmail students
         { student: stFatma, packIds: [100, 101] },
         { student: stOmar, packIds: [102, 103] },
@@ -1370,7 +1330,7 @@ async function main() {
 
     // Aya enrolled in her language courses + Collège packs she subscribed to
     const ayaCourses = courses.filter((c: any) =>
-        [400, 402, 403, 404, 201, 205].includes(c.packId)
+        [400, 402, 403, 404, 201].includes(c.packId)
     );
     for (const co of ayaCourses) {
         enrollData.push({ userId: stAya.id, courseId: co.id, enrolledAt: daysAgo(30) });
@@ -1453,9 +1413,9 @@ async function main() {
     for (const l of pickRandom(bacCore, 0.25)) progressData.push({ userId: stAnis.id, lessonId: l.id, completedAt: daysAgo(rnd()) });
     const leilaL = getLessonsForPacks([200, 201]);
     for (const l of pickRandom(leilaL, 0.55)) progressData.push({ userId: stLeila.id, lessonId: l.id, completedAt: daysAgo(rnd()) });
-    const mehdiNL = getLessonsForPacks([202, 203, 204]);
+    const mehdiNL = getLessonsForPacks([202, 203]);
     for (const l of pickRandom(mehdiNL, 0.40)) progressData.push({ userId: stMehdiN.id, lessonId: l.id, completedAt: daysAgo(rnd()) });
-    const saraL = getLessonsForPacks([205]);
+    const saraL = getLessonsForPacks([400]);
     for (const l of pickRandom(saraL, 0.45)) progressData.push({ userId: stSaraDridi.id, lessonId: l.id, completedAt: daysAgo(rnd()) });
     const fatmaL = getLessonsForPacks([100, 101]);
     for (const l of pickRandom(fatmaL, 0.50)) progressData.push({ userId: stFatma.id, lessonId: l.id, completedAt: daysAgo(rnd()) });
