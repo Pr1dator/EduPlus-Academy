@@ -81,10 +81,15 @@ const PackSelection: React.FC<PackSelectionProps> = ({ onComplete, onBack }) => 
             'BACCALAURÉAT': 'Bac',
             'UNIVERSITÉ': 'Université'
         };
+        const catOrder = ['PRIMARY', 'COLLÈGE', 'SECOND', 'BAC_FRANÇAIS', 'BACCALAURÉAT', 'UNIVERSITÉ'];
+        const ordered = [
+            ...catOrder.filter(c => uniqueCats.includes(c)),
+            ...uniqueCats.filter(c => !catOrder.includes(c))
+        ];
 
-        return uniqueCats.map(cat => ({
+        return ordered.map(cat => ({
             id: cat,
-            label: labels[cat] || cat.charAt(0) + cat.slice(1).toLowerCase(),
+            label: labels[cat] || cat.charAt(0).toUpperCase() + cat.slice(1).toLowerCase().replace(/_/g, ' '),
             icon: icons[cat] || BookOpen
         }));
     }, [availableLevels]);
@@ -99,7 +104,9 @@ const PackSelection: React.FC<PackSelectionProps> = ({ onComplete, onBack }) => 
             'BACCALAURÉAT': 'Bac',
             'UNIVERSITÉ': 'Université'
         };
-        const catLabel = level ? (labels[level.category] || level.category) : 'Matières';
+        const catLabel = level
+            ? (labels[level.category] || level.category.charAt(0).toUpperCase() + level.category.slice(1).toLowerCase().replace(/_/g, ' '))
+            : 'Matières';
 
         return [
             { id: 'ACADEMIC', label: catLabel, icon: Brain, color: '#4F46E5' },

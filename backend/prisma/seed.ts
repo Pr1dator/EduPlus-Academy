@@ -41,6 +41,9 @@ async function main() {
     await prisma.module.deleteMany({});
     await prisma.course.deleteMany({});
     await prisma.userSubscription.deleteMany({});
+    // Language levels are renamed to English — delete old French-named ones so upsert creates fresh records
+    // Group has onDelete: Cascade from Level, so groups are also removed
+    await prisma.level.deleteMany({ where: { category: 'Language' } });
 
 
     // ═══════════════════════════════════════════════
@@ -61,24 +64,24 @@ async function main() {
         { name: '2ème Secondaire', order: 11, category: 'SECOND' },
         { name: '3ème Secondaire', order: 12, category: 'SECOND' },
         { name: 'Bac', order: 13, category: 'SECOND' },
-        { name: 'Anglais A1', order: 20, category: 'Language' },
-        { name: 'Anglais A2', order: 21, category: 'Language' },
-        { name: 'Anglais B1', order: 22, category: 'Language' },
-        { name: 'Anglais B2', order: 23, category: 'Language' },
-        { name: 'Anglais C1', order: 24, category: 'Language' },
-        { name: 'Anglais C2', order: 25, category: 'Language' },
-        { name: 'Français A2', order: 31, category: 'Language' },
-        { name: 'Français B1', order: 32, category: 'Language' },
-        { name: 'Français B2', order: 33, category: 'Language' },
-        { name: 'Allemand A1', order: 40, category: 'Language' },
-        { name: 'Allemand A2', order: 41, category: 'Language' },
-        { name: 'Allemand B1', order: 42, category: 'Language' },
-        { name: 'Espagnol A1', order: 50, category: 'Language' },
-        { name: 'Espagnol A2', order: 51, category: 'Language' },
-        { name: 'Espagnol B1', order: 52, category: 'Language' },
-        { name: 'Italien A1', order: 60, category: 'Language' },
-        { name: 'Italien A2', order: 61, category: 'Language' },
-        { name: 'Italien B1', order: 62, category: 'Language' },
+        { name: 'English A1', order: 20, category: 'Language' },
+        { name: 'English A2', order: 21, category: 'Language' },
+        { name: 'English B1', order: 22, category: 'Language' },
+        { name: 'English B2', order: 23, category: 'Language' },
+        { name: 'English C1', order: 24, category: 'Language' },
+        { name: 'English C2', order: 25, category: 'Language' },
+        { name: 'French A2', order: 31, category: 'Language' },
+        { name: 'French B1', order: 32, category: 'Language' },
+        { name: 'French B2', order: 33, category: 'Language' },
+        { name: 'German A1', order: 40, category: 'Language' },
+        { name: 'German A2', order: 41, category: 'Language' },
+        { name: 'German B1', order: 42, category: 'Language' },
+        { name: 'Spanish A1', order: 50, category: 'Language' },
+        { name: 'Spanish A2', order: 51, category: 'Language' },
+        { name: 'Spanish B1', order: 52, category: 'Language' },
+        { name: 'Italian A1', order: 60, category: 'Language' },
+        { name: 'Italian A2', order: 61, category: 'Language' },
+        { name: 'Italian B1', order: 62, category: 'Language' },
     ];
 
     const levelMap = new Map<string, any>();
@@ -411,11 +414,11 @@ async function main() {
     console.log(`  ✓ ${specs.length} spécialisations`);
 
     // ═══════════════════════════════════════════════
-    // 5. GROUPS — Bac SE classes (one per subject pack) + Anglais B2
+    // 5. GROUPS — Bac SE classes (one per subject pack) + English B2
     // ═══════════════════════════════════════════════
     console.log('👥 Seeding groups...');
     const lvBac = levelMap.get('Bac');
-    const lvAngB2 = levelMap.get('Anglais B2');
+    const lvAngB2 = levelMap.get('English B2');
 
     async function makeGroup(name: string, levelId: number, packId: number, capacity = 15) {
         return prisma.group.upsert({
@@ -430,10 +433,12 @@ async function main() {
     const grpSVT = await makeGroup('G1', lvBac.id, 303);
     const grpPhilo = await makeGroup('G1', lvBac.id, 305);
     const grpEng = await makeGroup('G1', lvAngB2.id, 400);
-    const lvGerB1 = levelMap.get('Allemand B1');
-    const lvEspA2 = levelMap.get('Espagnol A2');
-    const lvItaB1 = levelMap.get('Italien B1');
+    const grpEng2 = await makeGroup('G2', lvAngB2.id, 400);
+    const lvGerB1 = levelMap.get('German B1');
+    const lvEspA2 = levelMap.get('Spanish A2');
+    const lvItaB1 = levelMap.get('Italian B1');
     const grpGer = await makeGroup('G1', lvGerB1.id, 402);
+    const grpGer2 = await makeGroup('G2', lvGerB1.id, 402);
     const grpEsp = await makeGroup('G1', lvEspA2.id, 403);
     const grpIta = await makeGroup('G1', lvItaB1.id, 404);
 
@@ -496,7 +501,7 @@ async function main() {
             currentCount: 1,
         },
     });
-    console.log('  ✓ 8 groupes (Math, PC, SVT, Philo, Anglais B2, Allemand B1, Espagnol A2, Italien B1)');
+    console.log('  ✓ 10 groupes (Math, PC, SVT, Philo, English B2 G1+G2, German B1 G1+G2, Spanish A2, Italian B1)');
 
     // ── New Bac SE gmail students → Bac core groups ──
     const newBacList = [stAdam, stRim, stDonia, stLina, stSamiG, stKhalil, stInesM, stAnis];

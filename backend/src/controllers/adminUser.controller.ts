@@ -45,6 +45,7 @@ export const getAllUsers = async (req: AuthRequest, res: Response) => {
                 id: true,
                 fullName: true,
                 email: true,
+                avatar: true,
                 role: true,
                 createdAt: true,
                 isVerified: true,
@@ -120,9 +121,12 @@ export const adminUpdateUser = async (req: AuthRequest, res: Response) => {
 export const adminDeleteUser = async (req: AuthRequest, res: Response) => {
     try {
         const { id } = req.params;
-        await prisma.user.delete({
-            where: { id: parseInt(id as string) }
-        });
+        const userId = parseInt(id as string);
+
+        // LiveSession.trainer has no cascade — delete manually before user deletion
+        await prisma.liveSession.deleteMany({ where: { trainerId: userId } });
+
+        await prisma.user.delete({ where: { id: userId } });
 
         res.status(200).json({ status: 'success', message: 'User deleted successfully' });
     } catch (error) {

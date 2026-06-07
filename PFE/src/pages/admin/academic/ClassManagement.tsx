@@ -17,7 +17,8 @@ import {
     ChevronDown,
     BookOpen,
     Edit2,
-    ShieldCheck
+    ShieldCheck,
+    Layers
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import api from '../../../lib/api';
@@ -41,6 +42,8 @@ interface PackData {
     price: number;
     originalPrice?: number | null;
     durationMonths: number;
+    description?: string | null;
+    icon?: string | null;
 }
 
 interface TrainerData {
@@ -296,16 +299,16 @@ const StudentDetailModal = ({
     const getLanguageLevelInfo = (lvlName: string) => {
         const parts = lvlName.split(' ');
         if (parts.length >= 2) {
-            const lang = parts[0].toUpperCase(); // ANGLAIS, FRANÇAIS
-            const levelCode = parts[1]; // A1, A2...
+            const lang = parts[0].toUpperCase(); // ENGLISH, FRENCH, GERMAN…
+            const levelCode = parts[1]; // A1, A2…
 
-            // Map to database language names
+            // Map level name prefix → DB language code (supports both English and legacy French names)
             const dbLangMap: Record<string, string> = {
-                'ANGLAIS': 'ENGLISH',
-                'FRANÇAIS': 'FRENCH',
-                'ITALIEN': 'ITALIAN',
-                'ALLEMAND': 'GERMAN',
-                'ESPAGNOL': 'SPANISH'
+                'ENGLISH': 'ENGLISH', 'FRENCH': 'FRENCH', 'GERMAN': 'GERMAN',
+                'SPANISH': 'SPANISH', 'ITALIAN': 'ITALIAN',
+                // legacy French prefixes kept for backward compatibility
+                'ANGLAIS': 'ENGLISH', 'FRANÇAIS': 'FRENCH', 'ALLEMAND': 'GERMAN',
+                'ESPAGNOL': 'SPANISH', 'ITALIEN': 'ITALIAN',
             };
 
             if (dbLangMap[lang]) {
@@ -876,13 +879,22 @@ const StudentDetailModal = ({
 // Create Group Modal
 // ──────────────────────────────────────────────
 
-/** Langue levels (e.g. "Anglais B2") already imply the pack — match first word of level name to pack name. */
+/** Language levels (e.g. "English B2") already imply the pack — match first word of level name to pack name.
+ *  Pack names are in French ('Pack Anglais', etc.) so we map English prefixes to their French equivalents. */
 function getAutoLanguagePack(level: LevelData, allPacks: PackData[]): { id: number; name: string } | null {
     if (!isLanguageCategory(level.category)) return null;
     const prefix = level.name.trim().split(/\s+/)[0];
     if (!prefix) return null;
+    const englishToPackWord: Record<string, string> = {
+        'english': 'anglais', 'french': 'français', 'german': 'allemand',
+        'spanish': 'espagnol', 'italian': 'italien',
+        // legacy French prefixes pass through unchanged
+        'anglais': 'anglais', 'français': 'français', 'allemand': 'allemand',
+        'espagnol': 'espagnol', 'italien': 'italien',
+    };
+    const searchWord = englishToPackWord[prefix.toLowerCase()] ?? prefix.toLowerCase();
     const m = allPacks.find(
-        p => isLanguageCategory(p.category) && p.name.toLowerCase().includes(prefix.toLowerCase())
+        p => isLanguageCategory(p.category) && p.name.toLowerCase().includes(searchWord)
     );
     return m ? { id: m.id, name: m.name } : null;
 }
@@ -950,8 +962,8 @@ const CreateGroupModal = ({
                                 type="button"
                                 onClick={() => setGroupKind('COHORT')}
                                 className={`py-6 px-4 rounded-2xl border-2 text-left transition-all ${groupKind === 'COHORT'
-                                        ? 'border-riot-teal/60 bg-riot-teal/15 text-riot-teal shadow-lg shadow-riot-teal/10'
-                                        : 'border-divider-soft bg-divider-soft text-subtle hover:border-divider'
+                                    ? 'border-riot-teal/60 bg-riot-teal/15 text-riot-teal shadow-lg shadow-riot-teal/10'
+                                    : 'border-divider-soft bg-divider-soft text-subtle hover:border-divider'
                                     }`}
                             >
                                 <span className="text-sm font-black uppercase tracking-wider block">Cohorte</span>
@@ -961,8 +973,8 @@ const CreateGroupModal = ({
                                 type="button"
                                 onClick={() => setGroupKind('INDIVIDUAL')}
                                 className={`py-6 px-4 rounded-2xl border-2 text-left transition-all ${groupKind === 'INDIVIDUAL'
-                                        ? 'border-purple-500/60 bg-purple-500/15 text-purple-200 shadow-lg shadow-purple-500/10'
-                                        : 'border-divider-soft bg-divider-soft text-subtle hover:border-divider'
+                                    ? 'border-purple-500/60 bg-purple-500/15 text-purple-200 shadow-lg shadow-purple-500/10'
+                                    : 'border-divider-soft bg-divider-soft text-subtle hover:border-divider'
                                     }`}
                             >
                                 <span className="text-sm font-black uppercase tracking-wider block">Individuel</span>
@@ -1060,219 +1072,258 @@ const CreateGroupModal = ({
 
 
 // ──────────────────────────────────────────────
-// Manage Levels Modal
+// ──────────────────────────────────────────────
+// Shared category metadata (used by both modals)
+// ──────────────────────────────────────────────
+const CATEGORY_META: Record<string, { Icon: React.ComponentType<{ size?: number; className?: string }>; label: string; accent: string }> = {
+    'PRIMARY': { Icon: BookOpen, label: 'Primaire', accent: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' },
+    'COLLÈGE': { Icon: GraduationCap, label: 'Collège', accent: 'text-blue-400 bg-blue-500/10 border-blue-500/20' },
+    'SECOND': { Icon: GraduationCap, label: 'Secondaire', accent: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/20' },
+    'BAC_FRANÇAIS': { Icon: BookOpen, label: 'Bac Lettres', accent: 'text-violet-400 bg-violet-500/10 border-violet-500/20' },
+    'Language': { Icon: Globe, label: 'Langues', accent: 'text-amber-400 bg-amber-500/10 border-amber-500/20' },
+};
+const getCatMeta = (cat: string) =>
+    CATEGORY_META[cat] ?? { Icon: Package, label: cat, accent: 'text-subtle bg-elevated border-divider' };
+
+// ──────────────────────────────────────────────
+// Manage Levels Modal (redesigned — two-panel)
 // ──────────────────────────────────────────────
 const ManageLevelsModal = ({
-    levels,
-    onClose,
-    onRefresh
-}: {
-    levels: LevelData[];
-    onClose: () => void;
-    onRefresh: () => void;
-}) => {
-    const [category, setCategory] = useState('');
-    const [name, setName] = useState('');
-    const [filterText, setFilterText] = useState('');
-    const [activeFilterCategory, setActiveFilterCategory] = useState<string>('ALL');
+    levels, onClose, onRefresh
+}: { levels: LevelData[]; onClose: () => void; onRefresh: () => void }) => {
+    const [selectedCat, setSelectedCat] = useState<string | null>(null);
+    const [addingCat, setAddingCat] = useState(false);
+    const [newCatName, setNewCatName] = useState('');
+    const [virtualCats, setVirtualCats] = useState<string[]>([]);
+    const [levelName, setLevelName] = useState('');
+    const [levelOrder, setLevelOrder] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [editingLevelId, setEditingLevelId] = useState<number | null>(null);
-    const [editLevelName, setEditLevelName] = useState('');
-    const [showSuggestions, setShowSuggestions] = useState(false);
+    const [editingId, setEditingId] = useState<number | null>(null);
+    const [editName, setEditName] = useState('');
 
-    const existingCategories = Array.from(new Set(levels.map(l => l.category)));
+    const categoryCounts = useMemo(() => {
+        const m = new Map<string, number>();
+        levels.forEach(l => m.set(l.category, (m.get(l.category) || 0) + 1));
+        return m;
+    }, [levels]);
 
-    const handleCreateLevel = async () => {
-        if (!name || !category) {
-            toast.error("Veuillez remplir le nom et la catégorie.");
-            return;
-        }
+    const allCats = useMemo(
+        () => Array.from(new Set([...Array.from(categoryCounts.keys()), ...virtualCats])),
+        [categoryCounts, virtualCats]
+    );
+
+    const levelsInCat = useMemo(
+        () => selectedCat ? levels.filter(l => l.category === selectedCat).sort((a, b) => a.order - b.order) : [],
+        [levels, selectedCat]
+    );
+
+    const confirmNewCat = () => {
+        const name = newCatName.trim().toUpperCase().replace(/\s+/g, '_');
+        if (!name) return;
+        if (!allCats.includes(name)) setVirtualCats(v => [...v, name]);
+        setSelectedCat(name);
+        setAddingCat(false);
+        setNewCatName('');
+    };
+
+    const handleAddLevel = async () => {
+        if (!levelName.trim() || !selectedCat) { toast.error('Remplissez le nom du niveau.'); return; }
+        setIsSubmitting(true);
         try {
-            setIsSubmitting(true);
-            await api.post('/classes', { name, category, order: 0 });
-            toast.success("Niveau ajouté avec succès");
-            setName('');
+            await api.post('/classes', { name: levelName.trim(), category: selectedCat, order: Number(levelOrder) || 0 });
+            toast.success('Niveau ajouté');
+            setLevelName('');
+            setLevelOrder('');
             onRefresh();
         } catch (e: unknown) {
             const err = e as { response?: { data?: { message?: string } } };
-            toast.error(err.response?.data?.message || "Erreur lors de l'ajout du niveau");
-        } finally {
-            setIsSubmitting(false);
-        }
+            toast.error(err?.response?.data?.message || 'Erreur');
+        } finally { setIsSubmitting(false); }
     };
 
-    const handleUpdateLevel = async (id: number) => {
+    const handleUpdate = async (id: number) => {
+        if (!editName.trim()) return;
         try {
-            await api.patch(`/classes/${id}`, { name: editLevelName });
-            toast.success("Niveau mis à jour");
-            setEditingLevelId(null);
+            await api.patch(`/classes/${id}`, { name: editName.trim() });
+            toast.success('Modifié');
+            setEditingId(null);
             onRefresh();
-        } catch {
-            toast.error("Erreur de mise à jour");
-        }
+        } catch { toast.error('Erreur de mise à jour'); }
     };
 
-    const handleDeleteLevel = async (id: number) => {
-        if (!window.confirm("Voulez-vous vraiment supprimer ce niveau ?")) return;
+    const handleDelete = async (id: number, name: string) => {
+        if (!window.confirm(`Supprimer le niveau "${name}" ?`)) return;
         try {
             await api.delete(`/classes/${id}`);
-            toast.success("Niveau supprimé");
+            toast.success('Supprimé');
             onRefresh();
         } catch (e: unknown) {
             const err = e as { response?: { data?: { message?: string } } };
-            toast.error(err.response?.data?.message || "Erreur de suppression");
+            toast.error(err?.response?.data?.message || 'Erreur de suppression');
         }
     };
 
     return (
         <div className="fixed inset-0 z-[150] flex items-center justify-center p-4">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                onClick={onClose} className="absolute inset-0 bg-overlay/60 backdrop-blur-md" />
             <motion.div
-                initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                onClick={onClose}
-                className="absolute inset-0 bg-overlay/60 backdrop-blur-md"
-            />
-            <motion.div
-                initial={{ opacity: 0, scale: 0.95, y: 20 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                className="relative w-full max-w-5xl bg-card border border-divider rounded-[2rem] p-8 shadow-2xl overflow-y-auto max-h-[90vh]"
+                initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }}
+                className="relative w-full max-w-5xl bg-card border border-divider rounded-[2rem] shadow-2xl overflow-hidden flex flex-col"
+                style={{ maxHeight: '88vh' }}
             >
-                <div className="flex items-center justify-between mb-6">
-                    <h3 className="text-2xl font-black text-heading">Gérer les Niveaux</h3>
-                    <button onClick={onClose} className="p-2 rounded-xl bg-card hover:bg-elevated text-body transition-colors">
-                        <X size={20} />
-                    </button>
+                {/* Header */}
+                <div className="flex items-center justify-between px-8 py-5 border-b border-divider shrink-0">
+                    <div className="flex items-center gap-4">
+                        <div className="w-10 h-10 rounded-2xl bg-riot-teal/10 border border-riot-teal/20 flex items-center justify-center">
+                            <Layers size={18} className="text-riot-teal" />
+                        </div>
+                        <div>
+                            <h3 className="text-xl font-black text-heading">Gérer les Niveaux</h3>
+                            <p className="text-xs text-subtle mt-0.5">Catégories et niveaux académiques / linguistiques</p>
+                        </div>
+                    </div>
+                    <button onClick={onClose} className="p-2 rounded-xl hover:bg-elevated text-subtle transition-colors"><X size={20} /></button>
                 </div>
 
-                {/* Add New Level Form */}
-                <div className="bg-divider-soft border border-divider p-5 rounded-2xl mb-8 space-y-4">
-                    <h4 className="text-sm font-bold text-heading">Ajouter un nouveau niveau (ou Catégorie)</h4>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="relative flex flex-col justify-center">
-                            <input
-                                type="text"
-                                placeholder="Catégorie (Existante ou Nouvelle)"
-                                value={category}
-                                onChange={e => { setCategory(e.target.value); setShowSuggestions(true); }}
-                                onFocus={() => setShowSuggestions(true)}
-                                onBlur={() => setTimeout(() => setShowSuggestions(false), 200)}
-                                className="bg-card w-full border border-divider rounded-xl px-4 py-2 text-sm text-heading outline-none focus:border-brand-primary"
-                            />
-                            {showSuggestions && existingCategories.filter(c => typeof c === 'string' && c.toLowerCase().includes(category.toLowerCase())).length > 0 && (
-                                <div className="absolute top-full left-0 right-0 mt-2 bg-elevated border border-divider rounded-xl shadow-2xl z-50 overflow-hidden max-h-48 overflow-y-auto">
-                                    {existingCategories.filter(c => typeof c === 'string' && c.toLowerCase().includes(category.toLowerCase())).map(cat => (
-                                        <div
-                                            key={cat as string}
-                                            className="px-4 py-3 text-sm text-heading hover:bg-divider transition-colors cursor-pointer"
-                                            onMouseDown={() => { setCategory(cat as string); setShowSuggestions(false); }}
+                {/* Two-column body */}
+                <div className="flex flex-1 overflow-hidden">
+
+                    {/* ── Left: Category sidebar ── */}
+                    <div className="w-60 shrink-0 border-r border-divider flex flex-col bg-elevated/20">
+                        <p className="text-[10px] font-black text-subtle uppercase tracking-[0.2em] px-5 pt-5 pb-3">Catégories</p>
+                        <div className="flex-1 overflow-y-auto space-y-1 px-3">
+                            {allCats.map(cat => {
+                                const { Icon, label, accent } = getCatMeta(cat);
+                                const count = categoryCounts.get(cat) || 0;
+                                const isActive = selectedCat === cat;
+                                return (
+                                    <button
+                                        key={cat}
+                                        onClick={() => setSelectedCat(isActive ? null : cat)}
+                                        className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition-all border ${isActive ? `${accent} shadow-sm` : 'text-body hover:bg-elevated border-transparent'}`}
+                                    >
+                                        <Icon size={14} className={isActive ? '' : 'text-subtle'} />
+                                        <span className="flex-1 text-left uppercase tracking-wide truncate">{label}</span>
+                                        <span className={`text-[10px] font-black px-1.5 py-0.5 rounded-md ${isActive ? 'bg-black/10' : 'bg-elevated text-subtle'}`}>
+                                            {count}
+                                        </span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+
+                        {/* New category form */}
+                        <div className="p-3 border-t border-divider mt-1">
+                            {addingCat ? (
+                                <div className="space-y-2">
+                                    <input
+                                        autoFocus type="text" placeholder="Ex: TERMINALE"
+                                        value={newCatName} onChange={e => setNewCatName(e.target.value)}
+                                        onKeyDown={e => { if (e.key === 'Enter') confirmNewCat(); if (e.key === 'Escape') { setAddingCat(false); setNewCatName(''); } }}
+                                        className="w-full bg-card border border-divider rounded-xl px-3 py-2 text-sm text-heading outline-none focus:border-riot-teal"
+                                    />
+                                    <div className="flex gap-2">
+                                        <button onClick={confirmNewCat} className="flex-1 py-1.5 rounded-xl bg-riot-teal/10 hover:bg-riot-teal/20 text-riot-teal text-xs font-black uppercase border border-riot-teal/30 transition-colors">Créer</button>
+                                        <button onClick={() => { setAddingCat(false); setNewCatName(''); }} className="px-3 py-1.5 rounded-xl hover:bg-elevated text-subtle border border-divider transition-colors"><X size={13} /></button>
+                                    </div>
+                                </div>
+                            ) : (
+                                <button
+                                    onClick={() => setAddingCat(true)}
+                                    className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl border border-dashed border-divider hover:border-riot-teal/40 hover:text-riot-teal text-subtle text-xs font-black uppercase tracking-widest transition-all"
+                                >
+                                    <Plus size={13} /> Nouvelle Catégorie
+                                </button>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* ── Right: Level list ── */}
+                    <div className="flex-1 flex flex-col overflow-hidden">
+                        {!selectedCat ? (
+                            <div className="flex-1 flex flex-col items-center justify-center text-center p-10 gap-4">
+                                <div className="w-16 h-16 rounded-3xl bg-elevated border border-divider flex items-center justify-center">
+                                    <Layers size={28} className="text-subtle/40" />
+                                </div>
+                                <div>
+                                    <p className="text-heading font-bold">Sélectionnez une catégorie</p>
+                                    <p className="text-subtle text-sm mt-1 max-w-xs">Cliquez sur une catégorie à gauche pour voir ses niveaux, ou créez-en une nouvelle.</p>
+                                </div>
+                            </div>
+                        ) : (
+                            <>
+                                {/* Category header */}
+                                <div className="flex items-center gap-3 px-6 py-4 border-b border-divider shrink-0">
+                                    {(() => { const { Icon, accent } = getCatMeta(selectedCat); return <Icon size={15} className={accent.split(' ')[0]} />; })()}
+                                    <span className="font-black text-heading text-sm uppercase tracking-widest">{getCatMeta(selectedCat).label}</span>
+                                    <span className="text-xs text-subtle ml-1">— {levelsInCat.length} niveau{levelsInCat.length !== 1 ? 'x' : ''}</span>
+                                </div>
+
+                                {/* Quick-add form */}
+                                <div className="px-6 py-4 bg-elevated/20 border-b border-divider/50 shrink-0">
+                                    <p className="text-[10px] font-black text-subtle uppercase tracking-[0.15em] mb-3">+ Ajouter un niveau</p>
+                                    <div className="flex items-center gap-3">
+                                        <input
+                                            type="text" placeholder="Nom du niveau  (ex: English B1, Bac SE…)"
+                                            value={levelName} onChange={e => setLevelName(e.target.value)}
+                                            onKeyDown={e => e.key === 'Enter' && handleAddLevel()}
+                                            className="flex-1 bg-card border border-divider rounded-xl px-4 py-2.5 text-sm text-heading outline-none focus:border-riot-teal transition-colors"
+                                        />
+                                        <input
+                                            type="number" placeholder="Ordre"
+                                            value={levelOrder} onChange={e => setLevelOrder(e.target.value)}
+                                            className="w-20 bg-card border border-divider rounded-xl px-3 py-2.5 text-sm text-heading outline-none focus:border-riot-teal text-center"
+                                        />
+                                        <button
+                                            onClick={handleAddLevel} disabled={isSubmitting}
+                                            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-riot-teal text-black text-xs font-black uppercase tracking-widest hover:bg-riot-teal/90 shadow-md shadow-riot-teal/20 transition-all disabled:opacity-50"
                                         >
-                                            {cat as string}
+                                            {isSubmitting ? <Loader2 size={14} className="animate-spin" /> : <><Plus size={13} /> Ajouter</>}
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {/* Level rows */}
+                                <div className="flex-1 overflow-y-auto p-5 space-y-2">
+                                    {levelsInCat.length === 0 ? (
+                                        <div className="text-center py-12">
+                                            <p className="text-subtle text-sm">Aucun niveau dans cette catégorie.</p>
+                                            <p className="text-subtle/50 text-xs mt-1">Saisissez le premier niveau ci-dessus.</p>
+                                        </div>
+                                    ) : levelsInCat.map((l, i) => (
+                                        <div key={l.id} className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-card border border-divider hover:border-riot-teal/20 transition-all group">
+                                            <span className="w-6 h-6 rounded-lg bg-elevated border border-divider flex items-center justify-center text-[10px] font-black text-subtle shrink-0">{i + 1}</span>
+                                            {editingId === l.id ? (
+                                                <input
+                                                    autoFocus type="text" value={editName}
+                                                    onChange={e => setEditName(e.target.value)}
+                                                    onKeyDown={e => { if (e.key === 'Enter') handleUpdate(l.id); if (e.key === 'Escape') setEditingId(null); }}
+                                                    className="flex-1 bg-elevated border border-riot-teal/40 rounded-xl px-3 py-1.5 text-sm text-heading outline-none"
+                                                />
+                                            ) : (
+                                                <span className="flex-1 font-bold text-heading text-sm">{l.name}</span>
+                                            )}
+                                            <span className="text-[10px] text-subtle/40 font-medium hidden group-hover:block">#{l.order}</span>
+                                            <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                                {editingId === l.id ? (
+                                                    <>
+                                                        <button onClick={() => handleUpdate(l.id)} className="p-1.5 rounded-lg bg-riot-teal/10 hover:bg-riot-teal/20 text-riot-teal border border-riot-teal/20 transition-colors"><ShieldCheck size={13} /></button>
+                                                        <button onClick={() => setEditingId(null)} className="p-1.5 rounded-lg hover:bg-elevated text-subtle transition-colors"><X size={13} /></button>
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <button onClick={() => { setEditingId(l.id); setEditName(l.name); }} className="p-1.5 rounded-lg hover:bg-elevated text-subtle hover:text-heading transition-colors"><Edit2 size={13} /></button>
+                                                        <button onClick={() => handleDelete(l.id, l.name)} className="p-1.5 rounded-lg hover:bg-red-500/10 text-subtle hover:text-red-400 transition-colors"><Trash2 size={13} /></button>
+                                                    </>
+                                                )}
+                                            </div>
                                         </div>
                                     ))}
                                 </div>
-                            )}
-                        </div>
-                        <div className="flex gap-2">
-                            <input
-                                type="text"
-                                placeholder="Nom du Niveau (ex: 5ème)"
-                                value={name}
-                                onChange={e => setName(e.target.value)}
-                                className="bg-card flex-1 border border-divider rounded-xl px-4 py-2 text-sm text-heading outline-none focus:border-brand-primary"
-                            />
-                            <button
-                                onClick={handleCreateLevel}
-                                disabled={isSubmitting}
-                                className="flex-1 rounded-xl bg-riot-teal/10 hover:bg-riot-teal/20 border border-riot-teal/30 text-riot-teal text-xs font-bold uppercase transition-colors"
-                            >
-                                {isSubmitting ? <Loader2 size={16} className="animate-spin mx-auto" /> : "Ajouter"}
-                            </button>
-                        </div>
+                            </>
+                        )}
                     </div>
-                </div>
-
-                {/* List Existing Levels */}
-                <h4 className="text-sm font-bold text-heading mb-4">Niveaux Existants</h4>
-                <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4 mb-6 bg-card border border-divider p-2 rounded-2xl">
-                    <div className="flex flex-wrap items-center gap-2">
-                        <button
-                            onClick={() => setActiveFilterCategory('ALL')}
-                            className={`px-4 py-2 rounded-xl text-xs font-bold uppercase transition-colors flex items-center gap-2 ${activeFilterCategory === 'ALL'
-                                    ? 'bg-brand-primary text-white shadow-lg shadow-brand-primary/20'
-                                    : 'bg-card border border-divider text-subtle hover:bg-brand-primary/10 hover:text-brand-primary'
-                                }`}
-                        >
-                            <Filter size={14} /> TOUT
-                        </button>
-                        {existingCategories.map(cat => (
-                            <button
-                                key={cat as string}
-                                onClick={() => setActiveFilterCategory(cat as string)}
-                                className={`px-4 py-2 rounded-xl text-xs font-bold uppercase transition-colors ${activeFilterCategory === (cat as string)
-                                        ? 'bg-brand-primary text-white shadow-lg shadow-brand-primary/20'
-                                        : 'bg-card border border-divider text-subtle hover:bg-brand-primary/10 hover:text-brand-primary'
-                                    }`}
-                            >
-                                {cat as string}
-                            </button>
-                        ))}
-                    </div>
-                    <div className="relative w-full xl:w-64 shrink-0">
-                        <input
-                            type="text"
-                            placeholder="Rechercher un niveau..."
-                            value={filterText}
-                            onChange={(e) => setFilterText(e.target.value)}
-                            className="bg-card w-full border border-divider rounded-xl px-4 py-2 pr-10 text-sm text-heading outline-none focus:border-brand-primary"
-                        />
-                        <Search className="absolute right-3 top-1/2 -translate-y-1/2 text-subtle" size={16} />
-                    </div>
-                </div>
-                <div className="space-y-3 max-h-[400px] overflow-y-auto pr-2 scrollbar-thin">
-                    {levels.filter(l => {
-                        const matchesSearch = l.name.toLowerCase().includes(filterText.toLowerCase()) || l.category.toLowerCase().includes(filterText.toLowerCase());
-                        const matchesCat = activeFilterCategory === 'ALL' || l.category === activeFilterCategory;
-                        return matchesSearch && matchesCat;
-                    }).map(l => (
-                        <div key={l.id} className="flex justify-between items-center p-4 rounded-xl bg-card border border-divider hover:border-brand-primary/30 transition-colors">
-                            <div className="flex-1 mr-4">
-                                {editingLevelId === l.id ? (
-                                    <input
-                                        autoFocus
-                                        type="text"
-                                        value={editLevelName}
-                                        onChange={e => setEditLevelName(e.target.value)}
-                                        onKeyDown={e => e.key === 'Enter' && handleUpdateLevel(l.id)}
-                                        onBlur={() => setEditingLevelId(null)}
-                                        className="bg-divider-soft border border-riot-teal/30 rounded-lg px-3 py-1.5 text-heading outline-none w-full"
-                                    />
-                                ) : (
-                                    <>
-                                        <p className="font-bold text-heading text-lg">{l.name}</p>
-                                        <p className="text-[10px] uppercase font-black text-subtle tracking-widest mt-1">{l.category}</p>
-                                    </>
-                                )}
-                            </div>
-                            <div className="flex items-center gap-2">
-                                <button
-                                    onClick={() => {
-                                        setEditingLevelId(l.id);
-                                        setEditLevelName(l.name);
-                                    }}
-                                    className="flex items-center gap-2 px-3 py-2 text-riot-teal hover:bg-riot-teal/10 rounded-lg transition-all border border-transparent hover:border-riot-teal/30 group/btn"
-                                >
-                                    <Edit2 size={14} />
-                                    <span className="text-[10px] font-black uppercase tracking-widest">Modifier</span>
-                                </button>
-                                <button
-                                    onClick={() => handleDeleteLevel(l.id)}
-                                    className="p-2 text-red-500 hover:bg-red-500/10 rounded-lg transition-colors border border-transparent hover:border-red-500/30"
-                                >
-                                    <Trash2 size={16} />
-                                </button>
-                            </div>
-                        </div>
-                    ))}
                 </div>
             </motion.div>
         </div>
@@ -1280,281 +1331,345 @@ const ManageLevelsModal = ({
 };
 
 // ──────────────────────────────────────────────
-// Manage Packs Modal
+// Pack icon helper
+// ──────────────────────────────────────────────
+const PACK_ICONS: Record<string, string> = {
+    brain: '🧠', bolt: '⚡', dna: '🧬', feather: '📝',
+    book: '📖', 'book-open': '📚', microscope: '🔬',
+    languages: '🌍', code: '💻', art: '🎨', music: '🎵', science: '🔭',
+};
+const getPackEmoji = (icon?: string | null) => (icon ? PACK_ICONS[icon] ?? '📦' : '📦');
+
+// ──────────────────────────────────────────────
+// Manage Packs Modal (redesigned — full CRUD)
 // ──────────────────────────────────────────────
 const ManagePacksModal = ({
-    packs,
-    levels,
-    onClose,
-    onRefresh
-}: {
-    packs: PackData[];
-    levels: LevelData[];
-    onClose: () => void;
-    onRefresh: () => void;
-}) => {
-    const [category, setCategory] = useState('');
-    const [name, setName] = useState('');
-    const [price, setPrice] = useState<number>(150);
-    const [originalPrice, setOriginalPrice] = useState<number | string>('');
-    const [durationMonths, setDurationMonths] = useState<number>(1);
-    const [filterText, setFilterText] = useState('');
-    const [activeFilterCategory, setActiveFilterCategory] = useState<string>('ALL');
+    packs, levels, onClose, onRefresh
+}: { packs: PackData[]; levels: LevelData[]; onClose: () => void; onRefresh: () => void }) => {
+    const [activeCat, setActiveCat] = useState<string>('ALL');
+    const [showAddForm, setShowAddForm] = useState(false);
+    const [form, setForm] = useState({ name: '', category: '', description: '', icon: '', price: '150', originalPrice: '', durationMonths: '1' });
+    const [customCatInput, setCustomCatInput] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [editingPackId, setEditingPackId] = useState<number | null>(null);
-    const [editPackData, setEditPackData] = useState({ price: 0, originalPrice: 0 as number | null });
-    const [showSuggestions, setShowSuggestions] = useState(false);
+    const [editingId, setEditingId] = useState<number | null>(null);
+    const [editForm, setEditForm] = useState({ name: '', description: '', category: '', icon: '', price: '', originalPrice: '', durationMonths: '' });
+    const [filterText, setFilterText] = useState('');
 
-    const existingCategories = Array.from(new Set(levels.map(l => l.category)));
+    const allPackCats = useMemo(() => Array.from(new Set(packs.map(p => p.category))), [packs]);
+    const allCatsForSelect = useMemo(
+        () => Array.from(new Set([...allPackCats, ...levels.map(l => l.category)])),
+        [allPackCats, levels]
+    );
 
-    const handleCreatePack = async () => {
-        if (!name || !category) {
-            toast.error("Veuillez remplir le nom et la catégorie.");
-            return;
-        }
+    const filteredPacks = useMemo(() => packs.filter(p => {
+        const matchesCat = activeCat === 'ALL' || p.category === activeCat;
+        const matchesSearch = !filterText || p.name.toLowerCase().includes(filterText.toLowerCase());
+        return matchesCat && matchesSearch;
+    }), [packs, activeCat, filterText]);
+
+    const resetForm = () => {
+        setForm({ name: '', category: '', description: '', icon: '', price: '150', originalPrice: '', durationMonths: '1' });
+        setCustomCatInput('');
+    };
+
+    const handleCreate = async () => {
+        const finalCat = form.category === '__custom'
+            ? customCatInput.trim().toUpperCase().replace(/\s+/g, '_')
+            : form.category.trim();
+        if (!form.name.trim() || !finalCat) { toast.error('Nom et catégorie requis.'); return; }
+        setIsSubmitting(true);
         try {
-            setIsSubmitting(true);
-            await api.post('/packs', { name, category, price, originalPrice: originalPrice || null, durationMonths });
-            toast.success("Pack ajouté avec succès");
-            setName('');
+            await api.post('/packs', {
+                name: form.name.trim(), category: finalCat,
+                description: form.description.trim() || null,
+                icon: form.icon.trim() || null,
+                price: parseFloat(form.price) || 150,
+                originalPrice: form.originalPrice ? parseFloat(form.originalPrice) : null,
+                durationMonths: parseInt(form.durationMonths) || 1,
+            });
+            toast.success('Pack créé avec succès');
+            resetForm();
+            setShowAddForm(false);
             onRefresh();
         } catch (e: unknown) {
             const err = e as { response?: { data?: { message?: string } } };
-            toast.error(err.response?.data?.message || "Erreur lors de l'ajout du pack");
-        } finally {
-            setIsSubmitting(false);
-        }
+            toast.error(err?.response?.data?.message || 'Erreur');
+        } finally { setIsSubmitting(false); }
     };
 
-    const handleUpdatePack = async (id: number) => {
+    const handleUpdate = async (id: number) => {
         try {
             await api.patch(`/packs/${id}`, {
-                price: editPackData.price,
-                originalPrice: editPackData.originalPrice || null
+                name: editForm.name || undefined,
+                description: editForm.description || null,
+                category: editForm.category || undefined,
+                icon: editForm.icon || null,
+                price: editForm.price ? parseFloat(editForm.price) : undefined,
+                originalPrice: editForm.originalPrice ? parseFloat(editForm.originalPrice) : null,
+                durationMonths: editForm.durationMonths ? parseInt(editForm.durationMonths) : undefined,
             });
-            toast.success("Pack mis à jour");
-            setEditingPackId(null);
+            toast.success('Pack mis à jour');
+            setEditingId(null);
             onRefresh();
-        } catch {
-            toast.error("Erreur de mise à jour");
-        }
+        } catch { toast.error('Erreur de mise à jour'); }
     };
 
-    const handleDeletePack = async (id: number) => {
-        if (!window.confirm("Voulez-vous vraiment supprimer ce pack ?")) return;
+    const handleDelete = async (id: number, name: string) => {
+        if (!window.confirm(`Supprimer le pack "${name}" ?`)) return;
         try {
             await api.delete(`/packs/${id}`);
-            toast.success("Pack supprimé");
+            toast.success('Pack supprimé');
             onRefresh();
         } catch (e: unknown) {
             const err = e as { response?: { data?: { message?: string } } };
-            toast.error(err.response?.data?.message || "Erreur de suppression");
+            toast.error(err?.response?.data?.message || 'Erreur de suppression');
         }
     };
 
     return (
         <div className="fixed inset-0 z-[150] flex items-center justify-center p-4">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                onClick={onClose} className="absolute inset-0 bg-overlay/60 backdrop-blur-md" />
             <motion.div
-                initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                onClick={onClose}
-                className="absolute inset-0 bg-overlay/60 backdrop-blur-md"
-            />
-            <motion.div
-                initial={{ opacity: 0, scale: 0.95, y: 20 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                className="relative w-full max-w-6xl bg-card border border-divider rounded-[2rem] p-8 shadow-2xl overflow-y-auto max-h-[90vh]"
+                initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }}
+                className="relative w-full max-w-6xl bg-card border border-divider rounded-[2rem] shadow-2xl overflow-hidden flex flex-col"
+                style={{ maxHeight: '90vh' }}
             >
-                <div className="flex items-center justify-between mb-6">
-                    <h3 className="text-2xl font-black text-heading">Gérer les Matières</h3>
-                    <button onClick={onClose} className="p-2 rounded-xl bg-card hover:bg-elevated text-body transition-colors">
-                        <X size={20} />
-                    </button>
-                </div>
-
-                {/* Add New Pack Form */}
-                <div className="bg-divider-soft border border-divider p-5 rounded-2xl mb-8 space-y-4">
-                    <h4 className="text-sm font-bold text-heading">Ajouter un nouveau pack</h4>
-                    <div className="grid grid-cols-1 md:grid-cols-6 gap-4">
-                        <div className="relative col-span-2">
-                            <input
-                                type="text"
-                                placeholder="Catégorie"
-                                value={category}
-                                onChange={e => { setCategory(e.target.value); setShowSuggestions(true); }}
-                                onFocus={() => setShowSuggestions(true)}
-                                onBlur={() => setTimeout(() => setShowSuggestions(false), 200)}
-                                className="bg-card w-full border border-divider rounded-xl px-4 py-2 text-sm text-heading outline-none focus:border-brand-primary"
-                            />
-                            {showSuggestions && existingCategories.filter(c => typeof c === 'string' && c.toLowerCase().includes(category.toLowerCase())).length > 0 && (
-                                <div className="absolute top-full left-0 right-0 mt-2 bg-elevated border border-divider rounded-xl shadow-2xl z-50 overflow-hidden max-h-48 overflow-y-auto">
-                                    {existingCategories.filter(c => typeof c === 'string' && c.toLowerCase().includes(category.toLowerCase())).map(cat => (
-                                        <div
-                                            key={cat as string}
-                                            className="px-4 py-3 text-sm text-heading hover:bg-divider transition-colors cursor-pointer"
-                                            onMouseDown={() => { setCategory(cat as string); setShowSuggestions(false); }}
-                                        >
-                                            {cat as string}
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
+                {/* Header */}
+                <div className="flex items-center justify-between px-8 py-5 border-b border-divider shrink-0">
+                    <div className="flex items-center gap-4">
+                        <div className="w-10 h-10 rounded-2xl bg-riot-gold/10 border border-riot-gold/20 flex items-center justify-center">
+                            <Package size={18} className="text-riot-gold" />
                         </div>
-                        <input
-                            type="text"
-                            placeholder="Nom (ex: Pack Math)"
-                            value={name}
-                            onChange={e => setName(e.target.value)}
-                            className="bg-card col-span-2 border border-divider rounded-xl px-4 py-2 text-sm text-heading outline-none focus:border-brand-primary"
-                        />
-                        <input
-                            type="number"
-                            placeholder="Prix (TND)"
-                            value={price}
-                            onChange={e => setPrice(parseFloat(e.target.value) || 0)}
-                            className="bg-card border border-divider rounded-xl px-4 py-2 text-sm text-heading outline-none focus:border-brand-primary"
-                        />
-                        <div className="flex gap-2">
-                            <input
-                                type="number"
-                                placeholder="Prix Original (Promo)"
-                                value={originalPrice}
-                                onChange={e => setOriginalPrice(e.target.value)}
-                                className="bg-card w-full border border-divider rounded-xl px-4 py-2 text-sm text-heading outline-none focus:border-brand-primary"
-                            />
-                            <input
-                                type="number"
-                                placeholder="Heures"
-                                value={durationMonths}
-                                onChange={e => setDurationMonths(parseInt(e.target.value) || 0)}
-                                className="bg-card w-full border border-divider rounded-xl px-2 py-2 text-sm text-heading outline-none focus:border-brand-primary"
-                            />
+                        <div>
+                            <h3 className="text-xl font-black text-heading">Gérer les Matières / Packs</h3>
+                            <p className="text-xs text-subtle mt-0.5">{packs.length} packs — prix, descriptions, icônes</p>
                         </div>
                     </div>
-                    <div className="flex justify-end">
-                        <button
-                            onClick={handleCreatePack}
-                            disabled={isSubmitting}
-                            className="px-6 py-2 rounded-xl bg-riot-teal/10 hover:bg-riot-teal/20 border border-riot-teal/30 text-riot-teal text-xs font-bold uppercase transition-colors"
+                    <div className="flex items-center gap-3">
+                        <motion.button
+                            whileTap={{ scale: 0.97 }}
+                            onClick={() => { setShowAddForm(v => !v); if (showAddForm) resetForm(); }}
+                            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest border transition-all ${showAddForm ? 'bg-riot-gold/15 text-riot-gold border-riot-gold/40' : 'bg-elevated hover:bg-divider text-subtle border-divider'}`}
                         >
-                            {isSubmitting ? <Loader2 size={16} className="animate-spin mx-auto" /> : "Ajouter le Pack"}
-                        </button>
+                            <Plus size={14} /> Nouveau Pack
+                        </motion.button>
+                        <button onClick={onClose} className="p-2 rounded-xl hover:bg-elevated text-subtle transition-colors"><X size={20} /></button>
                     </div>
                 </div>
 
-                {/* List Existing Packs */}
-                <h4 className="text-sm font-bold text-heading mb-4">Packs Existants</h4>
-                <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4 mb-6 bg-card border border-divider p-2 rounded-2xl">
-                    <div className="flex flex-wrap items-center gap-2">
-                        <button
-                            onClick={() => setActiveFilterCategory('ALL')}
-                            className={`px-4 py-2 rounded-xl text-xs font-bold uppercase transition-colors flex items-center gap-2 ${activeFilterCategory === 'ALL'
-                                    ? 'bg-brand-primary text-white shadow-lg shadow-brand-primary/20'
-                                    : 'bg-card border border-divider text-subtle hover:bg-brand-primary/10 hover:text-brand-primary'
-                                }`}
+                {/* Collapsible add form */}
+                <AnimatePresence>
+                    {showAddForm && (
+                        <motion.div
+                            key="add-form"
+                            initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+                            className="overflow-hidden border-b border-divider shrink-0"
                         >
-                            <Filter size={14} /> TOUT
-                        </button>
-                        {existingCategories.map(cat => (
-                            <button
-                                key={cat as string}
-                                onClick={() => setActiveFilterCategory(cat as string)}
-                                className={`px-4 py-2 rounded-xl text-xs font-bold uppercase transition-colors ${activeFilterCategory === (cat as string)
-                                        ? 'bg-brand-primary text-white shadow-lg shadow-brand-primary/20'
-                                        : 'bg-card border border-divider text-subtle hover:bg-brand-primary/10 hover:text-brand-primary'
-                                    }`}
-                            >
-                                {cat as string}
-                            </button>
-                        ))}
-                    </div>
-                    <div className="relative w-full xl:w-64 shrink-0">
-                        <input
-                            type="text"
-                            placeholder="Rechercher un pack..."
-                            value={filterText}
-                            onChange={(e) => setFilterText(e.target.value)}
-                            className="bg-card w-full border border-divider rounded-xl px-4 py-2 pr-10 text-sm text-heading outline-none focus:border-brand-primary"
-                        />
-                        <Search className="absolute right-3 top-1/2 -translate-y-1/2 text-subtle" size={16} />
-                    </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[400px] overflow-y-auto pr-2 scrollbar-thin">
-                    {packs.filter(p => {
-                        const matchesSearch = p.name.toLowerCase().includes(filterText.toLowerCase()) || p.category.toLowerCase().includes(filterText.toLowerCase());
-                        const matchesCat = activeFilterCategory === 'ALL' || p.category === activeFilterCategory;
-                        return matchesSearch && matchesCat;
-                    }).map(p => (
-                        <div key={p.id} className="flex justify-between items-center p-4 rounded-xl bg-card border border-divider hover:border-brand-primary/30 transition-colors group">
-                            <div className="flex-1 mr-4">
-                                <p className="font-bold text-heading truncate text-lg flex items-center gap-2">
-                                    {p.name}
-                                    {p.originalPrice && p.originalPrice > p.price && (
-                                        <span className="bg-red-500 text-white text-[10px] font-black px-1.5 py-0.5 rounded-md animate-pulse">PROMO</span>
+                            <div className="p-6 bg-elevated/30 space-y-4">
+                                <p className="text-[10px] font-black text-subtle uppercase tracking-[0.2em]">Nouveau Pack</p>
+                                {/* Row 1: name + category + icon */}
+                                <div className="grid grid-cols-1 md:grid-cols-6 gap-3">
+                                    <input type="text" placeholder="Nom du pack *"
+                                        value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
+                                        className="md:col-span-2 bg-card border border-divider rounded-xl px-4 py-2.5 text-sm text-heading outline-none focus:border-riot-gold transition-colors" />
+                                    <select value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))}
+                                        className="md:col-span-2 bg-card border border-divider rounded-xl px-3 py-2.5 text-sm text-heading outline-none focus:border-riot-gold transition-colors appearance-none cursor-pointer">
+                                        <option value="">Catégorie *</option>
+                                        {allCatsForSelect.map(c => <option key={c} value={c}>{getCatMeta(c).label}</option>)}
+                                        <option value="__custom">➕ Nouvelle catégorie…</option>
+                                    </select>
+                                    {form.category === '__custom' ? (
+                                        <input type="text" placeholder="Nouvelle catégorie (ex: TERMINALE)"
+                                            value={customCatInput} onChange={e => setCustomCatInput(e.target.value)}
+                                            className="md:col-span-2 bg-card border border-riot-gold/30 rounded-xl px-4 py-2.5 text-sm text-heading outline-none focus:border-riot-gold" />
+                                    ) : (
+                                        <input type="text" placeholder="Icône (brain, bolt, dna…)"
+                                            value={form.icon} onChange={e => setForm(f => ({ ...f, icon: e.target.value }))}
+                                            className="md:col-span-2 bg-card border border-divider rounded-xl px-4 py-2.5 text-sm text-heading outline-none focus:border-riot-gold transition-colors" />
                                     )}
-                                </p>
-
-                                {editingPackId === p.id ? (
-                                    <div className="flex items-center gap-3 mt-3 bg-white/5 p-3 rounded-xl border border-riot-teal/20">
-                                        <div className="flex-1">
-                                            <p className="text-[10px] font-black text-riot-teal uppercase tracking-widest mb-1">Prix Promo</p>
-                                            <input
-                                                autoFocus
-                                                type="number"
-                                                value={editPackData.price}
-                                                onChange={e => setEditPackData({ ...editPackData, price: parseFloat(e.target.value) || 0 })}
-                                                className="bg-card border border-divider rounded-lg px-3 py-2 text-sm text-heading outline-none w-full focus:border-riot-teal"
-                                            />
-                                        </div>
-                                        <div className="flex-1">
-                                            <p className="text-[10px] font-black text-subtle uppercase tracking-widest mb-1">Prix Réel (Barré)</p>
-                                            <input
-                                                type="number"
-                                                value={editPackData.originalPrice || ''}
-                                                onChange={e => setEditPackData({ ...editPackData, originalPrice: e.target.value ? parseFloat(e.target.value) : null })}
-                                                placeholder="Sans promo"
-                                                className="bg-card border border-divider rounded-lg px-3 py-2 text-sm text-heading outline-none w-full"
-                                            />
-                                        </div>
-                                        <button
-                                            onClick={() => handleUpdatePack(p.id)}
-                                            className="self-end mb-1 p-2.5 bg-riot-teal text-black rounded-xl hover:scale-105 active:scale-95 transition-all shadow-lg shadow-riot-teal/20"
-                                            title="Enregistrer"
-                                        >
-                                            <ShieldCheck size={18} />
+                                </div>
+                                {/* Row 2: description + price + promo + duration */}
+                                <div className="grid grid-cols-1 md:grid-cols-6 gap-3">
+                                    <input type="text" placeholder="Description courte"
+                                        value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
+                                        className="md:col-span-3 bg-card border border-divider rounded-xl px-4 py-2.5 text-sm text-heading outline-none focus:border-riot-gold transition-colors" />
+                                    <div className="relative">
+                                        <input type="number" placeholder="Prix" value={form.price}
+                                            onChange={e => setForm(f => ({ ...f, price: e.target.value }))}
+                                            className="w-full bg-card border border-divider rounded-xl px-4 py-2.5 text-sm text-heading outline-none focus:border-riot-gold pr-12" />
+                                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-subtle font-black">TND</span>
+                                    </div>
+                                    <div className="relative">
+                                        <input type="number" placeholder="Prix barré" value={form.originalPrice}
+                                            onChange={e => setForm(f => ({ ...f, originalPrice: e.target.value }))}
+                                            className="w-full bg-card border border-divider rounded-xl px-4 py-2.5 text-sm text-heading outline-none focus:border-riot-gold pr-12" />
+                                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-subtle/50 font-black line-through">TND</span>
+                                    </div>
+                                    <div className="relative">
+                                        <input type="number" placeholder="Durée" value={form.durationMonths}
+                                            onChange={e => setForm(f => ({ ...f, durationMonths: e.target.value }))}
+                                            className="w-full bg-card border border-divider rounded-xl px-4 py-2.5 text-sm text-heading outline-none focus:border-riot-gold pr-12" />
+                                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-subtle font-black">Mois</span>
+                                    </div>
+                                </div>
+                                <div className="flex items-center justify-between pt-1">
+                                    <p className="text-[10px] text-subtle/60">
+                                        Icônes dispo : brain · bolt · dna · feather · book · book-open · microscope · languages · code
+                                        {form.icon && <span className="ml-2 text-heading">{getPackEmoji(form.icon)} aperçu</span>}
+                                    </p>
+                                    <div className="flex gap-2">
+                                        <button onClick={() => { resetForm(); setShowAddForm(false); }} className="px-4 py-2 rounded-xl border border-divider text-subtle hover:text-heading text-xs font-black uppercase transition-colors">Annuler</button>
+                                        <button onClick={handleCreate} disabled={isSubmitting}
+                                            className="flex items-center gap-2 px-6 py-2 rounded-xl bg-riot-gold text-black text-xs font-black uppercase tracking-widest hover:bg-riot-gold/90 shadow-lg shadow-riot-gold/20 transition-all disabled:opacity-50">
+                                            {isSubmitting ? <Loader2 size={14} className="animate-spin" /> : <><Plus size={13} /> Créer le Pack</>}
                                         </button>
                                     </div>
-                                ) : (
-                                    <div className="flex items-center gap-3 mt-1 cursor-pointer group/price" onClick={() => {
-                                        setEditingPackId(p.id);
-                                        setEditPackData({ price: p.price, originalPrice: p.originalPrice ?? null });
-                                    }}>
-                                        <p className="text-[10px] uppercase font-black text-subtle tracking-widest">{p.category} • {p.durationMonths} Mois</p>
-                                        <div className="h-4 w-px bg-divider mx-1" />
-                                        <div className="flex items-center gap-2">
-                                            {p.originalPrice && p.originalPrice > p.price && (
-                                                <span className="text-xs line-through text-heading/30 font-bold">{p.originalPrice} TND</span>
-                                            )}
-                                            <span className={`text-sm font-black tracking-tighter ${p.originalPrice && p.originalPrice > p.price ? 'text-emerald-400' : 'text-heading'}`}>
-                                                {p.price} TND
-                                            </span>
-                                            <Edit2 size={10} className="text-subtle opacity-0 group-hover/price:opacity-100 transition-opacity" />
-                                        </div>
-                                    </div>
-                                )}
+                                </div>
                             </div>
-                            <div className="flex items-center gap-2">
+                        </motion.div>
+                    )}
+                </AnimatePresence>
+
+                {/* Category filter bar */}
+                <div className="flex items-center gap-3 px-6 py-3 border-b border-divider shrink-0 flex-wrap bg-elevated/10">
+                    <div className="flex flex-wrap gap-1.5 flex-1">
+                        {['ALL', ...allPackCats].map(cat => {
+                            const label = cat === 'ALL' ? 'Tous' : getCatMeta(cat).label;
+                            const count = cat === 'ALL' ? packs.length : packs.filter(p => p.category === cat).length;
+                            return (
                                 <button
-                                    onClick={() => handleDeletePack(p.id)}
-                                    className="p-2 text-red-500 hover:bg-red-500/10 rounded-lg transition-colors border border-transparent hover:border-red-500/30"
-                                    title="Supprimer"
+                                    key={cat} onClick={() => setActiveCat(cat)}
+                                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all ${activeCat === cat ? 'bg-brand-primary text-white border-brand-primary shadow-md shadow-brand-primary/20' : 'bg-card border-divider text-subtle hover:text-heading hover:border-brand-primary/30'}`}
                                 >
-                                    <Trash2 size={16} />
+                                    {label}
+                                    <span className={`px-1.5 py-0.5 rounded-md text-[9px] ${activeCat === cat ? 'bg-white/20' : 'bg-elevated'}`}>{count}</span>
                                 </button>
-                            </div>
+                            );
+                        })}
+                    </div>
+                    <div className="relative shrink-0">
+                        <input type="text" placeholder="Rechercher…" value={filterText} onChange={e => setFilterText(e.target.value)}
+                            className="bg-card border border-divider rounded-xl px-4 py-1.5 pr-8 text-sm text-heading outline-none focus:border-brand-primary w-44 transition-colors" />
+                        <Search size={13} className="absolute right-3 top-1/2 -translate-y-1/2 text-subtle" />
+                    </div>
+                </div>
+
+                {/* Pack grid */}
+                <div className="flex-1 overflow-y-auto p-6">
+                    {filteredPacks.length === 0 ? (
+                        <div className="flex flex-col items-center justify-center py-16 text-center gap-3">
+                            <Package size={36} className="text-subtle/20" />
+                            <p className="text-subtle font-bold">Aucun pack dans cette catégorie.</p>
+                            <button onClick={() => setShowAddForm(true)} className="text-xs text-riot-gold font-black uppercase tracking-widest hover:underline">
+                                Créer le premier pack →
+                            </button>
                         </div>
-                    ))}
+                    ) : (
+                        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                            {filteredPacks.map(p => {
+                                const isEditing = editingId === p.id;
+                                const hasPromo = p.originalPrice != null && p.originalPrice > p.price;
+                                return (
+                                    <div key={p.id}
+                                        className={`rounded-2xl border transition-all ${isEditing ? 'border-riot-gold/40 bg-elevated/50 shadow-lg shadow-riot-gold/5' : 'bg-card border-divider hover:border-brand-primary/20'}`}
+                                    >
+                                        {isEditing ? (
+                                            // ── Inline edit form ──
+                                            <div className="p-4 space-y-3">
+                                                <div className="flex items-center justify-between">
+                                                    <span className="text-[10px] font-black text-riot-gold uppercase tracking-widest">Modifier</span>
+                                                    <button onClick={() => setEditingId(null)} className="p-1 rounded-lg hover:bg-elevated text-subtle transition-colors"><X size={14} /></button>
+                                                </div>
+                                                <input type="text" placeholder="Nom" value={editForm.name}
+                                                    onChange={e => setEditForm(f => ({ ...f, name: e.target.value }))}
+                                                    className="w-full bg-card border border-divider rounded-xl px-3 py-2 text-sm text-heading outline-none focus:border-riot-gold" />
+                                                <input type="text" placeholder="Description" value={editForm.description}
+                                                    onChange={e => setEditForm(f => ({ ...f, description: e.target.value }))}
+                                                    className="w-full bg-card border border-divider rounded-xl px-3 py-2 text-sm text-heading outline-none focus:border-riot-gold" />
+                                                <div className="grid grid-cols-2 gap-2">
+                                                    <select value={editForm.category} onChange={e => setEditForm(f => ({ ...f, category: e.target.value }))}
+                                                        className="bg-card border border-divider rounded-xl px-2 py-2 text-sm text-heading outline-none appearance-none focus:border-riot-gold">
+                                                        {allCatsForSelect.map(c => <option key={c} value={c}>{getCatMeta(c).label}</option>)}
+                                                    </select>
+                                                    <div className="flex items-center gap-2 bg-card border border-divider rounded-xl px-3 py-2">
+                                                        <span className="text-base">{getPackEmoji(editForm.icon)}</span>
+                                                        <input type="text" placeholder="icône" value={editForm.icon}
+                                                            onChange={e => setEditForm(f => ({ ...f, icon: e.target.value }))}
+                                                            className="flex-1 bg-transparent text-sm text-heading outline-none" />
+                                                    </div>
+                                                </div>
+                                                <div className="grid grid-cols-3 gap-2">
+                                                    <div className="relative">
+                                                        <input type="number" placeholder="Prix" value={editForm.price}
+                                                            onChange={e => setEditForm(f => ({ ...f, price: e.target.value }))}
+                                                            className="w-full bg-card border border-divider rounded-xl px-3 py-2 pr-8 text-sm text-heading outline-none" />
+                                                        <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] text-subtle font-black">TND</span>
+                                                    </div>
+                                                    <div className="relative">
+                                                        <input type="number" placeholder="Barré" value={editForm.originalPrice}
+                                                            onChange={e => setEditForm(f => ({ ...f, originalPrice: e.target.value }))}
+                                                            className="w-full bg-card border border-divider rounded-xl px-3 py-2 pr-8 text-sm text-heading outline-none" />
+                                                        <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] text-subtle/50 font-black">TND</span>
+                                                    </div>
+                                                    <div className="relative">
+                                                        <input type="number" placeholder="Mois" value={editForm.durationMonths}
+                                                            onChange={e => setEditForm(f => ({ ...f, durationMonths: e.target.value }))}
+                                                            className="w-full bg-card border border-divider rounded-xl px-3 py-2 pr-10 text-sm text-heading outline-none" />
+                                                        <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] text-subtle font-black">Mois</span>
+                                                    </div>
+                                                </div>
+                                                <button onClick={() => handleUpdate(p.id)}
+                                                    className="w-full py-2.5 rounded-xl bg-riot-gold text-black text-xs font-black uppercase tracking-widest hover:bg-riot-gold/90 transition-all flex items-center justify-center gap-2">
+                                                    <ShieldCheck size={14} /> Enregistrer
+                                                </button>
+                                            </div>
+                                        ) : (
+                                            // ── Pack display card ──
+                                            <div className="p-4">
+                                                <div className="flex items-start justify-between mb-2">
+                                                    <div className="flex items-start gap-3">
+                                                        <span className="text-2xl mt-0.5 shrink-0">{getPackEmoji(p.icon)}</span>
+                                                        <div className="min-w-0">
+                                                            <div className="flex items-center gap-2 flex-wrap">
+                                                                <p className="font-black text-heading text-sm leading-tight">{p.name}</p>
+                                                                {hasPromo && <span className="text-[9px] font-black px-1.5 py-0.5 rounded-md bg-red-500 text-white shrink-0">PROMO</span>}
+                                                            </div>
+                                                            <span className={`inline-block mt-1 text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full border ${getCatMeta(p.category).accent}`}>
+                                                                {getCatMeta(p.category).label}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                    <div className="flex items-center gap-1 shrink-0 ml-1">
+                                                        <button
+                                                            onClick={() => {
+                                                                setEditingId(p.id);
+                                                                setEditForm({ name: p.name, description: p.description || '', category: p.category, icon: p.icon || '', price: String(p.price), originalPrice: String(p.originalPrice || ''), durationMonths: String(p.durationMonths) });
+                                                            }}
+                                                            className="p-1.5 rounded-lg hover:bg-elevated text-subtle hover:text-heading transition-colors"
+                                                        ><Edit2 size={13} /></button>
+                                                        <button onClick={() => handleDelete(p.id, p.name)}
+                                                            className="p-1.5 rounded-lg hover:bg-red-500/10 text-subtle hover:text-red-400 transition-colors">
+                                                            <Trash2 size={13} />
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                                {p.description && (
+                                                    <p className="text-[11px] text-subtle leading-relaxed line-clamp-2 mb-2">{p.description}</p>
+                                                )}
+                                                <div className="flex items-center gap-2 pt-2 border-t border-divider-soft">
+                                                    {hasPromo && <span className="text-xs line-through text-heading/30 font-bold">{p.originalPrice} TND</span>}
+                                                    <span className={`text-sm font-black ${hasPromo ? 'text-emerald-400' : 'text-heading'}`}>{p.price} TND</span>
+                                                    <span className="text-subtle/40 text-xs">•</span>
+                                                    <span className="text-[10px] text-subtle font-bold">{p.durationMonths} mois</span>
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    )}
                 </div>
             </motion.div>
         </div>

@@ -73,7 +73,7 @@ const SupportModal: React.FC<SupportModalProps> = ({ isOpen, onClose, user }) =>
                         onClick={onClose}
                         className="absolute inset-0 bg-black/60 backdrop-blur-sm"
                     />
-                    
+
                     <motion.div
                         initial={{ opacity: 0, scale: 0.9, y: 20 }}
                         animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -82,7 +82,7 @@ const SupportModal: React.FC<SupportModalProps> = ({ isOpen, onClose, user }) =>
                     >
                         {/* Header */}
                         <div className="bg-gradient-to-br from-indigo-600 to-indigo-800 p-8 text-white relative">
-                            <button 
+                            <button
                                 onClick={onClose}
                                 className="absolute top-6 right-6 p-2 hover:bg-white/10 rounded-full transition-colors"
                             >
@@ -150,11 +150,11 @@ const SupportModal: React.FC<SupportModalProps> = ({ isOpen, onClose, user }) =>
                                             </AnimatePresence>
                                         </div>
                                     ))}
-                                    
+
                                     <div className="mt-8 p-6 rounded-3xl bg-gradient-to-br from-logo-blue/5 to-indigo-500/5 border border-logo-blue/10 text-center">
                                         <p className="text-sm text-heading font-bold mb-2">Vous ne trouvez pas votre réponse ?</p>
                                         <p className="text-xs text-subtle mb-4">Notre équipe est disponible pour vous aider personnellement.</p>
-                                        <button 
+                                        <button
                                             onClick={() => setActiveTab('contact')}
                                             className="px-6 py-2.5 rounded-xl bg-logo-blue text-white text-xs font-black uppercase tracking-widest hover:bg-logo-blue/90 shadow-lg shadow-logo-blue/20 transition-all"
                                         >
@@ -170,7 +170,7 @@ const SupportModal: React.FC<SupportModalProps> = ({ isOpen, onClose, user }) =>
                                     </div>
 
                                     <div className="grid grid-cols-1 gap-4">
-                                        <a href="mailto:support@eduplus.com" className="flex items-center justify-between p-5 rounded-2xl bg-elevated/30 border border-divider hover:border-logo-blue hover:bg-logo-blue/5 transition-all group">
+                                        <a href="https://mail.google.com/mail/?view=cm&fs=1&to=smart.tech.mahdia@gmail.com" className="flex items-center justify-between p-5 rounded-2xl bg-elevated/30 border border-divider hover:border-logo-blue hover:bg-logo-blue/5 transition-all group">
                                             <div className="flex items-center gap-4">
                                                 <div className="w-10 h-10 rounded-xl bg-logo-blue/10 flex items-center justify-center text-logo-blue">
                                                     <Mail size={20} />

@@ -244,10 +244,10 @@ const CourseCreator: React.FC<CourseCreatorProps> = ({ onCancel, courseId, onVie
             setIsSavingDraft(true);
         }
 
-        // Normalize language codes to French display names for DB consistency
+        // Normalize language codes to English display names for DB consistency
         const LANG_CODE_TO_NAME: Record<string, string> = {
-            'FRENCH': 'Français', 'ENGLISH': 'Anglais', 'ITALIAN': 'Italien',
-            'SPANISH': 'Espagnol', 'GERMAN': 'Allemand',
+            'FRENCH': 'French', 'ENGLISH': 'English', 'ITALIAN': 'Italian',
+            'SPANISH': 'Spanish', 'GERMAN': 'German',
         };
         const normalizedLanguage = LANG_CODE_TO_NAME[language] || language;
         const normalizedCategory = category === 'Langues' ? 'Language' : category;

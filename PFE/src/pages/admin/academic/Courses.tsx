@@ -3,7 +3,6 @@ import {
     Search,
     BookOpen,
     Eye,
-    Edit2,
     Trash2,
     Users
 } from 'lucide-react';

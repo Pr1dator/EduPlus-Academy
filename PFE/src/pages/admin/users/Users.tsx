@@ -5,7 +5,6 @@ import {
     Edit2,
     Trash2,
     ShieldCheck,
-    ShieldAlert,
     UserPlus,
     ChevronDown,
     X,
@@ -1072,13 +1071,14 @@ const UserManagement = () => {
             if (user.role !== 'STUDENT') {
                 matchesGoal = false;
             } else {
-                const hasLanguagePack = user.subscriptions?.some((s: any) => s.pack?.category === 'Language');
+                const hasLanguageSub = user.subscriptions?.some((s: any) => s.pack?.category === 'Language' && s.status === 'ACTIVE');
+                const hasAcademicSub = user.subscriptions?.some((s: any) => s.pack?.category !== 'Language' && s.status === 'ACTIVE');
                 if (selectedGoal === 'ACADEMIC') {
-                    matchesGoal = user.studentGoal === 'ACADEMIC' && !hasLanguagePack;
+                    matchesGoal = !!hasAcademicSub && !hasLanguageSub;
                 } else if (selectedGoal === 'LANGUAGES') {
-                    matchesGoal = user.studentGoal === 'LANGUAGES';
+                    matchesGoal = !!hasLanguageSub && !hasAcademicSub;
                 } else if (selectedGoal === 'MIXTE') {
-                    matchesGoal = user.studentGoal === 'ACADEMIC' && !!hasLanguagePack;
+                    matchesGoal = !!hasAcademicSub && !!hasLanguageSub;
                 }
             }
         }
@@ -1368,18 +1368,19 @@ const UserManagement = () => {
                                         {user.role === 'STUDENT' && user.subscriptions && user.subscriptions.length > 0 ? (
                                             <div className="space-y-2 max-w-[320px]">
 
-                                                {user.studentGoal && (
+                                                {user.role === 'STUDENT' && user.subscriptions?.length > 0 && (
                                                     (() => {
-                                                        const hasLanguagePack = user.subscriptions?.some((s: any) => s.pack?.category === 'Language');
-                                                        const isMixed = user.studentGoal === 'ACADEMIC' && hasLanguagePack;
+                                                        const hasLanguageSub = user.subscriptions?.some((s: any) => s.pack?.category === 'Language' && s.status === 'ACTIVE');
+                                                        const hasAcademicSub = user.subscriptions?.some((s: any) => s.pack?.category !== 'Language' && s.status === 'ACTIVE');
+                                                        const isMixed = hasAcademicSub && hasLanguageSub;
+                                                        const isLangOnly = hasLanguageSub && !hasAcademicSub;
 
                                                         return (
-                                                            <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-black uppercase tracking-widest border ${user.studentGoal === 'LANGUAGES' ? 'border-amber-500/20 text-amber-400 bg-amber-500/5' :
+                                                            <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-black uppercase tracking-widest border ${isLangOnly ? 'border-amber-500/20 text-amber-400 bg-amber-500/5' :
                                                                 isMixed ? 'border-emerald-500/30 text-emerald-400 bg-emerald-500/10' :
                                                                     'border-indigo-500/20 text-indigo-400 bg-indigo-500/5'
                                                                 }`}>
-                                                                {user.studentGoal === 'LANGUAGES' ? '🌍 Langues' :
-                                                                    isMixed ? '🎓🌍 Mixte' : '🎓 Académique'}
+                                                                {isLangOnly ? '🌍 Langues' : isMixed ? '🎓🌍 Mixte' : '🎓 Académique'}
                                                             </span>
                                                         );
                                                     })()

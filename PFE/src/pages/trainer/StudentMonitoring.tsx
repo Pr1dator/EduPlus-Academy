@@ -1,11 +1,14 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
     Users,
     Award,
     AlertCircle,
     Search,
     Loader2,
-    Clock
+    Clock,
+    RefreshCw,
+    ChevronDown,
+    Filter
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import api from '../../lib/api';
@@ -37,26 +40,48 @@ const StudentMonitoring: React.FC = () => {
     const [students, setStudents] = useState<StudentData[]>([]);
     const [stats, setStats] = useState<MonitoringStats | null>(null);
     const [loading, setLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
+    const [selectedClass, setSelectedClass] = useState('');
+    const [lastRefresh, setLastRefresh] = useState<Date | null>(null);
+    const [classDropdownOpen, setClassDropdownOpen] = useState(false);
 
-    const fetchData = useCallback(async () => {
+    const fetchData = useCallback(async (isManual = false) => {
         try {
-            setLoading(true);
+            if (isManual) setRefreshing(true);
+            else setLoading(true);
+
             const res = await api.get('/trainer/students');
             if (res.data.status === 'success') {
                 setStudents(res.data.data.students);
                 setStats(res.data.data.stats);
+                setLastRefresh(new Date());
             }
         } catch (err) {
             console.error('Error fetching student monitoring:', err);
         } finally {
             setLoading(false);
+            setRefreshing(false);
         }
     }, []);
 
     useEffect(() => {
         fetchData();
     }, [fetchData]);
+
+    // Close class dropdown when clicking outside
+    useEffect(() => {
+        const handleClick = () => setClassDropdownOpen(false);
+        if (classDropdownOpen) {
+            document.addEventListener('click', handleClick);
+        }
+        return () => document.removeEventListener('click', handleClick);
+    }, [classDropdownOpen]);
+
+    const uniqueClasses = useMemo(() => {
+        const classes = new Set(students.map(s => s.classInfo));
+        return Array.from(classes).sort();
+    }, [students]);
 
     const formatLastActive = (isoDate: string) => {
         const now = new Date();
@@ -84,10 +109,29 @@ const StudentMonitoring: React.FC = () => {
         }
     };
 
-    const filteredStudents = students.filter(s =>
-        s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        s.email.toLowerCase().includes(searchQuery.toLowerCase())
-    );
+    const filteredStudents = useMemo(() => {
+        return students.filter(s => {
+            const matchesSearch =
+                s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                s.email.toLowerCase().includes(searchQuery.toLowerCase());
+            const matchesClass = !selectedClass || s.classInfo === selectedClass;
+            return matchesSearch && matchesClass;
+        });
+    }, [students, searchQuery, selectedClass]);
+
+    const filteredStats = useMemo(() => {
+        if (!selectedClass) return stats;
+        const subset = filteredStudents;
+        if (subset.length === 0) return { avgCompletion: 0, newEnrollmentsThisMonth: 0, totalStudents: 0, inactiveCount: 0 };
+        const twoWeeksAgo = new Date();
+        twoWeeksAgo.setDate(twoWeeksAgo.getDate() - 14);
+        return {
+            avgCompletion: Math.round(subset.reduce((s, st) => s + st.progress, 0) / subset.length),
+            newEnrollmentsThisMonth: stats?.newEnrollmentsThisMonth ?? 0,
+            totalStudents: subset.length,
+            inactiveCount: subset.filter(s => new Date(s.lastActive) < twoWeeksAgo).length,
+        };
+    }, [filteredStudents, selectedClass, stats]);
 
     if (loading) {
         return (
@@ -97,6 +141,8 @@ const StudentMonitoring: React.FC = () => {
         );
     }
 
+    const displayStats = filteredStats;
+
     return (
         <div className="space-y-8 pb-20">
             {/* Header */}
@@ -105,6 +151,21 @@ const StudentMonitoring: React.FC = () => {
                     <h2 className="text-3xl font-black text-heading">Suivi des Étudiants</h2>
                     <p className="text-body font-medium">Analysez les performances individuelles et collectives de vos classes.</p>
                 </div>
+                <div className="flex items-center gap-3">
+                    {lastRefresh && (
+                        <span className="text-[10px] text-subtle font-medium">
+                            Mis à jour {formatLastActive(lastRefresh.toISOString())}
+                        </span>
+                    )}
+                    <button
+                        onClick={() => fetchData(true)}
+                        disabled={refreshing}
+                        className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-card border border-divider text-body font-bold text-sm hover:text-heading hover:border-divider transition-all disabled:opacity-50"
+                    >
+                        <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
+                        Actualiser
+                    </button>
+                </div>
             </div>
 
             {/* Quick Stats Grid */}
@@ -112,21 +173,21 @@ const StudentMonitoring: React.FC = () => {
                 {[
                     {
                         icon: Users,
-                        value: stats ? stats.totalStudents.toString() : '—',
-                        label: 'Étudiants Inscrits',
+                        value: displayStats ? displayStats.totalStudents.toString() : '—',
+                        label: selectedClass ? `Étudiants — ${selectedClass}` : 'Étudiants Inscrits',
                         color: 'text-logo-blue',
                     },
                     {
                         icon: Award,
-                        value: stats ? stats.newEnrollmentsThisMonth.toString() : '—',
+                        value: displayStats ? displayStats.newEnrollmentsThisMonth.toString() : '—',
                         label: 'Inscriptions ce mois',
                         color: 'text-logo-yellow',
                     },
                     {
                         icon: AlertCircle,
-                        value: stats ? stats.inactiveCount.toString() : '—',
+                        value: displayStats ? displayStats.inactiveCount.toString() : '—',
                         label: 'Inactifs (+14 jours)',
-                        color: stats && stats.inactiveCount > 0 ? 'text-red-400' : 'text-emerald-500',
+                        color: displayStats && displayStats.inactiveCount > 0 ? 'text-red-400' : 'text-emerald-500',
                     },
                 ].map((stat, i) => (
                     <motion.div
@@ -147,9 +208,56 @@ const StudentMonitoring: React.FC = () => {
 
             {/* Student Table/List */}
             <div className="bg-white/[0.03] border border-divider rounded-[3rem] overflow-hidden">
-                <div className="p-8 border-b border-divider-soft flex items-center justify-between">
-                    <h3 className="text-xl font-black text-heading">Liste des Étudiants</h3>
-                    <div className="flex items-center gap-4">
+                <div className="p-8 border-b border-divider-soft flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div className="flex items-center gap-3">
+                        <h3 className="text-xl font-black text-heading">Liste des Étudiants</h3>
+                        {selectedClass && (
+                            <span className="text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full bg-logo-blue/10 text-logo-blue border border-logo-blue/20">
+                                {selectedClass}
+                            </span>
+                        )}
+                    </div>
+                    <div className="flex items-center gap-3 flex-wrap">
+                        {/* Class filter dropdown */}
+                        <div className="relative" onClick={e => e.stopPropagation()}>
+                            <button
+                                onClick={() => setClassDropdownOpen(v => !v)}
+                                className={`flex items-center gap-2 px-4 py-2 rounded-xl border text-sm font-bold transition-all ${
+                                    selectedClass
+                                        ? 'bg-logo-blue/10 border-logo-blue/30 text-logo-blue'
+                                        : 'bg-elevated border-divider-soft text-body hover:text-heading'
+                                }`}
+                            >
+                                <Filter className="w-4 h-4" />
+                                {selectedClass || 'Toutes les classes'}
+                                <ChevronDown className={`w-3 h-3 transition-transform ${classDropdownOpen ? 'rotate-180' : ''}`} />
+                            </button>
+
+                            {classDropdownOpen && (
+                                <div className="absolute right-0 top-full mt-2 z-50 w-64 bg-card border border-divider rounded-2xl shadow-2xl overflow-hidden">
+                                    <button
+                                        onClick={() => { setSelectedClass(''); setClassDropdownOpen(false); }}
+                                        className={`w-full text-left px-4 py-3 text-sm font-bold transition-colors ${!selectedClass ? 'text-logo-blue bg-logo-blue/5' : 'text-body hover:text-heading hover:bg-elevated'}`}
+                                    >
+                                        Toutes les classes
+                                    </button>
+                                    {uniqueClasses.map(cls => (
+                                        <button
+                                            key={cls}
+                                            onClick={() => { setSelectedClass(cls); setClassDropdownOpen(false); }}
+                                            className={`w-full text-left px-4 py-3 text-sm font-bold transition-colors border-t border-divider-soft ${selectedClass === cls ? 'text-logo-blue bg-logo-blue/5' : 'text-body hover:text-heading hover:bg-elevated'}`}
+                                        >
+                                            {cls}
+                                        </button>
+                                    ))}
+                                    {uniqueClasses.length === 0 && (
+                                        <p className="px-4 py-3 text-xs text-subtle italic">Aucune classe disponible</p>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Search */}
                         <div className="relative">
                             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-subtle" />
                             <input
@@ -163,15 +271,38 @@ const StudentMonitoring: React.FC = () => {
                     </div>
                 </div>
 
+                {/* Active filters row */}
+                {(selectedClass || searchQuery) && (
+                    <div className="px-8 py-3 border-b border-divider-soft bg-elevated/30 flex items-center gap-3 text-xs text-subtle font-medium">
+                        <span>{filteredStudents.length} résultat{filteredStudents.length !== 1 ? 's' : ''}</span>
+                        {selectedClass && (
+                            <button
+                                onClick={() => setSelectedClass('')}
+                                className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-logo-blue/10 text-logo-blue font-bold hover:bg-logo-blue/20 transition-colors"
+                            >
+                                {selectedClass} ×
+                            </button>
+                        )}
+                        {searchQuery && (
+                            <button
+                                onClick={() => setSearchQuery('')}
+                                className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-elevated border border-divider-soft text-body font-bold hover:text-heading transition-colors"
+                            >
+                                "{searchQuery}" ×
+                            </button>
+                        )}
+                    </div>
+                )}
+
                 {filteredStudents.length === 0 ? (
                     <div className="p-16 text-center">
                         <Users className="w-12 h-12 mx-auto mb-4 text-subtle opacity-20" />
                         <p className="text-subtle font-bold text-lg mb-1">
-                            {searchQuery ? 'Aucun résultat' : 'Aucun étudiant inscrit'}
+                            {searchQuery || selectedClass ? 'Aucun résultat' : 'Aucun étudiant inscrit'}
                         </p>
                         <p className="text-subtle text-sm">
-                            {searchQuery
-                                ? 'Essayez un autre terme de recherche.'
+                            {searchQuery || selectedClass
+                                ? 'Essayez un autre filtre ou terme de recherche.'
                                 : 'Les étudiants apparaîtront ici une fois inscrits à vos cours.'}
                         </p>
                     </div>
@@ -248,7 +379,7 @@ const StudentMonitoring: React.FC = () => {
             </div>
 
             {/* Inactive Students Alert */}
-            {stats && stats.inactiveCount > 0 && (
+            {displayStats && displayStats.inactiveCount > 0 && (
                 <motion.div
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -262,7 +393,7 @@ const StudentMonitoring: React.FC = () => {
                             <div>
                                 <h3 className="text-2xl font-black text-heading">Besoin d'attention</h3>
                                 <p className="text-body font-medium">
-                                    {stats.inactiveCount} étudiant{stats.inactiveCount > 1 ? 's' : ''} n'{stats.inactiveCount > 1 ? 'ont' : 'a'} pas progressé depuis plus de 2 semaines.
+                                    {displayStats.inactiveCount} étudiant{displayStats.inactiveCount > 1 ? 's' : ''} n'{displayStats.inactiveCount > 1 ? 'ont' : 'a'} pas progressé depuis plus de 2 semaines.
                                 </p>
                             </div>
                         </div>

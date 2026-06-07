@@ -414,6 +414,8 @@ export const advancedUpdateUser = async (req: Request, res: Response) => {
                     email,
                     role: role as any,
                     isVerified,
+                    // Keep isPaymentVerified in sync with isVerified
+                    isPaymentVerified: isVerified !== undefined ? isVerified : undefined,
                     isSuspended: isSuspended !== undefined ? isSuspended : undefined,
                     phone: phone !== undefined ? phone : undefined,
                     // Handle groups (mainly for students or global assignment)

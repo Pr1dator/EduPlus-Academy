@@ -38,16 +38,26 @@ const iconMap: Record<string, any> = {
     'book': Book
 };
 
-const cycles = [
-    { id: 'PRIMARY', label: 'Primaire', icon: BookOpen },
-    { id: 'COLLÈGE', label: 'Collège', icon: School },
-    { id: 'SECOND', label: 'Secondaire', icon: GraduationCap },
-    { id: 'Language', label: 'Langues', icon: Languages }
-];
+// Known category metadata — any new category created by admin gets a sensible fallback
+const CAT_META: Record<string, { label: string; icon: any }> = {
+    'PRIMARY':      { label: 'Primaire',    icon: BookOpen },
+    'COLLÈGE':      { label: 'Collège',     icon: School },
+    'SECOND':       { label: 'Secondaire',  icon: GraduationCap },
+    'BAC_FRANÇAIS': { label: 'Bac Lettres', icon: GraduationCap },
+    'Language':     { label: 'Langues',     icon: Languages },
+};
+const CAT_ORDER = ['PRIMARY', 'COLLÈGE', 'SECOND', 'BAC_FRANÇAIS', 'Language'];
+
+const getCycleMeta = (cat: string) =>
+    CAT_META[cat] ?? {
+        label: cat.charAt(0).toUpperCase() + cat.slice(1).toLowerCase().replace(/_/g, ' '),
+        icon: BookOpen
+    };
 
 const PacksPage = () => {
-    const [selectedCycle, setSelectedCycle] = useState('SECOND');
-    const [packs, setPacks] = useState<any[]>([]);
+    const [selectedCycle, setSelectedCycle] = useState('');
+    const [allPacks, setAllPacks] = useState<any[]>([]);
+    const [cycles, setCycles] = useState<{ id: string; label: string; icon: any }[]>([]);
     const [loading, setLoading] = useState(true);
     const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
 
@@ -55,8 +65,22 @@ const PacksPage = () => {
         const fetchPacks = async () => {
             setLoading(true);
             try {
-                const response = await api.get(`/packs?category=${selectedCycle}`);
-                setPacks(response.data.data);
+                const response = await api.get('/packs');
+                const fetched: any[] = response.data.data;
+                setAllPacks(fetched);
+
+                // Derive unique categories, known ones first in defined order
+                const uniqueCats = Array.from(new Set(fetched.map((p: any) => p.category)));
+                const ordered = [
+                    ...CAT_ORDER.filter(c => uniqueCats.includes(c)),
+                    ...uniqueCats.filter(c => !CAT_ORDER.includes(c))
+                ];
+                const builtCycles = ordered.map(cat => ({ id: cat, ...getCycleMeta(cat) }));
+                setCycles(builtCycles);
+
+                // Default to SECOND if present, else first available
+                const defaultCat = ordered.includes('SECOND') ? 'SECOND' : ordered[0] ?? '';
+                setSelectedCycle(defaultCat);
             } catch (error) {
                 console.error("Failed to fetch packs", error);
             } finally {
@@ -64,7 +88,9 @@ const PacksPage = () => {
             }
         };
         fetchPacks();
-    }, [selectedCycle]);
+    }, []);
+
+    const packs = allPacks.filter(p => p.category === selectedCycle);
 
     return (
         <div className="min-h-screen bg-riot-obsidian text-heading">
@@ -174,7 +200,9 @@ const PacksPage = () => {
 
                                             <div className="flex items-center justify-between gap-6 pt-8 border-t border-divider">
                                                 <div className="flex flex-col">
-                                                    <span className="text-subtle line-through text-[10px] font-bold tracking-[0.2em] mb-0.5">{(pack.price * 1.33).toFixed(0)} DT</span>
+                                                    {pack.originalPrice && pack.originalPrice > pack.price && (
+                                                        <span className="text-subtle line-through text-[10px] font-bold tracking-[0.2em] mb-0.5">{pack.originalPrice} DT</span>
+                                                    )}
                                                     <div className="flex items-baseline gap-1">
                                                         <span className="text-4xl font-black text-heading">{pack.price}</span>
                                                         <span className="text-subtle font-bold text-[10px] uppercase">DT</span>
