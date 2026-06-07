@@ -16,7 +16,6 @@ async function main() {
     const daysAgo = (d: number) => new Date(now.getTime() - d * 86400000);
     const hoursAgo = (h: number) => new Date(now.getTime() - h * 3600000);
     const hoursFromNow = (h: number) => new Date(now.getTime() + h * 3600000);
-    const minutesFromNow = (m: number) => new Date(now.getTime() + m * 60000);
 
     console.log('🇹🇳 EduPlus Academy — Presentation Seed (Bac Sciences Expérimentales)');
     console.log('───────────────────────────────────────────────────────────────────');
@@ -139,7 +138,7 @@ async function main() {
     // ═══════════════════════════════════════════════
     console.log('👥 Seeding users...');
 
-    const admin = await prisma.user.upsert({
+    await prisma.user.upsert({
         where: { email: 'admin@eduplus.tn' },
         update: {},
         create: {
@@ -336,37 +335,42 @@ async function main() {
     // ═══════════════════════════════════════════════
     // 3c. BACKGROUND STUDENTS (30) — gmail, pour les statistiques
     // ═══════════════════════════════════════════════
+    // Balanced mix: 10 Bac SE · 7 Collège · 5 Primaire · 8 Language
     const bgDefs = [
-        { email: 'ahmed.karray1@gmail.com',      fullName: 'Ahmed Karray',       packIds: [301,302,303,305],     xp: 320,  streak: 1 },
-        { email: 'fatma.slama2@gmail.com',        fullName: 'Fatma Slama',         packIds: [301,302,303,305],     xp: 550,  streak: 3 },
-        { email: 'youssef.dridi3@gmail.com',      fullName: 'Youssef Dridi',       packIds: [301,302,303,305],     xp: 780,  streak: 5 },
-        { email: 'sirine.belhaj4@gmail.com',      fullName: 'Sirine Belhaj',       packIds: [301,302,303,305,400], xp: 1100, streak: 4 },
-        { email: 'zied.gharbi5@gmail.com',        fullName: 'Zied Gharbi',         packIds: [302,303],             xp: 220,  streak: 0 },
-        { email: 'asma.souissi6@gmail.com',       fullName: 'Asma Souissi',        packIds: [301,302,303,305],     xp: 670,  streak: 2 },
-        { email: 'bilel.karoui7@gmail.com',       fullName: 'Bilel Karoui',        packIds: [301,305],             xp: 410,  streak: 1 },
-        { email: 'emna.nasri8@gmail.com',         fullName: 'Emna Nasri',          packIds: [301,302,303,305,400], xp: 1350, streak: 7 },
-        { email: 'amine.chaabani9@gmail.com',     fullName: 'Amine Chaabani',      packIds: [200,201],             xp: 280,  streak: 2 },
-        { email: 'rania.mansour10@gmail.com',     fullName: 'Rania Mansour',       packIds: [202,203,204],         xp: 360,  streak: 3 },
-        { email: 'sofiane.hamdi11@gmail.com',     fullName: 'Sofiane Hamdi',       packIds: [301,302,303,305],     xp: 890,  streak: 4 },
-        { email: 'najla.bouzid12@gmail.com',      fullName: 'Najla Bouzid',        packIds: [301,302,303,305,402], xp: 740,  streak: 6 },
-        { email: 'hatem.ferchichi13@gmail.com',   fullName: 'Hatem Ferchichi',     packIds: [301,302],             xp: 180,  streak: 0 },
-        { email: 'nadia.trabelsi14@gmail.com',    fullName: 'Nadia Trabelsi',      packIds: [403,404],             xp: 590,  streak: 5 },
-        { email: 'walid.amdouni15@gmail.com',     fullName: 'Walid Amdouni',       packIds: [301,302,303,305],     xp: 460,  streak: 2 },
-        { email: 'hanen.belhadj16@gmail.com',     fullName: 'Hanen Belhadj',       packIds: [400,402],             xp: 820,  streak: 4 },
-        { email: 'karim.mabrouk17@gmail.com',     fullName: 'Karim Mabrouk',       packIds: [301,302,303,305],     xp: 640,  streak: 3 },
-        { email: 'dorra.jouini18@gmail.com',      fullName: 'Dorra Jouini',        packIds: [301,302,303,305,400], xp: 1200, streak: 8 },
-        { email: 'adem.khaldi19@gmail.com',       fullName: 'Adem Khaldi',         packIds: [100,101],             xp: 230,  streak: 1 },
-        { email: 'sarra.benyounes20@gmail.com',   fullName: 'Sarra Ben Younes',    packIds: [301,302,303,305],     xp: 510,  streak: 2 },
-        { email: 'hedi.slama21@gmail.com',        fullName: 'Hedi Slama',          packIds: [301,302,303,305,403], xp: 730,  streak: 5 },
-        { email: 'olfa.dridi22@gmail.com',        fullName: 'Olfa Dridi',          packIds: [201,202,204],         xp: 340,  streak: 2 },
-        { email: 'taher.karray23@gmail.com',      fullName: 'Taher Karray',        packIds: [301,302,303,305],     xp: 580,  streak: 3 },
-        { email: 'sihem.nasri24@gmail.com',       fullName: 'Sihem Nasri',         packIds: [400,402],             xp: 490,  streak: 4 },
-        { email: 'riadh.gharbi25@gmail.com',      fullName: 'Riadh Gharbi',        packIds: [301,302,303,305],     xp: 420,  streak: 1 },
-        { email: 'ameni.chaabani26@gmail.com',    fullName: 'Ameni Chaabani',      packIds: [301,302,303,305,400], xp: 970,  streak: 6 },
-        { email: 'malek.belhaj27@gmail.com',      fullName: 'Malek Belhaj',        packIds: [301,302,303,305],     xp: 660,  streak: 3 },
-        { email: 'ghofrane.mansour28@gmail.com',  fullName: 'Ghofrane Mansour',    packIds: [102,103],             xp: 200,  streak: 1 },
-        { email: 'islem.souissi29@gmail.com',     fullName: 'Islem Souissi',       packIds: [301,302,303,305],     xp: 750,  streak: 4 },
-        { email: 'chayma.ferchichi30@gmail.com',  fullName: 'Chayma Ferchichi',    packIds: [301,302,303,305,400], xp: 1050, streak: 7 },
+        // ── Bac SE (10) ──
+        { email: 'ahmed.karray1@gmail.com', fullName: 'Ahmed Karray', packIds: [301, 302, 303, 305], xp: 320, streak: 1 },
+        { email: 'fatma.slama2@gmail.com', fullName: 'Fatma Slama', packIds: [301, 302, 303, 305], xp: 550, streak: 3 },
+        { email: 'youssef.dridi3@gmail.com', fullName: 'Youssef Dridi', packIds: [301, 302, 303, 305], xp: 780, streak: 5 },
+        { email: 'sirine.belhaj4@gmail.com', fullName: 'Sirine Belhaj', packIds: [301, 302, 303, 305, 400], xp: 1100, streak: 4 }, // Bac + English
+        { email: 'zied.gharbi5@gmail.com', fullName: 'Zied Gharbi', packIds: [302, 303], xp: 220, streak: 0 },
+        { email: 'asma.souissi6@gmail.com', fullName: 'Asma Souissi', packIds: [301, 302, 303, 305], xp: 670, streak: 2 },
+        { email: 'bilel.karoui7@gmail.com', fullName: 'Bilel Karoui', packIds: [301, 305], xp: 410, streak: 1 },
+        { email: 'emna.nasri8@gmail.com', fullName: 'Emna Nasri', packIds: [301, 302, 303, 305, 400], xp: 1350, streak: 7 }, // Bac + English
+        { email: 'sofiane.hamdi11@gmail.com', fullName: 'Sofiane Hamdi', packIds: [301, 302, 303, 305], xp: 890, streak: 4 },
+        { email: 'hatem.ferchichi13@gmail.com', fullName: 'Hatem Ferchichi', packIds: [301, 302], xp: 180, streak: 0 },
+        // ── Collège (7) ──
+        { email: 'amine.chaabani9@gmail.com', fullName: 'Amine Chaabani', packIds: [200, 201], xp: 280, streak: 2 },
+        { email: 'rania.mansour10@gmail.com', fullName: 'Rania Mansour', packIds: [202, 204], xp: 360, streak: 3 },
+        { email: 'najla.bouzid12@gmail.com', fullName: 'Najla Bouzid', packIds: [200, 201, 202], xp: 740, streak: 6 },
+        { email: 'walid.amdouni15@gmail.com', fullName: 'Walid Amdouni', packIds: [200, 202, 204], xp: 460, streak: 2 },
+        { email: 'olfa.dridi22@gmail.com', fullName: 'Olfa Dridi', packIds: [201, 202, 204], xp: 340, streak: 2 },
+        { email: 'taher.karray23@gmail.com', fullName: 'Taher Karray', packIds: [201, 202, 204], xp: 580, streak: 3 },
+        { email: 'malek.belhaj27@gmail.com', fullName: 'Malek Belhaj', packIds: [200, 201, 205], xp: 660, streak: 3 },
+        // ── Primaire (5) ──
+        { email: 'adem.khaldi19@gmail.com', fullName: 'Adem Khaldi', packIds: [100, 101], xp: 230, streak: 1 },
+        { email: 'ghofrane.mansour28@gmail.com', fullName: 'Ghofrane Mansour', packIds: [102, 103], xp: 200, streak: 1 },
+        { email: 'karim.mabrouk17@gmail.com', fullName: 'Karim Mabrouk', packIds: [100, 101, 102], xp: 310, streak: 3 },
+        { email: 'riadh.gharbi25@gmail.com', fullName: 'Riadh Gharbi', packIds: [101, 102, 103], xp: 270, streak: 2 },
+        { email: 'sarra.benyounes20@gmail.com', fullName: 'Sarra Ben Younes', packIds: [100, 102, 103], xp: 240, streak: 1 },
+        // ── Language (8) — packs mapped to existing language groups only ──
+        { email: 'nadia.trabelsi14@gmail.com', fullName: 'Nadia Trabelsi', packIds: [403, 404], xp: 590, streak: 5 }, // Spanish + Italian
+        { email: 'hanen.belhadj16@gmail.com', fullName: 'Hanen Belhadj', packIds: [400, 402], xp: 820, streak: 4 }, // English + German
+        { email: 'sihem.nasri24@gmail.com', fullName: 'Sihem Nasri', packIds: [400, 402], xp: 490, streak: 4 }, // English + German
+        { email: 'hedi.slama21@gmail.com', fullName: 'Hedi Slama', packIds: [403, 404], xp: 730, streak: 5 }, // Spanish + Italian
+        { email: 'ameni.chaabani26@gmail.com', fullName: 'Ameni Chaabani', packIds: [400, 402], xp: 970, streak: 6 }, // English + German
+        { email: 'dorra.jouini18@gmail.com', fullName: 'Dorra Jouini', packIds: [402, 403], xp: 810, streak: 5 }, // German + Spanish
+        { email: 'islem.souissi29@gmail.com', fullName: 'Islem Souissi', packIds: [400, 403], xp: 750, streak: 4 }, // English + Spanish
+        { email: 'chayma.ferchichi30@gmail.com', fullName: 'Chayma Ferchichi', packIds: [400], xp: 620, streak: 7 }, // English only
     ];
     const bgStudents: { user: any; packIds: number[]; xp: number; streak: number }[] = [];
     for (const bg of bgDefs) {
@@ -420,18 +424,31 @@ async function main() {
     const lvBac = levelMap.get('Bac');
     const lvAngB2 = levelMap.get('English B2');
 
-    async function makeGroup(name: string, levelId: number, packId: number, capacity = 15) {
+    // Max 10 students per group (GROUP type). IND groups use isIndividual:true + capacity:1.
+    async function makeGroup(name: string, levelId: number, packId: number, capacity = 10) {
         return prisma.group.upsert({
             where: { name_levelId_packId: { name, levelId, packId } },
             update: { capacity },
             create: { name, levelId, packId, capacity, isIndividual: false },
         });
     }
+    async function makeIndGroup(name: string, levelId: number, packId: number) {
+        return prisma.group.upsert({
+            where: { name_levelId_packId: { name, levelId, packId } },
+            update: { capacity: 1 },
+            create: { name, levelId, packId, capacity: 1, isIndividual: true },
+        });
+    }
 
+    // Bac SE core — G1 (5 named students) + G2 (8 named students) → each ≤ 10
     const grpMath = await makeGroup('G1', lvBac.id, 301);
     const grpPC = await makeGroup('G1', lvBac.id, 302);
     const grpSVT = await makeGroup('G1', lvBac.id, 303);
     const grpPhilo = await makeGroup('G1', lvBac.id, 305);
+    const grpMath2 = await makeGroup('G2', lvBac.id, 301);
+    const grpPC2 = await makeGroup('G2', lvBac.id, 302);
+    const grpSVT2 = await makeGroup('G2', lvBac.id, 303);
+    const grpPhilo2 = await makeGroup('G2', lvBac.id, 305);
     const grpEng = await makeGroup('G1', lvAngB2.id, 400);
     const grpEng2 = await makeGroup('G2', lvAngB2.id, 400);
     const lvGerB1 = levelMap.get('German B1');
@@ -442,11 +459,15 @@ async function main() {
     const grpEsp = await makeGroup('G1', lvEspA2.id, 403);
     const grpIta = await makeGroup('G1', lvItaB1.id, 404);
 
-    // Connect specializations to groups
+    // Connect specializations — G1 and G2 share the same teacher per subject
     await prisma.group.update({ where: { id: grpMath.id }, data: { specializations: { connect: [{ id: specMap.get(`${trAhmed.id}-Mathématiques`).id }] } } });
+    await prisma.group.update({ where: { id: grpMath2.id }, data: { specializations: { connect: [{ id: specMap.get(`${trAhmed.id}-Mathématiques`).id }] } } });
     await prisma.group.update({ where: { id: grpPC.id }, data: { specializations: { connect: [{ id: specMap.get(`${trMehdi.id}-Physique-Chimie`).id }] } } });
+    await prisma.group.update({ where: { id: grpPC2.id }, data: { specializations: { connect: [{ id: specMap.get(`${trMehdi.id}-Physique-Chimie`).id }] } } });
     await prisma.group.update({ where: { id: grpSVT.id }, data: { specializations: { connect: [{ id: specMap.get(`${trSalma.id}-SVT`).id }] } } });
+    await prisma.group.update({ where: { id: grpSVT2.id }, data: { specializations: { connect: [{ id: specMap.get(`${trSalma.id}-SVT`).id }] } } });
     await prisma.group.update({ where: { id: grpPhilo.id }, data: { specializations: { connect: [{ id: specMap.get(`${trKarim.id}-Philosophie`).id }] } } });
+    await prisma.group.update({ where: { id: grpPhilo2.id }, data: { specializations: { connect: [{ id: specMap.get(`${trKarim.id}-Philosophie`).id }] } } });
     await prisma.group.update({ where: { id: grpEng.id }, data: { specializations: { connect: [{ id: specMap.get(`${trSarah.id}-English`).id }] } } });
     await prisma.group.update({ where: { id: grpGer.id }, data: { specializations: { connect: [{ id: specMap.get(`${trLena.id}-German`).id }] } } });
     await prisma.group.update({ where: { id: grpEsp.id }, data: { specializations: { connect: [{ id: specMap.get(`${trDiego.id}-Spanish`).id }] } } });
@@ -503,22 +524,33 @@ async function main() {
     });
     console.log('  ✓ 10 groupes (Math, PC, SVT, Philo, English B2 G1+G2, German B1 G1+G2, Spanish A2, Italian B1)');
 
-    // ── New Bac SE gmail students → Bac core groups ──
+    // ── New Bac SE gmail students → G2 Bac core groups (G1 already has 5, cap=10) ──
     const newBacList = [stAdam, stRim, stDonia, stLina, stSamiG, stKhalil, stInesM, stAnis];
-    for (const grp of [grpMath, grpPC, grpSVT, grpPhilo]) {
+    for (const grp of [grpMath2, grpPC2, grpSVT2, grpPhilo2]) {
         await prisma.group.update({
             where: { id: grp.id },
-            data: { students: { connect: newBacList.map(s => ({ id: s.id })) } },
+            data: { students: { connect: newBacList.map(s => ({ id: s.id })) }, currentCount: newBacList.length },
         });
     }
-    // Language groups — NOTE: standalone language packs use language-level groups
-    // (e.g. grpEng.levelId = lvAngB2.id, NOT lvBac.id — this is the key structural difference)
+    // Language groups — standalone language packs use language-level groups (NOT lvBac)
     await prisma.group.update({ where: { id: grpEng.id }, data: { students: { connect: [{ id: stAdam.id }, { id: stRim.id }, { id: stDonia.id }, { id: stJames.id }] } } });
     await prisma.group.update({ where: { id: grpGer.id }, data: { students: { connect: [{ id: stLina.id }, { id: stJames.id }] } } });
     await prisma.group.update({ where: { id: grpEsp.id }, data: { students: { connect: [{ id: stSamiG.id }, { id: stSofia.id }] } } });
     await prisma.group.update({ where: { id: grpIta.id }, data: { students: { connect: [{ id: stKhalil.id }, { id: stSofia.id }] } } });
 
-    console.log('  ✓ Nouveaux étudiants Bac SE + Langues connectés à leurs groupes');
+    // ── Individual (1-on-1) group — IND groups must have exactly 1 student ──
+    // Aya is on an individual plan for Italian B1 private tutoring
+    const grpAyaIta = await makeIndGroup('IND-Aya', lvItaB1.id, 404);
+    await prisma.group.update({
+        where: { id: grpAyaIta.id },
+        data: {
+            students: { connect: [{ id: stAya.id }] },
+            currentCount: 1,
+            specializations: { connect: [{ id: specMap.get(`${trMarco.id}-Italian`).id }] },
+        },
+    });
+
+    console.log('  ✓ Nouveaux étudiants Bac SE → G2, Langues → G1, IND-Aya Italian créé');
 
     // ── Collège groups ──
     const lv7eme = levelMap.get('7ème Base');
@@ -532,10 +564,8 @@ async function main() {
     const grpColAng = await makeGroup('G1', lv9eme.id, 205);
 
     // ── Primaire groups ──
-    const lv3prim = levelMap.get('3ème Primaire');
     const lv4prim = levelMap.get('4ème Primaire');
     const lv5prim = levelMap.get('5ème Primaire');
-    const lv6prim = levelMap.get('6ème Primaire');
     const grpPrimArabe = await makeGroup('G1', lv4prim.id, 100);
     const grpPrimMath = await makeGroup('G1', lv4prim.id, 101);
     const grpPrimFr = await makeGroup('G1', lv5prim.id, 102);
@@ -543,18 +573,114 @@ async function main() {
 
     // ── Collège gmail students — school-year level groups (NOT language levels) ──
     await prisma.group.update({ where: { id: grpColArabe.id }, data: { students: { connect: [{ id: stLeila.id }] } } });
-    await prisma.group.update({ where: { id: grpColMath.id },  data: { students: { connect: [{ id: stLeila.id }] } } });
-    await prisma.group.update({ where: { id: grpColPC.id },    data: { students: { connect: [{ id: stMehdiN.id }] } } });
-    await prisma.group.update({ where: { id: grpColSVT.id },   data: { students: { connect: [{ id: stMehdiN.id }] } } });
-    await prisma.group.update({ where: { id: grpColFr.id },    data: { students: { connect: [{ id: stMehdiN.id }] } } });
+    await prisma.group.update({ where: { id: grpColMath.id }, data: { students: { connect: [{ id: stLeila.id }] } } });
+    await prisma.group.update({ where: { id: grpColPC.id }, data: { students: { connect: [{ id: stMehdiN.id }] } } });
+    await prisma.group.update({ where: { id: grpColSVT.id }, data: { students: { connect: [{ id: stMehdiN.id }] } } });
+    await prisma.group.update({ where: { id: grpColFr.id }, data: { students: { connect: [{ id: stMehdiN.id }] } } });
     // grpColAng uses lv9eme (school year) — Collège English is curriculum-based, NOT standalone language pack
-    await prisma.group.update({ where: { id: grpColAng.id },   data: { students: { connect: [{ id: stSaraDridi.id }] } } });
+    await prisma.group.update({ where: { id: grpColAng.id }, data: { students: { connect: [{ id: stSaraDridi.id }] } } });
     // ── Primaire gmail students ──
     await prisma.group.update({ where: { id: grpPrimArabe.id }, data: { students: { connect: [{ id: stFatma.id }] } } });
-    await prisma.group.update({ where: { id: grpPrimMath.id },  data: { students: { connect: [{ id: stFatma.id }] } } });
-    await prisma.group.update({ where: { id: grpPrimFr.id },    data: { students: { connect: [{ id: stOmar.id }] } } });
-    await prisma.group.update({ where: { id: grpPrimSci.id },   data: { students: { connect: [{ id: stOmar.id }] } } });
+    await prisma.group.update({ where: { id: grpPrimMath.id }, data: { students: { connect: [{ id: stFatma.id }] } } });
+    await prisma.group.update({ where: { id: grpPrimFr.id }, data: { students: { connect: [{ id: stOmar.id }] } } });
+    await prisma.group.update({ where: { id: grpPrimSci.id }, data: { students: { connect: [{ id: stOmar.id }] } } });
     console.log('  ✓ Étudiants Collège + Primaire connectés à leurs groupes');
+
+    // ── Language level groups — one group per level (A1→C1) per language ──
+    // Each student is placed in the group matching their assessed level, not a flat default.
+    const lvAngA1 = levelMap.get('English A1');
+    const lvAngA2 = levelMap.get('English A2');
+    const lvAngB1 = levelMap.get('English B1');
+    const lvAngC1 = levelMap.get('English C1');
+    const lvGerA1 = levelMap.get('German A1');
+    const lvGerA2 = levelMap.get('German A2');
+    const lvEspA1 = levelMap.get('Spanish A1');
+    const lvEspB1 = levelMap.get('Spanish B1');
+    const lvItaA1 = levelMap.get('Italian A1');
+    const lvItaA2 = levelMap.get('Italian A2');
+
+    const grpEngA1 = await makeGroup('G1', lvAngA1.id, 400);
+    const grpEngA2 = await makeGroup('G1', lvAngA2.id, 400);
+    const grpEngB1 = await makeGroup('G1', lvAngB1.id, 400);
+    const grpEngC1 = await makeGroup('G1', lvAngC1.id, 400);
+    const grpGerA1 = await makeGroup('G1', lvGerA1.id, 402);
+    const grpGerA2 = await makeGroup('G1', lvGerA2.id, 402);
+    const grpEspA1 = await makeGroup('G1', lvEspA1.id, 403);
+    const grpEspB1 = await makeGroup('G1', lvEspB1.id, 403);
+    const grpItaA1 = await makeGroup('G1', lvItaA1.id, 404);
+    const grpItaA2 = await makeGroup('G1', lvItaA2.id, 404);
+
+    // Connect teacher specializations to new level groups
+    const specSarah = { id: specMap.get(`${trSarah.id}-English`).id };
+    const specLena = { id: specMap.get(`${trLena.id}-German`).id };
+    const specDiego = { id: specMap.get(`${trDiego.id}-Spanish`).id };
+    const specMarco = { id: specMap.get(`${trMarco.id}-Italian`).id };
+    for (const g of [grpEngA1, grpEngA2, grpEngB1, grpEngC1])
+        await prisma.group.update({ where: { id: g.id }, data: { specializations: { connect: [specSarah] } } });
+    for (const g of [grpGerA1, grpGerA2])
+        await prisma.group.update({ where: { id: g.id }, data: { specializations: { connect: [specLena] } } });
+    for (const g of [grpEspA1, grpEspB1])
+        await prisma.group.update({ where: { id: g.id }, data: { specializations: { connect: [specDiego] } } });
+    for (const g of [grpItaA1, grpItaA2])
+        await prisma.group.update({ where: { id: g.id }, data: { specializations: { connect: [specMarco] } } });
+
+    // ── Background students — academic group connections + selectedLevelId ──
+    // Language packs (400, 402, 403, 404) are handled per-student below
+    const bgPackGroupMap: Record<number, any> = {
+        200: grpColArabe, 201: grpColMath, 202: grpColPC, 204: grpColFr, 205: grpColAng,
+        100: grpPrimArabe, 101: grpPrimMath, 102: grpPrimFr, 103: grpPrimSci,
+    };
+    const bgPackLevelMap: Record<number, any> = {
+        200: lv7eme, 201: lv7eme, 202: lv8eme, 204: lv8eme, 205: lv9eme,
+        100: lv4prim, 101: lv4prim, 102: lv5prim, 103: lv5prim,
+        301: lvBac, 302: lvBac, 303: lvBac, 305: lvBac,
+    };
+    for (const bg of bgStudents) {
+        const groupIds: number[] = [];
+        let primaryLevel: any = null;
+        for (const pid of bg.packIds) {
+            const grp = bgPackGroupMap[pid];
+            if (grp && !groupIds.includes(grp.id)) groupIds.push(grp.id);
+            if (!primaryLevel) primaryLevel = bgPackLevelMap[pid];
+        }
+        for (const gid of groupIds) {
+            await prisma.group.update({ where: { id: gid }, data: { students: { connect: [{ id: bg.user.id }] } } });
+        }
+        if (primaryLevel) {
+            await prisma.user.update({ where: { id: bg.user.id }, data: { selectedLevelId: primaryLevel.id } });
+        }
+    }
+
+    // ── Per-student language level assignment ──
+    // hasPassedPlacementTest: true so their level shows in the UI after test
+    const bgByEmail = new Map(bgDefs.map((def, i) => [def.email, bgStudents[i]]));
+    const connectLang = async (email: string, groups: any[], lvl: any) => {
+        const bg = bgByEmail.get(email);
+        if (!bg) return;
+        for (const grp of groups)
+            await prisma.group.update({ where: { id: grp.id }, data: { students: { connect: [{ id: bg.user.id }] } } });
+        await prisma.user.update({
+            where: { id: bg.user.id },
+            data: { selectedLevelId: lvl.id, hasPassedPlacementTest: true },
+        });
+    };
+
+    // Bac bg students who also have English pack → keep B2, level stays lvBac
+    for (const email of ['sirine.belhaj4@gmail.com', 'emna.nasri8@gmail.com']) {
+        const bg = bgByEmail.get(email);
+        if (bg) await prisma.group.update({ where: { id: grpEng2.id }, data: { students: { connect: [{ id: bg.user.id }] } } });
+    }
+    // Pure language bg students — spread across A1 → C1
+    await connectLang('hanen.belhadj16@gmail.com', [grpEngA1, grpGerA1], lvAngA1); // English A1 + German A1
+    await connectLang('sihem.nasri24@gmail.com', [grpEngA2, grpGerA1], lvAngA2); // English A2 + German A1
+    await connectLang('ameni.chaabani26@gmail.com', [grpEng2, grpGer2], lvAngB2); // English B2 + German B1 (advanced)
+    await connectLang('islem.souissi29@gmail.com', [grpEngB1, grpEspA1], lvAngB1); // English B1 + Spanish A1
+    await connectLang('chayma.ferchichi30@gmail.com', [grpEngC1], lvAngC1); // English C1
+    await connectLang('nadia.trabelsi14@gmail.com', [grpEspA1, grpItaA1], lvEspA1); // Spanish A1 + Italian A1
+    await connectLang('hedi.slama21@gmail.com', [grpEspB1, grpItaA2], lvEspB1); // Spanish B1 + Italian A2
+    await connectLang('dorra.jouini18@gmail.com', [grpGerA2, grpEsp], lvGerA2); // German A2 + Spanish A2
+
+    console.log('  ✓ Background students connectés — langue: A1→C1 par niveau, académique par groupe');
 
     // Set each student's selected level
     await prisma.user.update({ where: { id: rayen.id }, data: { selectedLevelId: lvBac.id } });
@@ -568,12 +694,12 @@ async function main() {
         await prisma.user.update({ where: { id: stu.id }, data: { selectedLevelId: lvBac.id } });
     }
     // New Collège gmail students → their school year
-    await prisma.user.update({ where: { id: stLeila.id },    data: { selectedLevelId: lv7eme.id } });
-    await prisma.user.update({ where: { id: stMehdiN.id },   data: { selectedLevelId: lv8eme.id } });
+    await prisma.user.update({ where: { id: stLeila.id }, data: { selectedLevelId: lv7eme.id } });
+    await prisma.user.update({ where: { id: stMehdiN.id }, data: { selectedLevelId: lv8eme.id } });
     await prisma.user.update({ where: { id: stSaraDridi.id }, data: { selectedLevelId: lv9eme.id } });
     // New Primaire gmail students
     await prisma.user.update({ where: { id: stFatma.id }, data: { selectedLevelId: lv4prim.id } });
-    await prisma.user.update({ where: { id: stOmar.id },  data: { selectedLevelId: lv5prim.id } });
+    await prisma.user.update({ where: { id: stOmar.id }, data: { selectedLevelId: lv5prim.id } });
     // Language-only gmail students → their PRIMARY language level (key difference from academic)
     await prisma.user.update({ where: { id: stSofia.id }, data: { selectedLevelId: lvEspA2.id } });
     await prisma.user.update({ where: { id: stJames.id }, data: { selectedLevelId: lvAngB2.id } });
@@ -612,22 +738,22 @@ async function main() {
 
     // New Bac SE gmail students
     for (const packId of [301, 302, 303, 305, 400]) {
-        subs.push({ userId: stAdam.id,  packId, type: 'GROUP', price: 150, status: 'ACTIVE' });
-        subs.push({ userId: stRim.id,   packId, type: 'GROUP', price: 150, status: 'ACTIVE' });
+        subs.push({ userId: stAdam.id, packId, type: 'GROUP', price: 150, status: 'ACTIVE' });
+        subs.push({ userId: stRim.id, packId, type: 'GROUP', price: 150, status: 'ACTIVE' });
         subs.push({ userId: stDonia.id, packId, type: 'GROUP', price: 150, status: 'ACTIVE' });
     }
-    for (const packId of [301, 302, 303, 305, 402]) subs.push({ userId: stLina.id,   packId, type: 'GROUP', price: 150, status: 'ACTIVE' });
-    for (const packId of [301, 302, 303, 305, 403]) subs.push({ userId: stSamiG.id,  packId, type: 'GROUP', price: 150, status: 'ACTIVE' });
+    for (const packId of [301, 302, 303, 305, 402]) subs.push({ userId: stLina.id, packId, type: 'GROUP', price: 150, status: 'ACTIVE' });
+    for (const packId of [301, 302, 303, 305, 403]) subs.push({ userId: stSamiG.id, packId, type: 'GROUP', price: 150, status: 'ACTIVE' });
     for (const packId of [301, 302, 303, 305, 404]) subs.push({ userId: stKhalil.id, packId, type: 'GROUP', price: 150, status: 'ACTIVE' });
-    for (const packId of [301, 302, 303, 305])      subs.push({ userId: stInesM.id,  packId, type: 'GROUP', price: 150, status: 'ACTIVE' });
-    for (const packId of [301, 302, 303, 305])      subs.push({ userId: stAnis.id,   packId, type: 'GROUP', price: 150, status: 'ACTIVE' });
+    for (const packId of [301, 302, 303, 305]) subs.push({ userId: stInesM.id, packId, type: 'GROUP', price: 150, status: 'ACTIVE' });
+    for (const packId of [301, 302, 303, 305]) subs.push({ userId: stAnis.id, packId, type: 'GROUP', price: 150, status: 'ACTIVE' });
     // New Collège gmail students
-    for (const packId of [200, 201])      subs.push({ userId: stLeila.id,    packId, type: 'GROUP', price: 150, status: 'ACTIVE' });
-    for (const packId of [202, 203, 204]) subs.push({ userId: stMehdiN.id,   packId, type: 'GROUP', price: 150, status: 'ACTIVE' });
+    for (const packId of [200, 201]) subs.push({ userId: stLeila.id, packId, type: 'GROUP', price: 150, status: 'ACTIVE' });
+    for (const packId of [202, 203, 204]) subs.push({ userId: stMehdiN.id, packId, type: 'GROUP', price: 150, status: 'ACTIVE' });
     subs.push({ userId: stSaraDridi.id, packId: 205, type: 'GROUP', price: 150, status: 'ACTIVE' });
     // New Primaire gmail students
     for (const packId of [100, 101]) subs.push({ userId: stFatma.id, packId, type: 'GROUP', price: 120, status: 'ACTIVE' });
-    for (const packId of [102, 103]) subs.push({ userId: stOmar.id,  packId, type: 'GROUP', price: 120, status: 'ACTIVE' });
+    for (const packId of [102, 103]) subs.push({ userId: stOmar.id, packId, type: 'GROUP', price: 120, status: 'ACTIVE' });
     // Language-only gmail students (standalone packs → language-level groups)
     for (const packId of [403, 404]) subs.push({ userId: stSofia.id, packId, type: 'GROUP', price: 150, status: 'ACTIVE' });
     for (const packId of [400, 402]) subs.push({ userId: stJames.id, packId, type: 'GROUP', price: 150, status: 'ACTIVE' });
@@ -673,14 +799,13 @@ async function main() {
                             content: "Une suite numérique (u_n) est une fonction définie sur N (ou une partie de N) à valeurs dans R. Le nombre u_n est appelé terme général de la suite. On distingue deux modes principaux de définition : (1) la définition explicite où u_n = f(n) avec f une fonction connue ; par exemple u_n = 2n+3 donne u_0=3, u_1=5, u_2=7. (2) la définition par récurrence où l'on donne u_0 (ou u_1) et une relation u_(n+1) = g(u_n) ; par exemple u_0=1 et u_(n+1)=u_n+2 donne 1, 3, 5, 7, ... Au programme du Bac SE tunisien : monotonie (u_(n+1)-u_n positif ou négatif), majoration/minoration, et convergence. Exemple concret : la suite (u_n) définie par u_n = 1/n pour n>=1 est strictement décroissante et converge vers 0 quand n tend vers l'infini."
                         },
                         {
-                            title: 'Vidéo : Suites arithmétiques expliquées', type: LessonType.VIDEO, order: 2,
-                            url: 'https://www.youtube.com/embed/tdSF1OUOOvE',
+                            title: 'Vidéo : Suites arithmétiques et géométriques', type: LessonType.VIDEO, order: 2,
+                            url: 'https://www.youtube.com/watch?v=05UHsy9G4M4',
                             content: "Une suite (u_n) est arithmétique de raison r si u_(n+1) = u_n + r pour tout n. Formule explicite : u_n = u_0 + n*r. Somme : S_n = (n+1)(u_0+u_n)/2."
                         },
                         {
-                            title: 'Fiche PDF — Suites géométriques', type: LessonType.PDF, order: 3,
-                            url: 'https://www.devoir.tn/pluginfile.php/45123/mod_resource/content/1/suites-geometriques-bac.pdf',
-                            content: "Une suite (v_n) est géométrique de raison q si v_(n+1) = q*v_n. Formule : v_n = v_0*q^n. Somme : S_n = v_0*(1-q^(n+1))/(1-q) si q different de 1."
+                            title: 'Suites géométriques — Cours complet', type: LessonType.TEXT, order: 3,
+                            content: "SUITES GÉOMÉTRIQUES — Programme Bac SE Tunisien\n\nDéfinition : Une suite (v_n) est géométrique de raison q (q ≠ 0) si v_(n+1) = q × v_n pour tout n.\n\nFormule du terme général : v_n = v_0 × q^n\n\nSomme des n+1 premiers termes :\n  • Si q ≠ 1 : S = v_0 × (1 − q^(n+1)) / (1 − q)\n  • Si q = 1 : S = (n+1) × v_0\n\nConvergence :\n  • |q| < 1 → v_n → 0\n  • |q| > 1 → |v_n| → +∞\n  • q = −1 → suite oscillante\n\nExercices types Bac :\n1. v_0=3, raison q=2 → v_5 = 3×2^5 = 96\n2. Valeur initiale 50 000 DT, dépréciation 15%/an → après 5 ans : v_5 = 50000×0.85^5 ≈ 22 186 DT\n3. Somme : v_0=1000, q=0.9, 10 termes → S = 1000×(1−0.9^10)/0.1 ≈ 6 513 DT"
                         },
                     ],
                 },
@@ -693,7 +818,7 @@ async function main() {
                         },
                         {
                             title: 'Vidéo — Opérations sur les limites', type: LessonType.VIDEO, order: 2,
-                            url: 'https://www.youtube.com/embed/QFGfQGmqM0o',
+                            url: 'https://www.youtube.com/watch?v=wV_V1EiI3eI',
                             content: "Théorèmes : lim(u_n+v_n) = lim u_n + lim v_n (sauf formes indéterminées infini-infini). Quotient, produit, formes indéterminées 0/0, infini/infini."
                         },
                         {
@@ -711,9 +836,8 @@ async function main() {
                             content: "Une suite définie par u_(n+1)=f(u_n) converge éventuellement vers un point fixe L vérifiant f(L)=L. Méthode du Bac TN : (1) montrer que f est continue, (2) montrer (u_n) bornée, (3) montrer (u_n) monotone, (4) en déduire convergence par théorème de la limite monotone, (5) trouver L en résolvant f(L)=L. Exemple Bac 2023 : u_0=2, u_(n+1)=racine(u_n+6). Point fixe : L = racine(L+6) donne L^2-L-6=0 donne L=3."
                         },
                         {
-                            title: 'Exercice corrigé — Sujet Bac 2023', type: LessonType.PDF, order: 2,
-                            url: 'https://www.devoir.tn/pluginfile.php/45200/mod_resource/content/1/bac-math-2023.pdf',
-                            content: "Sujet officiel du Bac SE Tunisien session 2023. Exercice 3 : étude d'une suite récurrente. Barème et corrigé détaillé."
+                            title: 'Exercice corrigé — Sujet Bac 2023 (Suite récurrente)', type: LessonType.TEXT, order: 2,
+                            content: "SUJET BAC SE TUNISIEN — SESSION 2023 (Exercice 3 — Suites)\n\nÉnoncé : Soit la suite (u_n) définie par u_0 = 2 et u_(n+1) = (u_n + 6) / (u_n + 2) pour tout n ∈ N.\n\n1. Montrer que pour tout n ∈ N, 1 ≤ u_n ≤ 3.\n   Initialisation : u_0 = 2 ∈ [1;3] ✓\n   Hérédité : si 1 ≤ u_n ≤ 3, alors u_(n+1) = (u_n+6)/(u_n+2) est croissante sur [1;3].\n   u_(n+1) min = (1+6)/(1+2) = 7/3 > 1 ✓ ; u_(n+1) max = (3+6)/(3+2) = 9/5 < 3 ✓\n\n2. Étudier la monotonie de (u_n).\n   u_(n+1) − u_n = (u_n+6)/(u_n+2) − u_n = (6 − u_n² − u_n) / (u_n+2)\n   Numérateur = −(u_n²+u_n−6) = −(u_n+3)(u_n−2)\n   Pour u_n ∈ [1;3] et u_n < 2 : numérateur > 0 → (u_n) croissante\n   Pour u_n > 2 : numérateur < 0 → (u_n) décroissante\n\n3. Convergence : (u_n) est bornée et monotone après un rang → convergente.\n   Si lim u_n = L, alors L = (L+6)/(L+2) → L²+L−6=0 → (L+3)(L−2)=0 → L = 2 (car L ≥ 1).\n\nRéponse : lim u_n = 2. Barème : 5 points."
                         },
                     ],
                 },
@@ -736,13 +860,12 @@ async function main() {
                         },
                         {
                             title: 'Vidéo — Lois de Newton illustrées', type: LessonType.VIDEO, order: 2,
-                            url: 'https://www.youtube.com/embed/kKKM8Y-u7ds',
+                            url: 'https://www.youtube.com/watch?v=dhVXGV_j6Sw',
                             content: "1ere loi (inertie), 2eme loi (somme F = m*a), 3eme loi (action-réaction). Applications au Bac."
                         },
                         {
-                            title: 'Fiche TP — Étude du mouvement parabolique', type: LessonType.PDF, order: 3,
-                            url: 'https://www.devoir.tn/pluginfile.php/45301/mod_resource/content/1/tp-parabolique.pdf',
-                            content: "TP officiel : projectile lancé avec v0 et angle alpha. Équations horaires, portée maximale, flèche."
+                            title: 'TP — Étude du mouvement parabolique', type: LessonType.TEXT, order: 3,
+                            content: "TP — MOUVEMENT PARABOLIQUE (Programme Bac SE Tunisien)\n\nSituation : un projectile est lancé depuis le sol avec une vitesse initiale v₀ à un angle α par rapport à l'horizontale.\n\nÉquations horaires (repère O, horizontal i, vertical j) :\n  x(t) = v₀·cos(α)·t\n  y(t) = v₀·sin(α)·t − (1/2)·g·t²\n  vx(t) = v₀·cos(α)  [constante]\n  vy(t) = v₀·sin(α) − g·t\n\nPortée maximale : le projectile retombe quand y(t)=0\n  t_chute = 2·v₀·sin(α)/g\n  Portée = v₀²·sin(2α)/g → maximale pour α=45°\n\nFlèche (hauteur maximale) : vy=0 → t_sommet = v₀·sin(α)/g\n  H_max = v₀²·sin²(α)/(2g)\n\nApplication numérique (Bac type) :\n  v₀ = 20 m/s, α = 30°, g = 10 m/s²\n  Portée = 20²×sin(60°)/10 = 400×0.866/10 ≈ 34.6 m\n  H_max = 20²×sin²(30°)/20 = 400×0.25/20 = 5 m\n  t_chute = 2×20×0.5/10 = 2 s"
                         },
                     ],
                 },
@@ -759,9 +882,8 @@ async function main() {
                             content: "Représentation vectorielle des forces sur un solide en mouvement."
                         },
                         {
-                            title: 'Sujet Bac 2024 — Mécanique', type: LessonType.PDF, order: 3,
-                            url: 'https://www.devoir.tn/pluginfile.php/45302/mod_resource/content/1/bac-pc-2024.pdf',
-                            content: "Sujet officiel session principale 2024. Exercice 2 : pendule simple. Barème 9 points."
+                            title: 'Exercice corrigé — Pendule simple (Bac type)', type: LessonType.TEXT, order: 3,
+                            content: "EXERCICE TYPE BAC SE — PENDULE SIMPLE (9 points)\n\nUn pendule simple est formé d'un fil inextensible de longueur L=0.4 m et d'une boule de masse m=100 g.\n\nDonnées : g=10 m/s², petites oscillations (sin θ ≈ θ)\n\n1. Établir l'équation différentielle du mouvement.\n   Bilan des forces : Tension T (selon le fil) + Poids P=mg (vertical).\n   Projection tangentielle : m·a_t = −mg·sin(θ) ≈ −mg·θ\n   θ̈ + (g/L)·θ = 0, avec ω₀² = g/L\n\n2. Calculer la période propre T₀.\n   ω₀ = √(g/L) = √(10/0.4) = √25 = 5 rad/s\n   T₀ = 2π/ω₀ = 2π/5 ≈ 1.26 s\n\n3. Solution de l'équation différentielle.\n   θ(t) = θ_m·cos(ω₀·t + φ)\n   Avec θ_m l'amplitude et φ la phase initiale.\n\n4. Si θ(0)=0.1 rad et θ̇(0)=0 → φ=0, θ_m=0.1 rad\n   θ(t) = 0.1·cos(5t) rad\n\n5. Énergie mécanique (conservative) :\n   E_m = (1/2)·m·L²·θ̇² + m·g·L·(1−cos θ) = constante"
                         },
                     ],
                 },
@@ -774,7 +896,7 @@ async function main() {
                         },
                         {
                             title: 'Vidéo — Oscillations mécaniques', type: LessonType.VIDEO, order: 2,
-                            url: 'https://www.youtube.com/embed/9fT9LB_PqUk',
+                            url: 'https://www.youtube.com/watch?v=lDz8rQt0q68',
                             content: "Démonstration expérimentale : ressort, pendule, oscillations amorties."
                         },
                     ],
@@ -803,7 +925,7 @@ async function main() {
                         },
                         {
                             title: 'Vidéo — Mendel et les pois', type: LessonType.VIDEO, order: 3,
-                            url: 'https://www.youtube.com/embed/Mehz7tCxjSE',
+                            url: 'https://www.youtube.com/watch?v=O4tHyhu_PQs',
                             content: "Histoire des expériences de Mendel et démonstration moderne."
                         },
                     ],
@@ -816,9 +938,8 @@ async function main() {
                             content: "La méiose est une division cellulaire qui produit 4 cellules haploides à partir d'une cellule diploide. Elle comprend 2 divisions successives. Le brassage interchromosomique se produit en métaphase I (orientation aléatoire des paires de chromosomes homologues) et donne 2^n combinaisons (n=23 chez l'humain, soit ~8 millions). Le brassage intrachromosomique se fait par crossing-over en prophase I, créant des chromatides recombinées. Au Bac TN : savoir interpréter un test-cross et calculer la distance génétique en centimorgans (cM = % recombinants)."
                         },
                         {
-                            title: 'Cours PDF — Brassage et recombinaison', type: LessonType.PDF, order: 2,
-                            url: 'https://www.devoir.tn/pluginfile.php/45401/mod_resource/content/1/brassage-bac.pdf',
-                            content: "Cours complet sur le brassage avec exercices type Bac."
+                            title: 'Brassage génétique — Cours et exercices Bac', type: LessonType.TEXT, order: 2,
+                            content: "BRASSAGE GÉNÉTIQUE — Programme SVT Bac SE Tunisien\n\n1. BRASSAGE INTERCHROMOSOMIQUE\n   Se produit en métaphase I de la méiose : orientation aléatoire des bivalents.\n   Résultat : 2ⁿ combinaisons possibles (n = nombre de paires chromosomiques).\n   Chez l'humain : 2²³ ≈ 8 millions de gamètes différents.\n\n2. BRASSAGE INTRACHROMOSOMIQUE (Crossing-over)\n   Se produit en prophase I : échange de segments entre chromatides homologues.\n   Crée des chromosomes recombinés (nouvelles associations alléliques).\n   Distance génétique en centimorgans : 1 cM = 1% de recombinants.\n\n3. TEST-CROSS (Croisement test)\n   Principe : croiser un individu de génotype inconnu avec un individu double récessif (aabb).\n   Interprétation des proportions en descendance :\n   • 1/2 ; 1/2 → gènes indépendants\n   • Proportions inégales → gènes liés, calculer la distance\n\n4. EXERCICE TYPE BAC :\n   Croisement test : AaBb × aabb donne 42% AB, 42% ab, 8% Ab, 8% aB.\n   Recombinants = 8% + 8% = 16%\n   Distance génétique = 16 cM.\n   Les gènes A et B sont liés en cis (AB/ab)."
                         },
                     ],
                 },
@@ -831,7 +952,7 @@ async function main() {
                         },
                         {
                             title: 'Vidéo — Structure de l\'ADN', type: LessonType.VIDEO, order: 2,
-                            url: 'https://www.youtube.com/embed/zwibgNGe4aY',
+                            url: 'https://www.youtube.com/watch?v=zvYwrKo6xK0',
                             content: "Animation 3D de la double hélice et de la réplication."
                         },
                     ],
@@ -854,9 +975,8 @@ async function main() {
                             content: "Descartes (1596-1650), dans les Méditations métaphysiques, cherche une vérité indubitable. Le doute hyperbolique conduit au cogito : « Je pense, donc je suis » (Cogito ergo sum). C'est la première certitude : je ne peux pas douter que je doute. La conscience est ainsi définie comme présence à soi : la pensée se saisit immédiatement elle-même. Toute pensée est conscience. Conséquence : l'âme est mieux connue que le corps. Cette philosophie de la conscience comme transparence sera contestée par Freud au XXe siècle."
                         },
                         {
-                            title: 'Dissertation type — Sujet 2022', type: LessonType.PDF, order: 2,
-                            url: 'https://www.devoir.tn/pluginfile.php/45501/mod_resource/content/1/philo-bac-2022.pdf',
-                            content: "Sujet : « La conscience suffit-elle à se connaître soi-même ? » Plan détaillé et corrigé du jury."
+                            title: 'Dissertation corrigée — « La conscience suffit-elle à se connaître ? »', type: LessonType.TEXT, order: 2,
+                            content: "SUJET BAC PHILOSOPHIE 2022 — Corrigé type\nSujet : « La conscience suffit-elle à se connaître soi-même ? »\n\nINTRODUCTION\nAmorce : Descartes affirmait que la conscience est la seule certitude indubitable (cogito).\nProblème : Mais si la conscience peut se tromper sur elle-même, est-elle un guide fiable ?\nThèse : On pourrait penser que la conscience est la condition de toute connaissance de soi.\nAntithèse : Pourtant, Freud révèle l'existence d'un inconscient qui échappe à la conscience.\nSynthèse : La conscience est un point de départ nécessaire mais insuffisant : elle doit être complétée.\n\nPLAN DIALECTIQUE\nI. La conscience comme seul accès à soi (Descartes, Locke)\n   Arg 1 : La conscience est réflexivité — je sais que je pense.\n   Exemple : « Je pense donc je suis » — le cogito est une certitude immédiate.\n   Arg 2 : La mémoire consciente construit l'identité personnelle (Locke).\n\nII. Les limites de la conscience (Freud, Marx, Nietzsche)\n   Arg 1 : L'inconscient freudien agit à notre insu (refoulé, actes manqués, rêves).\n   Arg 2 : Les illusions d'optique et biais cognitifs montrent que la perception nous trompe.\n   Exemple : La « mauvaise foi » (Sartre) : on peut se mentir à soi-même consciemment.\n\nIII. Vers une connaissance de soi augmentée\n   Synthèse : La psychanalyse, l'intersubjectivité (regard d'autrui) et la pratique permettent de dépasser les limites.\n\nCONCLUSION : La conscience est nécessaire mais non suffisante. La connaissance de soi est un travail — non une donnée immédiate."
                         },
                     ],
                 },
@@ -868,8 +988,8 @@ async function main() {
                             content: "Freud (1856-1939) renverse la thèse cartésienne : la conscience n'est que la partie émergée de l'iceberg psychique. L'inconscient désigne l'ensemble des contenus psychiques (désirs, souvenirs refoulés, traumatismes) inaccessibles à la conscience mais agissants. Trois preuves de l'inconscient : (1) actes manqués (lapsus, oublis), (2) rêves (réalisation déguisée du désir), (3) symptômes névrotiques. Topique : Ça (pulsions), Moi (réalité), Surmoi (interdits moraux). Critique de Sartre : l'inconscient est une « mauvaise foi » qui dédouane l'individu de sa responsabilité."
                         },
                         {
-                            title: 'Vidéo — Freud expliqué', type: LessonType.VIDEO, order: 2,
-                            url: 'https://www.youtube.com/embed/bMAfjwxnL00',
+                            title: 'Vidéo — Freud et la psychanalyse', type: LessonType.VIDEO, order: 2,
+                            url: 'https://www.youtube.com/watch?v=4wLDq8XRZc0',
                             content: "Présentation pédagogique de la psychanalyse freudienne."
                         },
                     ],
@@ -892,7 +1012,7 @@ async function main() {
         },
         // ===== 5. ANGLAIS — Bac English =====
         {
-            title: 'Academic English for Tunisian Bac',
+            title: 'Academic English B2',
             description: 'Comprehensive English B2 course tailored for Tunisian Bac students: reading comprehension strategies, essay writing, and listening practice with past Bac papers.',
             thumbnailUrl: 'https://images.unsplash.com/photo-1546410531-bb4caa6b424d?w=800&q=80',
             authorId: trSarah.id, language: 'English', languageLevel: LanguageLevel.B2, type: CourseType.LANGUAGE,
@@ -906,9 +1026,8 @@ async function main() {
                             content: "The Tunisian Bac English exam has 3 reading texts (~250 words each) followed by comprehension questions, vocabulary, and reference questions. Strategies: (1) Skim first to grasp the main idea (1 minute per text). (2) Underline transition words (however, moreover, therefore) to map argument flow. (3) For 'true/false/justify' questions, copy the exact line from the text. (4) For pronoun reference (e.g., 'What does THEY in line 7 refer to?'), check the previous noun phrase. (5) Manage time: 30 minutes total for reading section. Common Bac themes: technology and society, climate change, education in Tunisia, immigration."
                         },
                         {
-                            title: 'Sample Bac paper 2024', type: LessonType.PDF, order: 2,
-                            url: 'https://www.devoir.tn/pluginfile.php/45601/mod_resource/content/1/english-bac-2024.pdf',
-                            content: "Official 2024 Bac English exam paper with answer key."
+                            title: 'Sample Bac English Paper 2024 — Reading & Writing', type: LessonType.TEXT, order: 2,
+                            content: "TUNISIAN BAC ENGLISH EXAM — Sample Paper 2024\n\nREADING COMPREHENSION (15 points)\nText: \"Artificial Intelligence and Education\"\nAI is rapidly transforming classrooms around the world. Schools in Tunisia and across North Africa are beginning to integrate AI-powered tools to personalise learning and reduce educational inequality. However, educators warn that technology must complement, not replace, human interaction.\n\nQuestions:\n1. True or False? Justify: 'AI is being used in Tunisian schools.' → TRUE: 'Schools in Tunisia...are beginning to integrate AI-powered tools.'\n2. What does the word 'complement' in line 5 mean? → To complete, to add to.\n3. What does 'they' refer to in line 3? → educators\n4. Find in the text a word meaning 'inequality' → The word 'inequality' appears directly.\n5. Give a title to the text. → 'AI: A Revolution in Education'\n\nWRITING (5 points)\nTask: Write a 200-word essay answering: 'Should students use AI tools for homework?'\nModel answer structure:\n• Para 1 (intro): Hook + thesis ('AI tools can be both helpful and harmful depending on usage.')\n• Para 2: Benefits — saves time, personalises learning, immediate feedback\n• Para 3: Drawbacks — reduces critical thinking, risk of plagiarism, digital divide\n• Para 4 (conclusion): Balanced use with teacher guidance is the key\n\nVOCABULARY in context: 'integrate' (to include), 'personalise' (to adapt to the individual), 'complement' (to enhance)."
                         },
                     ],
                 },
@@ -931,7 +1050,7 @@ async function main() {
                     lessons: [
                         {
                             title: 'Bac listening — sample audio', type: LessonType.VIDEO, order: 1,
-                            url: 'https://www.youtube.com/embed/AhEDpbIaeAk',
+                            url: 'https://www.youtube.com/watch?v=hMv73CZPqCQ',
                             content: "Practice listening exercise with Tunisian Bac-style questions."
                         },
                     ],
@@ -951,14 +1070,14 @@ async function main() {
                     title: 'Module 1 — Lecture et compréhension', order: 1,
                     lessons: [
                         { title: 'Texte : Le marché de la médina', type: LessonType.TEXT, order: 1, content: `Le marché de la médina est un lieu animé où les vendeurs proposent leurs marchandises : épices, tapis, poteries et bijoux artisanaux. C'est un héritage culturel tunisien vivant transmis de père en fils depuis des siècles. Le texte décrit les odeurs, les couleurs et les bruits caractéristiques de ce lieu traditionnel.` },
-                        { title: 'Vidéo — Poésie arabe moderne', type: LessonType.VIDEO, order: 2, url: 'https://www.youtube.com/embed/4n6E-3gGwMQ' },
+                        { title: 'Vidéo — Poésie arabe moderne', type: LessonType.VIDEO, order: 2, url: 'https://www.youtube.com/embed/KLqUQfYzqQo' },
                     ],
                 },
                 {
                     title: 'Module 2 — Grammaire arabe', order: 2,
                     lessons: [
                         { title: 'Les pronoms relatifs en arabe', type: LessonType.TEXT, order: 1, content: `Les pronoms relatifs en arabe classique (qui, que, dont) servent à relier deux propositions. Exemples : "الولد الذي نجح" (l'enfant qui a réussi), "الكتاب الذي قرأته" (le livre que j'ai lu). Attention à la concordance des temps et à l'accord en genre et nombre.` },
-                        { title: 'Fiche PDF — Exercices de grammaire', type: LessonType.PDF, order: 2, url: 'https://www.devoir.tn/pluginfile.php/50001/mod_resource/content/1/arabe-college-grammaire.pdf' },
+                        { title: 'Exercices de grammaire arabe — Pronoms relatifs', type: LessonType.TEXT, order: 2, content: "EXERCICES — PRONOMS RELATIFS EN ARABE (7ème Base)\n\nEx. 1 : Complétez avec le pronom relatif approprié (الذي / التي / الذين / اللواتي) :\n  1. الولدُ ___ نجح مجتهدٌ. (الذي)\n  2. البنتُ ___ تدرس في المدرسة طموحةٌ. (التي)\n  3. الأصدقاء ___ يساعدونك كثيرون. (الذين)\n\nEx. 2 : Transformez les deux phrases en une seule à l'aide d'un pronom relatif :\n  رأيتُ كتاباً. الكتابُ مفيدٌ. → رأيتُ كتاباً مفيداً.\n  قابلتُ صديقاً. الصديقُ يسكن في سوسة. → قابلتُ صديقاً يسكن في سوسة.\n\nEx. 3 : Traduisez en arabe :\n  'L'élève qui a réussi est travailleur.' → التلميذُ الذي نجح مجتهدٌ.\n  'Le livre que j'ai lu est intéressant.' → الكتابُ الذي قرأتُه مثيرٌ للاهتمام." },
                     ],
                 },
             ],
@@ -975,8 +1094,8 @@ async function main() {
                     title: 'Module 1 — Fonctions linéaires', order: 1,
                     lessons: [
                         { title: 'Définition et représentation graphique', type: LessonType.TEXT, order: 1, content: `Une fonction linéaire est de la forme f(x) = ax. Sa représentation graphique est une droite passant par l'origine. Le coefficient a est la pente (tangente de l'angle avec l'axe des abscisses). Exemple : f(x)=2x donne une droite passant par (0,0) et (1,2). Signe de a : si a>0 la fonction est croissante, si a<0 elle est décroissante.` },
-                        { title: 'Vidéo — Fonctions affines', type: LessonType.VIDEO, order: 2, url: 'https://www.youtube.com/embed/8B2Qx5i6c2g' },
-                        { title: 'Exercices PDF', type: LessonType.PDF, order: 3, url: 'https://www.devoir.tn/pluginfile.php/50002/mod_resource/content/1/math-college-fonctions.pdf' },
+                        { title: 'Vidéo — Fonctions affines', type: LessonType.VIDEO, order: 2, url: 'https://www.youtube.com/embed/MXV65i9g1Xg' },
+                        { title: 'Exercices — Fonctions linéaires et affines', type: LessonType.TEXT, order: 3, content: "EXERCICES — FONCTIONS LINÉAIRES ET AFFINES (Collège TN)\n\nEx. 1 : f(x) = 3x − 2. Calculer f(0), f(2), f(−1).\n  f(0) = −2 ; f(2) = 4 ; f(−1) = −5\n  Tracer la droite passant par (0, −2) et (2, 4).\n\nEx. 2 : Trouver l'équation de la droite passant par A(1, 3) et B(3, 7).\n  Pente : a = (7−3)/(3−1) = 4/2 = 2\n  Equation : y = 2x + b → 3 = 2(1) + b → b = 1 → y = 2x + 1\n\nEx. 3 : Une voiture roule à 90 km/h. La distance parcourue est d(t) = 90t.\n  Après 2h : d = 180 km. Après 30 min (0.5h) : d = 45 km.\n  Quel temps pour parcourir 270 km ? 270 = 90t → t = 3h\n\nEx. 4 : Intersection de y = 2x+1 et y = −x+7.\n  2x+1 = −x+7 → 3x = 6 → x = 2 → y = 5. Point : (2 ; 5)." },
                     ],
                 },
                 {
@@ -990,25 +1109,25 @@ async function main() {
         },
         // ═════ Collège Physique-Chimie ═════
 
-// ═════ Collège Physique-Chimie ═════
-{
-    title: 'Physique-Chimie Collège — Métrologie et Électricité',
-    description: 'Mesures physiques, circuit électrique, loi d\'Ohm et chimie des solutions. Programme tunisien Collège.',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1614935151651-0bea6508db6b?w=800&q=80',
-    authorId: trMehdi.id, subject: 'Physique-Chimie', type: CourseType.CLASS,
-    packId: 202, groupId: grpColPC.id, levelId: lv8eme.id,
-    modules: [
+        // ═════ Collège Physique-Chimie ═════
         {
-            title: 'Module 1 — Électricité', order: 1,
-            lessons: [
-                { title: 'Loi d\'Ohm et circuits', type: LessonType.TEXT, order: 1, content: 'La loi d\'Ohm s\'écrit U = R × I, où U est la tension en volts (V), R la résistance en ohms (Ω), et I l\'intensité en ampères (A). Dans un circuit en série, l\'intensité est la même partout et les tensions s\'ajoutent. Dans un circuit en dérivation, la tension est la même aux bornes de chaque dipôle et les intensités se répartissent. Exemple : une résistance de 10 Ω parcourue par un courant de 0.5 A a une tension de 5 V.' },
-                { title: 'Vidéo — Montages électriques', type: LessonType.VIDEO, order: 2, url: 'https://www.youtube.com/embed/N5x7GgKL9j8' },
+            title: 'Physique-Chimie Collège — Métrologie et Électricité',
+            description: 'Mesures physiques, circuit électrique, loi d\'Ohm et chimie des solutions. Programme tunisien Collège.',
+            thumbnailUrl: 'https://images.unsplash.com/photo-1614935151651-0bea6508db6b?w=800&q=80',
+            authorId: trMehdi.id, subject: 'Physique-Chimie', type: CourseType.CLASS,
+            packId: 202, groupId: grpColPC.id, levelId: lv8eme.id,
+            modules: [
+                {
+                    title: 'Module 1 — Électricité', order: 1,
+                    lessons: [
+                        { title: 'Loi d\'Ohm et circuits', type: LessonType.TEXT, order: 1, content: 'La loi d\'Ohm s\'écrit U = R × I, où U est la tension en volts (V), R la résistance en ohms (Ω), et I l\'intensité en ampères (A). Dans un circuit en série, l\'intensité est la même partout et les tensions s\'ajoutent. Dans un circuit en dérivation, la tension est la même aux bornes de chaque dipôle et les intensités se répartissent. Exemple : une résistance de 10 Ω parcourue par un courant de 0.5 A a une tension de 5 V.' },
+                        { title: 'Vidéo — Montages électriques', type: LessonType.VIDEO, order: 2, url: 'https://www.youtube.com/embed/ZYX7K4R0BYE' },
+                    ],
+                },
             ],
         },
-    ],
-},
 
-      // ═════ Collège Français ═════
+        // ═════ Collège Français ═════
         {
             title: 'Français Collège — Grammaire et Littérature',
             description: 'Conjugaison, syntaxe, analyse de texte littéraire et expression écrite. Programme tunisien Collège.',
@@ -1020,7 +1139,7 @@ async function main() {
                     title: 'Module 1 — Analyse de texte', order: 1,
                     lessons: [
                         { title: 'Le résumé et la problématique', type: LessonType.TEXT, order: 1, content: `L'analyse d'un texte littéraire commence par la lecture attentive. Identifier : le genre (poésie, théâtre, prose), le narrateur, les personnages, le cadre spatio-temporel, et le thème principal. La problématique doit interroger le texte sans le résumer. Exemple : « Comment l'auteur dénonce-t-il les inégalités sociales à travers le personnage de Jean ? »` },
-                        { title: 'Fiche PDF — Méthodologie analyse', type: LessonType.PDF, order: 2, url: 'https://www.devoir.tn/pluginfile.php/50003/mod_resource/content/1/francais-college-analyse.pdf' },
+                        { title: 'Méthodologie — Analyser un texte littéraire', type: LessonType.TEXT, order: 2, content: "MÉTHODOLOGIE ANALYSE DE TEXTE — Collège TN\n\nÉTAPE 1 — Lecture et repérage\n  • Lire deux fois : d'abord globalement, puis attentivement.\n  • Identifier : genre (récit, poème, théâtre), époque, auteur.\n  • Souligner les mots importants et les figures de style.\n\nÉTAPE 2 — Situer le texte\n  • Contexte : Qui parle ? À qui ? Où ? Quand ?\n  • Thème principal vs thèmes secondaires.\n\nÉTAPE 3 — Analyser la forme\n  • Temps verbaux (présent de narration, imparfait, passé simple).\n  • Champs lexicaux dominants.\n  • Figures de style : métaphore, comparaison, personnification, hyperbole.\n\nÉTAPE 4 — Construire le commentaire\n  • Introduction : présenter l'auteur, l'œuvre, le passage et annoncer les axes.\n  • Développement (2 axes) : argument + citation + analyse.\n  • Conclusion : synthèse + ouverture.\n\nEXEMPLE DE FIGURE DE STYLE :\n  'La neige tombait comme un rideau de silence.' → Comparaison (comme) + métaphore du silence.\n  Effet : crée une atmosphère de calme et d'isolement." },
                     ],
                 },
             ],
@@ -1037,7 +1156,7 @@ async function main() {
                     title: 'Module 1 — Daily life', order: 1,
                     lessons: [
                         { title: 'Present simple and routines', type: LessonType.TEXT, order: 1, content: `The present simple is used for habits and routines. Structure : subject + base verb (+s for he/she/it). Examples : I wake up at 7am. She goes to school by bus. Signal words : always, usually, sometimes, never. Daily routine vocabulary : wake up, brush teeth, have breakfast, go to school, do homework, watch TV, go to bed.` },
-                        { title: 'Vidéo — A day in Tunis', type: LessonType.VIDEO, order: 2, url: 'https://www.youtube.com/embed/5r_3_Kj4i0E' },
+                        { title: 'Vidéo — A day in Tunis', type: LessonType.VIDEO, order: 2, url: 'https://www.youtube.com/embed/Ks-_Mh1QhMc' },
                     ],
                 },
             ],
@@ -1071,13 +1190,13 @@ async function main() {
                     title: 'Module 1 — Les opérations', order: 1,
                     lessons: [
                         { title: 'Addition et soustraction', type: LessonType.TEXT, order: 1, content: `L'addition combine deux nombres pour obtenir une somme. La soustraction retire un nombre d'un autre pour obtenir une différence. Exemples : 45 + 23 = 68 ; 67 - 29 = 38. Technique de la retenue et de l'emprunt. Vérification : la différence + le nombre soustrait = le nombre de départ.` },
-                        { title: 'Vidéo — Multiplication par 2 et 3', type: LessonType.VIDEO, order: 2, url: 'https://www.youtube.com/embed/5r_3_Kj4i0E' },
+                        { title: 'Vidéo — Multiplication par 2 et 3', type: LessonType.VIDEO, order: 2, url: 'https://www.youtube.com/embed/mvOkMYCygps' },
                     ],
                 },
             ],
         },
-           // ═════ Primaire Français ═════
-           {
+        // ═════ Primaire Français ═════
+        {
             title: 'Français Primaire — Lire et Écrire',
             description: 'Lecture compréhension, orthographe, conjugaison au présent et expression orale.',
             thumbnailUrl: 'https://images.unsplash.com/photo-1455390582262-044cdead277a?w=800&q=80',
@@ -1088,7 +1207,7 @@ async function main() {
                     title: 'Module 1 — Lecture', order: 1,
                     lessons: [
                         { title: 'Comprendre un récit', type: LessonType.TEXT, order: 1, content: 'Un récit raconte une histoire avec un début, un milieu et une fin. Les personnages sont les acteurs de l\'histoire. Le décor est le lieu où se passe l\'histoire. Exercice : lire le texte « Le petit chercheur de trésors » et répondre aux questions : Qui est le héros ? Où se passe l\'histoire ? Quel est le problème ? Comment est-il résolu ?' },
-                        { title: 'Fiche PDF — Exercices de lecture', type: LessonType.PDF, order: 2, url: 'https://www.devoir.tn/pluginfile.php/50004/mod_resource/content/1/francais-primaire-lecture.pdf' },
+                        { title: 'Exercices de lecture — Le petit chercheur', type: LessonType.TEXT, order: 2, content: "EXERCICES DE LECTURE — Primaire TN\n\nTexte : « Le petit chercheur de trésors »\nLéo, 8 ans, aimait chercher des trésors dans le jardin de sa grand-mère. Un matin, il trouva une vieille boîte en bois. À l'intérieur, il y avait des photos jaunies et une lettre écrite par son arrière-grand-père. Léo courut montrer sa découverte à sa mère, les yeux brillants d'émotion.\n\nQuestions de compréhension :\n1. Qui est le personnage principal ? → Léo, un garçon de 8 ans.\n2. Où se passe l'histoire ? → Dans le jardin de sa grand-mère.\n3. Qu'a-t-il trouvé ? → Une vieille boîte en bois avec des photos et une lettre.\n4. Quel sentiment ressent Léo à la fin ? → De la joie / de l'émotion (yeux brillants).\n5. Relève deux adjectifs dans le texte. → vieille, jaunies, brillants.\n\nVocabulaire :\n  • 'jaunies' = qui ont pris une couleur jaune avec le temps\n  • 'découverte' = quelque chose trouvé pour la première fois\n\nExpression écrite : Raconte en 3 phrases une découverte que tu as faite." },
                     ],
                 },
             ],
@@ -1122,14 +1241,14 @@ async function main() {
                     title: 'Module 1 — Alltagsgespräche', order: 1,
                     lessons: [
                         { title: 'Sich vorstellen und Smalltalk', type: LessonType.TEXT, order: 1, content: 'Sich vorstellen auf Deutsch : Ich heiße [Name]. Ich bin [Alter] Jahre alt. Ich komme aus [Stadt]. Ich arbeite als [Beruf]. Smalltalk-Themen : das Wetter, Hobbys, Familie, Reisen. Nützliche Redewendungen : Wie geht es Ihnen? / Mir geht es gut, danke. / Das Wetter ist schön heute. Konjugation im Präsens : ich gehe, du gehst, er/sie/es geht, wir gehen, ihr geht, sie/Sie gehen.' },
-                        { title: 'Vidéo — Deutsche Kultur', type: LessonType.VIDEO, order: 2, url: 'https://www.youtube.com/embed/7rEeT-8qRbw' },
+                        { title: 'Vidéo — Deutsche Kultur', type: LessonType.VIDEO, order: 2, url: 'https://www.youtube.com/embed/ZoQ0eMUimLM' },
                     ],
                 },
                 {
                     title: 'Module 2 — Grammatik', order: 2,
                     lessons: [
                         { title: 'Perfekt und Präteritum', type: LessonType.TEXT, order: 1, content: 'Das Perfekt wird für die Vergangenheit im Alltag verwendet. Bildung : haben/sein + Partizip II. Beispiele : Ich habe gegessen. Er ist gegangen. Das Präteritum wird in der Schriftsprache und für Modalverben verwendet : Ich wollte, er konnte, wir mussten. Unterschied zu Tunisian Arabic : kein Äquivalent, da Arabisch Aspekt-basiert ist.' },
-                        { title: 'Übungen PDF', type: LessonType.PDF, order: 2, url: 'https://www.devoir.tn/pluginfile.php/50005/mod_resource/content/1/deutsch-b1-grammatik.pdf' },
+                        { title: 'Übungen — Perfekt und Präteritum', type: LessonType.TEXT, order: 2, content: "ÜBUNGEN DEUTSCH B1 — Perfekt und Präteritum\n\nÜbung 1: Bilden Sie das Perfekt.\n  1. ich essen → ich habe gegessen\n  2. er gehen → er ist gegangen\n  3. wir schreiben → wir haben geschrieben\n  4. sie kommen → sie ist gekommen\n  5. du kaufen → du hast gekauft\n\nÜbung 2: Präteritum der Modalverben.\n  1. Ich _____ (wollen) nach Tunis fahren. → wollte\n  2. Er _____ (können) Arabisch sprechen. → konnte\n  3. Wir _____ (müssen) früh aufstehen. → mussten\n\nÜbung 3: Perfekt oder Präteritum? Wählen Sie richtig.\n  a. 'Erzähl mir, was _____ heute in der Schule _____?' → passiert ist (Perfekt — Gespräch)\n  b. Es war einmal ein König, der _____ in einem großen Schloss. → lebte (Präteritum — Erzählung)\n\nÜbung 4: Schreiben Sie 3 Sätze über Ihr Wochenende mit dem Perfekt.\n  Beispiel: Am Samstag habe ich Fußball gespielt. Dann bin ich ins Kino gegangen. Ich habe einen guten Film gesehen." },
                     ],
                 },
             ],
@@ -1146,14 +1265,14 @@ async function main() {
                     title: 'Module 1 — Presentarse y hablar', order: 1,
                     lessons: [
                         { title: 'Saludos y presentaciones', type: LessonType.TEXT, order: 1, content: 'Saludos : ¡Hola! / Buenos días / Buenas tardes / Buenas noches. Presentación : Me llamo [Nombre]. Soy de [país/ciudad]. Tengo [edad] años. Soy estudiante. ¿Cómo estás? / Estoy bien, gracias. ¿Y tú? El español en Túnez : muchos tunecinos estudian español por el turismo y los negocios con España y América Latina. Conjugación del presente de indicativo : -ar, -er, -ir. Ejemplo : hablar → hablo, hablas, habla, hablamos, habláis, hablan.' },
-                        { title: 'Vidéo — Cultura hispana', type: LessonType.VIDEO, order: 2, url: 'https://www.youtube.com/embed/LB2YhV8tWSs' },
+                        { title: 'Vidéo — Cultura hispana', type: LessonType.VIDEO, order: 2, url: 'https://www.youtube.com/embed/V5hZpNEQdek' },
                     ],
                 },
                 {
                     title: 'Module 2 — Gramática esencial', order: 2,
                     lessons: [
                         { title: 'Pretérito indefinido', type: LessonType.TEXT, order: 1, content: 'El pretérito indefinido (passé simple narratif) : acciones terminadas en el pasado. Terminaciones : -ar (hablé, hablaste, habló, hablamos, hablasteis, hablaron) ; -er/-ir (comí, comiste, comió, comimos, comisteis, comieron). Irregulares : ser/ir → fui, fuiste, fue... ; tener → tuve ; estar → estuve. Ejemplo : Ayer fui al mercado de Tunis y compré especias.' },
-                        { title: 'Ejercicios PDF', type: LessonType.PDF, order: 2, url: 'https://www.devoir.tn/pluginfile.php/50006/mod_resource/content/1/espanol-a2-gramatica.pdf' },
+                        { title: 'Ejercicios — Pretérito indefinido', type: LessonType.TEXT, order: 2, content: "EJERCICIOS ESPAÑOL A2 — Pretérito indefinido\n\nEjercicio 1: Conjuga el verbo en pretérito indefinido.\n  1. Yo (hablar) _____ con mi profesora ayer. → hablé\n  2. Él (comer) _____ paella el domingo. → comió\n  3. Nosotros (ir) _____ al mercado de Túnez. → fuimos\n  4. Vosotros (estar) _____ en la playa. → estuvisteis\n  5. Ellas (ver) _____ una película española. → vieron\n\nEjercicio 2: Transforma al pasado.\n  'Hoy voy al café' → Ayer fui al café.\n  'Ella compra especias' → Ella compró especias.\n\nEjercicio 3: Escribe un párrafo (5 frases) sobre lo que hiciste el fin de semana pasado.\n  Ejemplo modelo: El sábado me levanté a las ocho. Desayuné con mi familia. Por la mañana estudié español. A mediodía comí cuscús. Por la tarde fui al parque con mis amigos.\n\nVocabulario útil: ayer (hier), la semana pasada (la semaine dernière), hace dos días (il y a deux jours)." },
                     ],
                 },
             ],
@@ -1170,20 +1289,20 @@ async function main() {
                     title: 'Module 1 — Presentarsi e conversare', order: 1,
                     lessons: [
                         { title: 'Presentazioni e saluti', type: LessonType.TEXT, order: 1, content: 'Presentarsi in italiano : Mi chiamo [Nome]. Sono [nazionalità]. Vengo da [città]. Ho [età] anni. Sono studente/studentessa. Saluti : Ciao / Buongiorno / Buonasera / Buonanotte. Come stai? / Sto bene, grazie. E tu? L\'italiano in Tunisia : molti tunisini studiano italiano per il commercio, il turismo e le opportunità di studio in Italia. Coniugazione del presente : -are, -ere, -ire.' },
-                        { title: 'Vidéo — Cultura italiana', type: LessonType.VIDEO, order: 2, url: 'https://www.youtube.com/embed/6_8J0m4g3Lk' },
+                        { title: 'Vidéo — Cultura italiana', type: LessonType.VIDEO, order: 2, url: 'https://www.youtube.com/embed/xlsMCVlFMek' },
                     ],
                 },
                 {
                     title: 'Module 2 — Grammatica', order: 2,
                     lessons: [
                         { title: 'Passato prossimo e imperfetto', type: LessonType.TEXT, order: 1, content: 'Il passato prossimo (azioni completate nel passato) : ausiliare avere/essere + participio passato. Esempi : Ho mangiato una pizza. Sono andato a Roma. L\'imperfetto (azioni abituali nel passato) : -avo, -evi, -ava... Esempio : Quando ero piccolo, giocavo a calcio ogni giorno. Differenza : ieri ho mangiato (una volta) vs ogni giorno mangiavo (abitudine).' },
-                        { title: 'Esercizi PDF', type: LessonType.PDF, order: 2, url: 'https://www.devoir.tn/pluginfile.php/50007/mod_resource/content/1/italiano-b1-grammatica.pdf' },
+                        { title: 'Esercizi — Passato prossimo e imperfetto', type: LessonType.TEXT, order: 2, content: "ESERCIZI ITALIANO B1 — Passato prossimo e imperfetto\n\nEsercizio 1: Coniuga al passato prossimo.\n  1. Io (mangiare) _____ una pizza napoletana. → ho mangiato\n  2. Lei (andare) _____ a Roma. → è andata\n  3. Noi (vedere) _____ un film italiano. → abbiamo visto\n  4. Voi (partire) _____ tardi. → siete partiti\n\nEsercizio 2: Passato prossimo o imperfetto?\n  a. Quando ero piccolo, _____ (giocare) a calcio ogni giorno. → giocavo (imperfetto — abitudine)\n  b. Ieri _____ (giocare) a calcio con i miei amici. → ho giocato (passato prossimo — azione specifica)\n\nEsercizio 3: Scegli il tempo corretto.\n  'Mentre _____ (studiare), il telefono _____ (suonare).'\n  → studiavo (imperfetto — azione in corso) / ha suonato (passato prossimo — interruzione)\n\nEsercizio 4: Scrivi 4 frasi sul tuo ultimo viaggio usando passato prossimo e imperfetto.\n  Esempio: L'estate scorsa sono andato in Tunisia. Faceva molto caldo. Ho visitato Cartagine e ho mangiato il cuscus. Era delizioso!" },
                     ],
                 },
             ],
         },
     ]
-    
+
     const courses: any[] = [];
     for (const c of courseDefs) {
         const created = await prisma.course.create({
@@ -1216,30 +1335,30 @@ async function main() {
 
     // Map each student to the packIds they subscribed to
     const studentPacks: { student: any; packIds: number[] }[] = [
-        { student: rayen,      packIds: [301, 302, 303, 305, 400] },
-        { student: stYassine,  packIds: [301, 302, 303, 305, 400] },
-        { student: stMariem,   packIds: [301, 302, 303, 305, 400] },
-        { student: stNour,     packIds: [301, 302, 303, 305, 402] },       // German instead of English
-        { student: stHamza,    packIds: [301, 302, 303, 305, 403] },       // Spanish instead of English
+        { student: rayen, packIds: [301, 302, 303, 305, 400] },
+        { student: stYassine, packIds: [301, 302, 303, 305, 400] },
+        { student: stMariem, packIds: [301, 302, 303, 305, 400] },
+        { student: stNour, packIds: [301, 302, 303, 305, 402] },       // German instead of English
+        { student: stHamza, packIds: [301, 302, 303, 305, 403] },       // Spanish instead of English
         // New Bac SE gmail students
-        { student: stAdam,      packIds: [301, 302, 303, 305, 400] },
-        { student: stRim,       packIds: [301, 302, 303, 305, 400] },
-        { student: stDonia,     packIds: [301, 302, 303, 305, 400] },
-        { student: stLina,      packIds: [301, 302, 303, 305, 402] },
-        { student: stSamiG,     packIds: [301, 302, 303, 305, 403] },
-        { student: stKhalil,    packIds: [301, 302, 303, 305, 404] },
-        { student: stInesM,     packIds: [301, 302, 303, 305] },
-        { student: stAnis,      packIds: [301, 302, 303, 305] },
+        { student: stAdam, packIds: [301, 302, 303, 305, 400] },
+        { student: stRim, packIds: [301, 302, 303, 305, 400] },
+        { student: stDonia, packIds: [301, 302, 303, 305, 400] },
+        { student: stLina, packIds: [301, 302, 303, 305, 402] },
+        { student: stSamiG, packIds: [301, 302, 303, 305, 403] },
+        { student: stKhalil, packIds: [301, 302, 303, 305, 404] },
+        { student: stInesM, packIds: [301, 302, 303, 305] },
+        { student: stAnis, packIds: [301, 302, 303, 305] },
         // New Collège gmail students
-        { student: stLeila,     packIds: [200, 201] },
-        { student: stMehdiN,    packIds: [202, 203, 204] },
+        { student: stLeila, packIds: [200, 201] },
+        { student: stMehdiN, packIds: [202, 203, 204] },
         { student: stSaraDridi, packIds: [205] },
         // New Primaire gmail students
-        { student: stFatma,     packIds: [100, 101] },
-        { student: stOmar,      packIds: [102, 103] },
+        { student: stFatma, packIds: [100, 101] },
+        { student: stOmar, packIds: [102, 103] },
         // New Language-only gmail students (standalone packs)
-        { student: stSofia,     packIds: [403, 404] },
-        { student: stJames,     packIds: [400, 402] },
+        { student: stSofia, packIds: [403, 404] },
+        { student: stJames, packIds: [400, 402] },
     ];
 
     for (const { student, packIds } of studentPacks) {
@@ -1256,6 +1375,17 @@ async function main() {
     for (const co of ayaCourses) {
         enrollData.push({ userId: stAya.id, courseId: co.id, enrolledAt: daysAgo(30) });
     }
+
+    // Background students enrolled in courses matching their subscribed packs
+    for (let i = 0; i < bgStudents.length; i++) {
+        const bg = bgStudents[i];
+        const bgCourses = courses.filter((c: any) => bg.packIds.includes(c.packId));
+        const enrolledAt = daysAgo(15 + (i % 35));
+        for (const co of bgCourses) {
+            enrollData.push({ userId: bg.user.id, courseId: co.id, enrolledAt });
+        }
+    }
+
     await prisma.enrollment.createMany({ data: enrollData, skipDuplicates: true });
     console.log(`  ✓ ${enrollData.length} inscriptions`);
 
@@ -1309,32 +1439,42 @@ async function main() {
     // New detailed gmail students progress
     const rnd = () => Math.floor(Math.random() * 25) + 1;
     const adamLessons = getLessonsForPacks([301, 302, 303, 305, 400]);
-    for (const l of pickRandom(adamLessons,  0.65)) progressData.push({ userId: stAdam.id,      lessonId: l.id, completedAt: daysAgo(rnd()) });
-    for (const l of pickRandom(adamLessons,  0.55)) progressData.push({ userId: stRim.id,        lessonId: l.id, completedAt: daysAgo(rnd()) });
-    for (const l of pickRandom(adamLessons,  0.50)) progressData.push({ userId: stDonia.id,      lessonId: l.id, completedAt: daysAgo(rnd()) });
-    const linaLessons  = getLessonsForPacks([301, 302, 303, 305, 402]);
-    for (const l of pickRandom(linaLessons,  0.45)) progressData.push({ userId: stLina.id,       lessonId: l.id, completedAt: daysAgo(rnd()) });
-    const samiLessons  = getLessonsForPacks([301, 302, 303, 305, 403]);
-    for (const l of pickRandom(samiLessons,  0.40)) progressData.push({ userId: stSamiG.id,      lessonId: l.id, completedAt: daysAgo(rnd()) });
+    for (const l of pickRandom(adamLessons, 0.65)) progressData.push({ userId: stAdam.id, lessonId: l.id, completedAt: daysAgo(rnd()) });
+    for (const l of pickRandom(adamLessons, 0.55)) progressData.push({ userId: stRim.id, lessonId: l.id, completedAt: daysAgo(rnd()) });
+    for (const l of pickRandom(adamLessons, 0.50)) progressData.push({ userId: stDonia.id, lessonId: l.id, completedAt: daysAgo(rnd()) });
+    const linaLessons = getLessonsForPacks([301, 302, 303, 305, 402]);
+    for (const l of pickRandom(linaLessons, 0.45)) progressData.push({ userId: stLina.id, lessonId: l.id, completedAt: daysAgo(rnd()) });
+    const samiLessons = getLessonsForPacks([301, 302, 303, 305, 403]);
+    for (const l of pickRandom(samiLessons, 0.40)) progressData.push({ userId: stSamiG.id, lessonId: l.id, completedAt: daysAgo(rnd()) });
     const khalilLessons = getLessonsForPacks([301, 302, 303, 305, 404]);
-    for (const l of pickRandom(khalilLessons, 0.35)) progressData.push({ userId: stKhalil.id,    lessonId: l.id, completedAt: daysAgo(rnd()) });
+    for (const l of pickRandom(khalilLessons, 0.35)) progressData.push({ userId: stKhalil.id, lessonId: l.id, completedAt: daysAgo(rnd()) });
     const bacCore = getLessonsForPacks([301, 302, 303, 305]);
-    for (const l of pickRandom(bacCore,       0.30)) progressData.push({ userId: stInesM.id,     lessonId: l.id, completedAt: daysAgo(rnd()) });
-    for (const l of pickRandom(bacCore,       0.25)) progressData.push({ userId: stAnis.id,      lessonId: l.id, completedAt: daysAgo(rnd()) });
-    const leilaL  = getLessonsForPacks([200, 201]);
-    for (const l of pickRandom(leilaL,        0.55)) progressData.push({ userId: stLeila.id,     lessonId: l.id, completedAt: daysAgo(rnd()) });
+    for (const l of pickRandom(bacCore, 0.30)) progressData.push({ userId: stInesM.id, lessonId: l.id, completedAt: daysAgo(rnd()) });
+    for (const l of pickRandom(bacCore, 0.25)) progressData.push({ userId: stAnis.id, lessonId: l.id, completedAt: daysAgo(rnd()) });
+    const leilaL = getLessonsForPacks([200, 201]);
+    for (const l of pickRandom(leilaL, 0.55)) progressData.push({ userId: stLeila.id, lessonId: l.id, completedAt: daysAgo(rnd()) });
     const mehdiNL = getLessonsForPacks([202, 203, 204]);
-    for (const l of pickRandom(mehdiNL,       0.40)) progressData.push({ userId: stMehdiN.id,    lessonId: l.id, completedAt: daysAgo(rnd()) });
-    const saraL   = getLessonsForPacks([205]);
-    for (const l of pickRandom(saraL,         0.45)) progressData.push({ userId: stSaraDridi.id, lessonId: l.id, completedAt: daysAgo(rnd()) });
-    const fatmaL  = getLessonsForPacks([100, 101]);
-    for (const l of pickRandom(fatmaL,        0.50)) progressData.push({ userId: stFatma.id,     lessonId: l.id, completedAt: daysAgo(rnd()) });
-    const omarL   = getLessonsForPacks([102, 103]);
-    for (const l of pickRandom(omarL,         0.35)) progressData.push({ userId: stOmar.id,      lessonId: l.id, completedAt: daysAgo(rnd()) });
-    const sofiaL  = getLessonsForPacks([403, 404]);
-    for (const l of pickRandom(sofiaL,        0.50)) progressData.push({ userId: stSofia.id,     lessonId: l.id, completedAt: daysAgo(rnd()) });
-    const jamesL  = getLessonsForPacks([400, 402]);
-    for (const l of pickRandom(jamesL,        0.60)) progressData.push({ userId: stJames.id,     lessonId: l.id, completedAt: daysAgo(rnd()) });
+    for (const l of pickRandom(mehdiNL, 0.40)) progressData.push({ userId: stMehdiN.id, lessonId: l.id, completedAt: daysAgo(rnd()) });
+    const saraL = getLessonsForPacks([205]);
+    for (const l of pickRandom(saraL, 0.45)) progressData.push({ userId: stSaraDridi.id, lessonId: l.id, completedAt: daysAgo(rnd()) });
+    const fatmaL = getLessonsForPacks([100, 101]);
+    for (const l of pickRandom(fatmaL, 0.50)) progressData.push({ userId: stFatma.id, lessonId: l.id, completedAt: daysAgo(rnd()) });
+    const omarL = getLessonsForPacks([102, 103]);
+    for (const l of pickRandom(omarL, 0.35)) progressData.push({ userId: stOmar.id, lessonId: l.id, completedAt: daysAgo(rnd()) });
+    const sofiaL = getLessonsForPacks([403, 404]);
+    for (const l of pickRandom(sofiaL, 0.50)) progressData.push({ userId: stSofia.id, lessonId: l.id, completedAt: daysAgo(rnd()) });
+    const jamesL = getLessonsForPacks([400, 402]);
+    for (const l of pickRandom(jamesL, 0.60)) progressData.push({ userId: stJames.id, lessonId: l.id, completedAt: daysAgo(rnd()) });
+
+    // Background students — varied completion ratios cycling through 15–51%
+    const bgRatio = (i: number) => 0.15 + (i % 7) * 0.06;
+    for (let i = 0; i < bgStudents.length; i++) {
+        const bg = bgStudents[i];
+        const bgLessons = getLessonsForPacks(bg.packIds);
+        for (const l of pickRandom(bgLessons, bgRatio(i))) {
+            progressData.push({ userId: bg.user.id, lessonId: l.id, completedAt: daysAgo(3 + (i % 28)) });
+        }
+    }
 
     await prisma.lessonProgress.createMany({ data: progressData, skipDuplicates: true });
     console.log(`  ✓ ${progressData.length} progressions de leçons`);
@@ -1473,19 +1613,21 @@ async function main() {
     // 11. QUIZ ATTEMPTS — Rayen attempted all 10, others attempted 5 course quizzes
     // ═══════════════════════════════════════════════
     console.log('🎯 Seeding quiz attempts...');
-    function buildAnswers(qs: any[], correctRatio: number): { answers: number[], score: number } {
-        const ans: number[] = [];
+    // answers = {questionId: chosenOptionIndex} — matches backend parse format
+    // score   = raw correct count (0..numQuestions) — frontend computes percentage via score/totalQuestions
+    function buildAnswers(qs: any[], correctRatio: number): { answers: Record<string, number>, score: number } {
+        const ans: Record<string, number> = {};
         let correct = 0;
         for (const q of qs) {
             if (Math.random() < correctRatio) {
-                ans.push(q.correctOption);
+                ans[String(q.id)] = q.correctOption;
                 correct++;
             } else {
                 const wrong = (q.correctOption + 1 + Math.floor(Math.random() * (q.options.length - 1))) % q.options.length;
-                ans.push(wrong);
+                ans[String(q.id)] = wrong;
             }
         }
-        return { answers: ans, score: Math.round((correct / qs.length) * 100) };
+        return { answers: ans, score: correct };
     }
 
     // Rayen: high scores everywhere except philo (his weak spot, ~60%)
@@ -1843,21 +1985,21 @@ async function main() {
 
     // New detailed gmail students gamification
     const newGamif = [
-        { u: stAdam,      xp: 3800, streak: 9,  longest: 15, lessons: 24, courses: 1, quizzes: 6 },
-        { u: stRim,       xp: 2900, streak: 6,  longest: 12, lessons: 19, courses: 0, quizzes: 4 },
-        { u: stDonia,     xp: 2500, streak: 4,  longest:  9, lessons: 17, courses: 0, quizzes: 3 },
-        { u: stLina,      xp: 2200, streak: 3,  longest:  8, lessons: 15, courses: 0, quizzes: 3 },
-        { u: stSamiG,     xp: 1900, streak: 5,  longest:  7, lessons: 13, courses: 0, quizzes: 2 },
-        { u: stKhalil,    xp: 1700, streak: 2,  longest:  6, lessons: 11, courses: 0, quizzes: 2 },
-        { u: stInesM,     xp: 1400, streak: 1,  longest:  5, lessons:  9, courses: 0, quizzes: 1 },
-        { u: stAnis,      xp: 1100, streak: 0,  longest:  4, lessons:  7, courses: 0, quizzes: 1 },
-        { u: stLeila,     xp:  900, streak: 4,  longest:  6, lessons:  8, courses: 0, quizzes: 1 },
-        { u: stMehdiN,    xp:  750, streak: 2,  longest:  4, lessons:  6, courses: 0, quizzes: 1 },
-        { u: stSaraDridi, xp:  500, streak: 3,  longest:  4, lessons:  4, courses: 0, quizzes: 0 },
-        { u: stFatma,     xp:  400, streak: 2,  longest:  3, lessons:  4, courses: 0, quizzes: 0 },
-        { u: stOmar,      xp:  300, streak: 1,  longest:  2, lessons:  3, courses: 0, quizzes: 0 },
-        { u: stSofia,     xp: 1600, streak: 6,  longest:  9, lessons: 10, courses: 0, quizzes: 2 },
-        { u: stJames,     xp: 2000, streak: 7,  longest: 11, lessons: 14, courses: 0, quizzes: 3 },
+        { u: stAdam, xp: 3800, streak: 9, longest: 15, lessons: 24, courses: 1, quizzes: 6 },
+        { u: stRim, xp: 2900, streak: 6, longest: 12, lessons: 19, courses: 0, quizzes: 4 },
+        { u: stDonia, xp: 2500, streak: 4, longest: 9, lessons: 17, courses: 0, quizzes: 3 },
+        { u: stLina, xp: 2200, streak: 3, longest: 8, lessons: 15, courses: 0, quizzes: 3 },
+        { u: stSamiG, xp: 1900, streak: 5, longest: 7, lessons: 13, courses: 0, quizzes: 2 },
+        { u: stKhalil, xp: 1700, streak: 2, longest: 6, lessons: 11, courses: 0, quizzes: 2 },
+        { u: stInesM, xp: 1400, streak: 1, longest: 5, lessons: 9, courses: 0, quizzes: 1 },
+        { u: stAnis, xp: 1100, streak: 0, longest: 4, lessons: 7, courses: 0, quizzes: 1 },
+        { u: stLeila, xp: 900, streak: 4, longest: 6, lessons: 8, courses: 0, quizzes: 1 },
+        { u: stMehdiN, xp: 750, streak: 2, longest: 4, lessons: 6, courses: 0, quizzes: 1 },
+        { u: stSaraDridi, xp: 500, streak: 3, longest: 4, lessons: 4, courses: 0, quizzes: 0 },
+        { u: stFatma, xp: 400, streak: 2, longest: 3, lessons: 4, courses: 0, quizzes: 0 },
+        { u: stOmar, xp: 300, streak: 1, longest: 2, lessons: 3, courses: 0, quizzes: 0 },
+        { u: stSofia, xp: 1600, streak: 6, longest: 9, lessons: 10, courses: 0, quizzes: 2 },
+        { u: stJames, xp: 2000, streak: 7, longest: 11, lessons: 14, courses: 0, quizzes: 3 },
     ];
     for (const g of newGamif) {
         await prisma.userGamification.upsert({

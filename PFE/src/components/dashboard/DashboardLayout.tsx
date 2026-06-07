@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback, type ReactNode } from 'react';
 import Sidebar from './Sidebar';
-import { Menu, User, Layers, LogOut, ChevronDown, Bell, Circle, CheckCheck, Clock, Loader2, Sun, Moon, BookOpen, Radio, Megaphone, Settings, Flame, HelpCircle } from 'lucide-react';
+import { Menu, User, Layers, LogOut, ChevronDown, Bell, Circle, CheckCheck, Clock, Loader2, Sun, Moon, BookOpen, Radio, Megaphone, Settings, Flame, HelpCircle, Search, GraduationCap, FileText, X as XIcon } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useSocket } from '../../context/SocketContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -50,6 +50,79 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activ
     const [notifLoading, setNotifLoading] = useState(false);
     const [streak, setStreak] = useState<number | null>(null);
     const [streakRefreshing, setStreakRefreshing] = useState(false);
+
+    // ── Search ──
+    interface SearchResult {
+        id: number | string;
+        type: 'course' | 'student' | 'user' | 'quiz';
+        title: string;
+        subtitle: string;
+        section: string;
+    }
+    const [searchQuery, setSearchQuery] = useState('');
+    const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
+    const [isSearchFocused, setIsSearchFocused] = useState(false);
+    const [searchLoading, setSearchLoading] = useState(false);
+    const searchRef = useRef<HTMLDivElement>(null);
+    const searchCacheRef = useRef<SearchResult[]>([]);
+
+    const loadSearchCache = useCallback(async () => {
+        if (searchCacheRef.current.length > 0) return;
+        setSearchLoading(true);
+        try {
+            const results: SearchResult[] = [];
+            if (role === 'trainer') {
+                const [coursesRes, studentsRes] = await Promise.allSettled([
+                    api.get('/courses'),
+                    api.get('/trainer/students'),
+                ]);
+                if (coursesRes.status === 'fulfilled' && coursesRes.value.data.status === 'success') {
+                    for (const c of (coursesRes.value.data.data || [])) {
+                        results.push({ id: c.id, type: 'course', title: c.title, subtitle: c.subject || 'Cours', section: 'courses' });
+                    }
+                }
+                if (studentsRes.status === 'fulfilled' && studentsRes.value.data.status === 'success') {
+                    for (const s of (studentsRes.value.data.data || [])) {
+                        results.push({ id: s.id, type: 'student', title: s.fullName, subtitle: s.email || '', section: 'students' });
+                    }
+                }
+            } else if (role === 'student') {
+                const res = await api.get('/courses');
+                if (res.data.status === 'success') {
+                    for (const c of (res.data.data || [])) {
+                        results.push({ id: c.id, type: 'course', title: c.title, subtitle: c.subject || 'Cours', section: 'courses' });
+                    }
+                }
+            } else if (role === 'admin') {
+                const [usersRes, coursesRes] = await Promise.allSettled([
+                    api.get('/users'),
+                    api.get('/courses'),
+                ]);
+                if (usersRes.status === 'fulfilled') {
+                    const users = usersRes.value.data.data || usersRes.value.data || [];
+                    for (const u of users.slice(0, 80)) {
+                        results.push({ id: u.id, type: 'user', title: u.fullName, subtitle: u.email || '', section: 'users' });
+                    }
+                }
+                if (coursesRes.status === 'fulfilled' && coursesRes.value.data.status === 'success') {
+                    for (const c of (coursesRes.value.data.data || [])) {
+                        results.push({ id: c.id, type: 'course', title: c.title, subtitle: c.subject || 'Cours', section: 'courses' });
+                    }
+                }
+            }
+            searchCacheRef.current = results;
+        } catch { /* silent */ }
+        setSearchLoading(false);
+    }, [role]);
+
+    useEffect(() => {
+        if (!searchQuery.trim()) { setSearchResults([]); return; }
+        const q = searchQuery.toLowerCase();
+        const filtered = searchCacheRef.current
+            .filter(r => r.title.toLowerCase().includes(q) || r.subtitle.toLowerCase().includes(q))
+            .slice(0, 7);
+        setSearchResults(filtered);
+    }, [searchQuery]);
 
     const fetchUnreadCount = useCallback(async () => {
         try {
@@ -150,6 +223,9 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activ
             if (notifMenuRef.current && !notifMenuRef.current.contains(event.target as Node)) {
                 setIsNotifOpen(false);
             }
+            if (searchRef.current && !searchRef.current.contains(event.target as Node)) {
+                setIsSearchFocused(false);
+            }
         };
 
         document.addEventListener('mousedown', handleClickOutside);
@@ -213,14 +289,78 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ role, children, activ
                     </div>
 
                     <div className="flex items-center gap-2 md:gap-6">
-                        {/* Search Bar Placeholder */}
-                        <div className="hidden md:flex bg-elevated border border-divider rounded-xl px-4 py-2 w-64 items-center gap-2 group focus-within:border-divider transition-all">
-                            <span className="text-subtle">🔍</span>
-                            <input
-                                type="text"
-                                placeholder="Rechercher..."
-                                className="bg-transparent border-none focus:outline-none text-xs text-heading placeholder:text-subtle w-full"
-                            />
+                        {/* Search */}
+                        <div className="hidden md:block relative" ref={searchRef}>
+                            <div className={`flex bg-elevated border rounded-xl px-4 py-2 w-64 items-center gap-2 transition-all ${isSearchFocused ? 'border-logo-blue/50 w-72' : 'border-divider'}`}>
+                                {searchLoading
+                                    ? <Loader2 size={14} className="text-subtle animate-spin flex-shrink-0" />
+                                    : <Search size={14} className="text-subtle flex-shrink-0" />
+                                }
+                                <input
+                                    type="text"
+                                    value={searchQuery}
+                                    onChange={e => setSearchQuery(e.target.value)}
+                                    onFocus={() => { setIsSearchFocused(true); loadSearchCache(); }}
+                                    onKeyDown={e => e.key === 'Escape' && (setSearchQuery(''), setIsSearchFocused(false))}
+                                    placeholder="Rechercher..."
+                                    className="bg-transparent border-none focus:outline-none text-xs text-heading placeholder:text-subtle w-full"
+                                />
+                                {searchQuery && (
+                                    <button onClick={() => setSearchQuery('')} className="flex-shrink-0 text-subtle hover:text-heading transition-colors">
+                                        <XIcon size={12} />
+                                    </button>
+                                )}
+                            </div>
+
+                            <AnimatePresence>
+                                {isSearchFocused && (searchResults.length > 0 || (searchQuery.length > 0 && !searchLoading)) && (
+                                    <motion.div
+                                        initial={{ opacity: 0, y: 8, scale: 0.97 }}
+                                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                                        exit={{ opacity: 0, y: 8, scale: 0.97 }}
+                                        transition={{ duration: 0.15 }}
+                                        className="absolute top-full mt-2 left-0 w-80 bg-card border border-divider rounded-2xl shadow-2xl z-[60] overflow-hidden"
+                                    >
+                                        {searchResults.length === 0 ? (
+                                            <div className="py-8 text-center text-xs text-subtle font-bold">
+                                                Aucun résultat pour «&nbsp;{searchQuery}&nbsp;»
+                                            </div>
+                                        ) : (
+                                            <div className="py-2">
+                                                {searchResults.map((r, i) => {
+                                                    const Icon = r.type === 'course' ? BookOpen
+                                                        : r.type === 'quiz' ? FileText
+                                                        : r.type === 'student' ? GraduationCap
+                                                        : User;
+                                                    const color = r.type === 'course' ? 'text-logo-blue bg-logo-blue/10'
+                                                        : r.type === 'student' ? 'text-riot-teal bg-riot-teal/10'
+                                                        : r.type === 'user' ? 'text-logo-yellow bg-logo-yellow/10'
+                                                        : 'text-violet-400 bg-violet-400/10';
+                                                    return (
+                                                        <button
+                                                            key={`${r.type}-${r.id}-${i}`}
+                                                            onClick={() => {
+                                                                setSearchQuery('');
+                                                                setIsSearchFocused(false);
+                                                                onItemClick(r.section);
+                                                            }}
+                                                            className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-elevated transition-colors text-left"
+                                                        >
+                                                            <div className={`w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 ${color}`}>
+                                                                <Icon size={13} />
+                                                            </div>
+                                                            <div className="min-w-0 flex-1">
+                                                                <p className="text-sm font-bold text-heading truncate">{r.title}</p>
+                                                                <p className="text-[10px] text-subtle truncate">{r.subtitle}</p>
+                                                            </div>
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+                                        )}
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
                         </div>
 
                         {/* Streak Indicator (Student Only) */}
